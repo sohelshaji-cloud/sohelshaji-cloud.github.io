@@ -31,6 +31,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.text.InputType;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -94,6 +99,12 @@ public class HiKoreaActivity extends AppCompatActivity {
     private boolean vcMode = false;
     private String vcJs = "";
     private int vcPolls = 0;
+    private LinearLayout vcPanel;
+    private ImageView vcImg;
+    private EditText vcInput;
+    private TextView vcMsg;
+    private Button vcBtn, vcPeek;
+    private boolean vcWaitingCode = false, vcSubmitted = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int stepToken = 0;
     private LinearLayout banner;
@@ -203,6 +214,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         FrameLayout holder = new FrameLayout(this);
         holder.setBackgroundColor(Color.WHITE);
         holder.addView(web);
+        if (vcMode) buildVcPanel(holder);
         root.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         banner = new LinearLayout(this);
@@ -260,9 +272,10 @@ public class HiKoreaActivity extends AppCompatActivity {
         web.loadUrl(url != null ? url : "https://www.hikorea.go.kr");
 
         if (vcMode) {
-            bannerText.setText("হাইকোরিয়ার সরকারি পাতা খুলছি। পাসপোর্ট নম্বর, জাতীয়তা আর জন্মতারিখ অ্যাপ নিজে বসাবে…");
-            goBtn.setVisibility(View.GONE); stopBtn.setVisibility(View.GONE);
-            fillBtn.setVisibility(View.GONE);
+            banner.setVisibility(View.GONE);
+            ((View) fillBtn.getParent()).setVisibility(View.GONE);
+            pcBtn.setVisibility(View.GONE);
+            title.setText("ভিসা চেক");
         } else if (saved == null && auto) {
             autoRunning = true;
             showBanner("🤖 অটো-পাইলট চালু। অ্যাপ নিজে লগইন করে আবেদনের পাতায় যাবে। পরিচয় যাচাই, ছবির অক্ষর আর ফি-র সময় আপনাকে ডাকবে। জমার আগে আপনার \"হ্যাঁ\" লাগবে।", false);
@@ -294,6 +307,93 @@ public class HiKoreaActivity extends AppCompatActivity {
         try { return new JSONArray("[" + v + "]").getString(0); } catch (Exception e) { return v; }
     }
 
+    private void buildVcPanel(FrameLayout holder) {
+        vcPanel = new LinearLayout(this);
+        vcPanel.setOrientation(LinearLayout.VERTICAL);
+        vcPanel.setGravity(Gravity.CENTER_HORIZONTAL);
+        vcPanel.setBackgroundColor(Color.parseColor("#EEF3F1"));
+        vcPanel.setPadding(dp(24), dp(40), dp(24), dp(24));
+        vcPanel.setClickable(true);
+        TextView h = new TextView(this);
+        h.setText("🛂 ভিসা চেক হচ্ছে");
+        h.setTextColor(INK); h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22); h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setGravity(Gravity.CENTER);
+        vcPanel.addView(h);
+        vcMsg = new TextView(this);
+        vcMsg.setText("একটু অপেক্ষা করুন…");
+        vcMsg.setTextColor(Color.parseColor("#4A625E")); vcMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        vcMsg.setGravity(Gravity.CENTER); vcMsg.setPadding(0, dp(12), 0, dp(20));
+        vcPanel.addView(vcMsg);
+        vcImg = new ImageView(this);
+        vcImg.setVisibility(View.GONE);
+        vcImg.setAdjustViewBounds(true);
+        vcImg.setBackgroundColor(Color.WHITE);
+        vcImg.setPadding(dp(8), dp(8), dp(8), dp(8));
+        vcPanel.addView(vcImg, new LinearLayout.LayoutParams(dp(240), dp(84)));
+        vcInput = new EditText(this);
+        vcInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        vcInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        vcInput.setGravity(Gravity.CENTER);
+        vcInput.setHint("____");
+        vcInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
+        vcInput.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT); ip.topMargin = dp(12);
+        vcPanel.addView(vcInput, ip);
+        vcBtn = button("চেক করুন", SUN, INK, 14);
+        vcBtn.setVisibility(View.GONE);
+        vcBtn.setOnClickListener(v -> vcSubmit());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(240), dp(52)); bp.topMargin = dp(14);
+        vcPanel.addView(vcBtn, bp);
+        vcPeek = new Button(this);
+        vcPeek.setText("সমস্যা হলে আসল পাতা দেখুন"); vcPeek.setAllCaps(false);
+        vcPeek.setTextColor(Color.parseColor("#4A625E")); vcPeek.setBackgroundColor(Color.TRANSPARENT); vcPeek.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        vcPeek.setOnClickListener(v -> vcPanel.setVisibility(View.GONE));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); pp.topMargin = dp(28);
+        vcPanel.addView(vcPeek, pp);
+        holder.addView(vcPanel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private static final String CAPTURE_JS = "(function(){var cf=document.getElementById('confNum');if(!cf)return '';var row=cf.closest('td')||cf.parentElement;var imgs=[].slice.call(row.querySelectorAll('img')).filter(function(i){return i.complete&&i.naturalWidth>0});if(!imgs.length)return '';var w=0,h=0;imgs.forEach(function(i){w+=i.naturalWidth;h=Math.max(h,i.naturalHeight)});var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);var o=0;imgs.forEach(function(i){x.drawImage(i,o,0);o+=i.naturalWidth});try{return c.toDataURL('image/png')}catch(e){return ''}})()";
+
+    private void vcShowCode() {
+        web.evaluateJavascript(CAPTURE_JS, v -> {
+            String u = unquote(v);
+            if (u == null || !u.startsWith("data:image")) { if (++vcPolls < 6) vcSchedule(1500); else vcPanel.setVisibility(View.GONE); return; }
+            try {
+                byte[] b = android.util.Base64.decode(u.substring(u.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                vcImg.setImageBitmap(Bitmap.createScaledBitmap(bm, bm.getWidth() * 4, bm.getHeight() * 4, false));
+            } catch (Exception e) { vcPanel.setVisibility(View.GONE); return; }
+            vcWaitingCode = true;
+            vcMsg.setText("নিরাপত্তার জন্য ছবির ৪টা সংখ্যা লিখুন");
+            vcImg.setVisibility(View.VISIBLE); vcInput.setVisibility(View.VISIBLE); vcBtn.setVisibility(View.VISIBLE);
+            vcInput.setText(""); vcInput.requestFocus();
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            ui.postDelayed(() -> im.showSoftInput(vcInput, 0), 200);
+        });
+    }
+
+    private void vcSubmit() {
+        String code = vcInput.getText().toString().replaceAll("\\D", "");
+        if (code.length() != 4) { vcMsg.setText("৪টা সংখ্যাই লিখুন"); return; }
+        vcWaitingCode = false; vcSubmitted = true;
+        vcImg.setVisibility(View.GONE); vcInput.setVisibility(View.GONE); vcBtn.setVisibility(View.GONE);
+        vcMsg.setText("চেক হচ্ছে…");
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(vcInput.getWindowToken(), 0);
+        String js = "(function(){var c=document.getElementById('confNum');if(!c)return 'no';var st=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;st.call(c," + JSONObject.quote(code) + ");c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('keyup',{bubbles:true}));"
+                + "if(typeof fncConfIdnt==='function'){fncConfIdnt();return 'fn'}var a=[].slice.call(document.querySelectorAll('a,button,input[type=button]')).filter(function(e){return /^\\s*확인\\s*$/.test(e.innerText||e.value||'')})[0];if(a){a.click();return 'click'}return 'none'})()";
+        web.evaluateJavascript(js, v -> { vcPolls = 1; vcSchedule(1500); });
+    }
+
+    private void vcFail(String msg) {
+        vcWaitingCode = false;
+        vcImg.setVisibility(View.GONE); vcInput.setVisibility(View.GONE);
+        vcMsg.setText(msg);
+        vcBtn.setText("বন্ধ করুন"); vcBtn.setVisibility(View.VISIBLE);
+        vcBtn.setOnClickListener(v -> finish());
+        stepToken++;
+    }
+
     /* ================= visa check (체류만료일조회) ================= */
     private static String isoDate(String s) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("((?:19|20)\\d{2})\\s*[.\\-/년]\\s*(\\d{1,2})\\s*[.\\-/월]\\s*(\\d{1,2})").matcher(s == null ? "" : s);
@@ -314,16 +414,23 @@ public class HiKoreaActivity extends AppCompatActivity {
             String type = r.optString("type");
             if (type.equals("result")) { vcDone(r.optString("date"), r.optString("excerpt")); return; }
             if (type.equals("filled")) {
-                String miss = (!r.optBoolean("pno") ? " পাসপোর্ট নম্বর" : "") + (!r.optBoolean("nat") ? " জাতীয়তা" : "") + (!r.optBoolean("dob") ? " জন্মতারিখ" : "");
-                bannerText.setText((miss.isEmpty() ? "✓ তথ্য বসানো হয়েছে। " : "⚠ অ্যাপে নেই:" + miss + " — পাতায় নিজে দিন। ") + "এখন লাল ঘরে ছবির ৪টা সংখ্যা লিখে নীল \"확인\" বোতাম চাপুন।");
+                if (!r.optBoolean("pno") || !r.optBoolean("dob") || !r.optBoolean("nat")) { vcFail("পাসপোর্টের তথ্য পুরো নেই। অ্যাপে আবার পাসপোর্টের ছবি দিন।"); return; }
+                vcShowCode(); return;
             } else if (type.equals("notfound")) {
-                bannerText.setText("হাইকোরিয়া তথ্য মেলাতে পারেনি। পাসপোর্ট নম্বর, জাতীয়তা আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার \"확인\" চাপুন।");
+                vcFail("হাইকোরিয়ায় এই পাসপোর্টের তথ্য মেলেনি। পাসপোর্ট নম্বর আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"); return;
+            } else if (type.equals("waiting") && !vcWaitingCode && vcPolls == 0) {
+                vcShowCode(); return;
+            } else if (type.equals("other") && vcSubmitted) {
+                vcPanel.setVisibility(View.GONE);
+                Toast.makeText(this, "ফলাফলের পাতা খুলেছে, কিন্তু তারিখটা অ্যাপ নিজে পড়তে পারেনি। পাতা দেখে অ্যাপে তারিখ লিখুন, আর এই পাতার স্ক্রিনশট পাঠান।", Toast.LENGTH_LONG).show();
+                return;
             } else if (type.equals("other") && vcPolls == 0) {
                 web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
                 vcPolls++;
                 return;
             }
-            if (++vcPolls < 300) vcSchedule(2000);
+            if (vcWaitingCode) return;
+            if (++vcPolls < 40) vcSchedule(1500); else if (vcMsg != null) vcFail("হাইকোরিয়া থেকে উত্তর আসেনি। একটু পরে আবার চেষ্টা করুন।");
         });
     }
 
@@ -334,8 +441,8 @@ public class HiKoreaActivity extends AppCompatActivity {
         out.putExtra("date", date);
         out.putExtra("excerpt", excerpt == null ? "" : excerpt);
         setResult(RESULT_OK, out);
-        Toast.makeText(this, "✓ হাইকোরিয়া থেকে মেয়াদ পাওয়া গেছে: " + date, Toast.LENGTH_LONG).show();
-        ui.postDelayed(this::finish, 600);
+        if (vcMsg != null) vcMsg.setText("✓ পাওয়া গেছে");
+        ui.postDelayed(this::finish, 500);
     }
 
     /* ================= autopilot ================= */
@@ -656,9 +763,17 @@ public class HiKoreaActivity extends AppCompatActivity {
         @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
             if (vcMode) {
                 String d = isoDate(message);
-                if (d != null && message.contains("만료")) { result.confirm(); vcDone(d, message); return true; }
-                new AlertDialog.Builder(HiKoreaActivity.this).setMessage(message + (message.contains("입력") ? "\n\n(ছবির সংখ্যা ভুল হলে নতুন ছবির সংখ্যা আবার লিখুন।)" : ""))
-                        .setPositiveButton("ঠিক আছে", (x, y) -> result.confirm()).setOnCancelListener(x -> result.confirm()).show();
+                result.confirm();
+                if (d != null && message.contains("만료")) { vcDone(d, message); return true; }
+                if (message.contains("입력") || message.contains("보안") || message.contains("확인")) {
+                    vcWaitingCode = false; vcSubmitted = false; vcPolls = 0;
+                    vcMsg.setText("সংখ্যা মেলেনি। নতুন ছবির সংখ্যাগুলো লিখুন।");
+                    web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
+                } else if (message.contains("일치") || message.contains("없습니다")) {
+                    vcFail("হাইকোরিয়ায় এই পাসপোর্টের তথ্য মেলেনি। পাসপোর্ট নম্বর আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।");
+                } else {
+                    vcMsg.setText("হাইকোরিয়ার বার্তা: " + message);
+                }
                 return true;
             }
             return super.onJsAlert(view, url, message, result);
