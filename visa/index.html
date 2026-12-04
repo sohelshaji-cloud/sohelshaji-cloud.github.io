@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.8.0';
+const VERSION='2.8.1';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -274,8 +274,15 @@ async function ocr(canvas,params,onp){
  try{await w.setParameters(params);const {data}=await w.recognize(canvas);return data.text}finally{w.terminate()}
 }
 function prep(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(max||2000)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
-async function readPass(e){
- const file=e.target.files[0];if(!file)return;const o=$('ocr');e.target.value='';
+/* একবার দেওয়া কাগজ অ্যাপের কাগজের ব্যাগে (Vault) থাকে; অন্য জায়গা সেখান থেকেই নেয় */
+const autoTried={};
+async function putDoc(k,file,idx){const d=DOCS.find(x=>x.k===k);const ord=DOCS.indexOf(d)+1,ko=d?d.ko:k;const ex=await Vault.list(k);
+ if(idx>=ex.length){await Vault.add(k,file,ko,ord);return}
+ for(const r of ex)await Vault.del(r.id);
+ for(let i=0;i<ex.length;i++)await Vault.add(k,i===idx?file:ex[i].blob,ko,ord)}
+async function savedImg(k,idx){try{const r=(await Vault.list(k))[idx||0];return r&&/^image\//.test(r.type)?r.blob:null}catch(e){return null}}
+async function readPass(e,f){
+ const file=f||e.target.files[0];if(!file)return;const o=$('ocr');if(!f){e.target.value='';putDoc('pass',file,0).catch(()=>{})}
  o.textContent='ছবি পড়া হচ্ছে… (প্রথমবার ১০–৩০ সেকেন্ড লাগতে পারে)';
  try{
   const img=await prep(file,2000);
@@ -287,8 +294,8 @@ async function readPass(e){
   $('ocr').textContent=bad.length?`পড়া হয়েছে। তবে ${bad.join(', ')} নিশ্চিত না হওয়ায় বসানো হয়নি। হাতে লিখে দিন।`:'✓ পাসপোর্ট থেকে নাম, নম্বর আর তারিখ বসানো হয়েছে। ইস্যুর তারিখ নিজে লিখুন, তারপর মিলিয়ে দেখুন।';
  }catch(err){o.textContent='পড়তে সমস্যা হলো। হাতে লিখে দিন।'}
 }
-async function readArc(e){
- const file=e.target.files[0];if(!file)return;const o=$('ocr2');e.target.value='';
+async function readArc(e,f){
+ const file=f||e.target.files[0];if(!file)return;const o=$('ocr2');if(!f){e.target.value='';putDoc('arc',file,0).catch(()=>{})}
  o.textContent='কার্ড পড়া হচ্ছে…';
  try{
   const img=await prep(file,1800);
@@ -369,12 +376,16 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
  if(S.st===3){
   v.innerHTML=`<h1>আবেদনপত্রের তথ্য</h1><p class="lead">ছবি দিলে অ্যাপ নিজে পড়বে। ছবি পড়া হয় আপনার ফোনের ভেতরেই, কোথাও পাঠানো হয় না।</p>
   <div class="card"><h2>পাসপোর্টের ছবি থেকে পড়ুন</h2><p class="lead" style="font-size:14px">ছবির পাতার নিচের দুই লাইন (&lt;&lt;&lt; চিহ্নওয়ালা) যেন পরিষ্কার দেখা যায়।</p>
-   <label class="btn go full">📷 পাসপোর্টের ছবি দিন<input type="file" accept="image/*" capture="environment" id="pimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><div class="ocr" id="ocr" role="status"></div></div>
+   <div class="grid2"><label class="btn go">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" id="pimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost">🖼️ গ্যালারি / ফাইল<input type="file" accept="image/*" id="pimgF" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><div id="pSaved"></div><div class="ocr" id="ocr" role="status"></div></div>
   <div class="card"><h2>ARC কার্ড থেকে নম্বর পড়ুন</h2><p class="lead" style="font-size:14px">কার্ডের সামনের দিক। নম্বরের ওপর আলোর ঝলক যেন না থাকে।</p>
-   <label class="btn ghost full">🪪 ARC কার্ডের ছবি দিন<input type="file" accept="image/*" capture="environment" id="aimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><div class="ocr" id="ocr2" role="status"></div></div>
+   <div class="grid2"><label class="btn ghost">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" id="aimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost">🖼️ গ্যালারি / ফাইল<input type="file" accept="image/*" id="aimgF" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><div id="aSaved"></div><div class="ocr" id="ocr2" role="status"></div></div>
   ${FIELDS.map(s=>`<div class="sec"><h2>${s.sec}</h2>${s.items.map(it=>it.fixed?`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><input type="text" value="${esc(it.fixed)}" readonly></label>`:it.type==='sel'?`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><select data-k="${it.k}">${it.opts.map(o=>`<option value="${o[0]}" ${S.f[it.k]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`:`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><input type="${it.type||'text'}" ${it.mode?`inputmode="${it.mode}"`:''} data-k="${it.k}" value="${esc(S.f[it.k]||'')}" placeholder="${esc(it.ph||'')}" autocomplete="off"></label>`).join('')}</div>`).join('')}`;
   v.querySelectorAll('[data-k]').forEach(i=>i.oninput=i.onchange=()=>{const it=allItems().find(x=>x.k===i.dataset.k);let val=i.value;if(it&&it.up){val=val.toUpperCase();if(i.value!==val)i.value=val}S.f[i.dataset.k]=val;delete S.ver[secOf(i.dataset.k)];save();if(it&&it.re)i.classList.toggle('bad',!!val&&!it.re.test(val))});
-  $('pimg').onchange=readPass;$('aimg').onchange=readArc;
+  $('pimg').onchange=$('pimgF').onchange=readPass;$('aimg').onchange=$('aimgF').onchange=readArc;
+  (async()=>{for(const [k,box,fn,has,lab] of [['pass','pSaved',readPass,()=>S.f.pno,'পাসপোর্ট'],['arc','aSaved',readArc,()=>S.f.arc,'ARC কার্ড']]){
+   const b=await savedImg(k,0);const el=$(box);if(!b||!el)continue;
+   el.innerHTML=`<button class="ghost small full" style="margin-top:8px">📂 অ্যাপে রাখা ${lab}ের ছবি থেকে পড়ুন</button>`;el.firstChild.onclick=()=>fn(null,b);
+   if(!has()&&!autoTried[k]){autoTried[k]=1;fn(null,b)}}})();
   f.innerHTML=`<button class="go full" id="nx">মিলিয়ে দেখুন</button>`;$('nx').onclick=()=>go(4);return}
  /* 4 verify + PDF */
  if(S.st===4){
@@ -541,18 +552,14 @@ async function drawExp(){
  v.innerHTML=`<h1>অটো ভিসা চেক</h1><p class="lead">হাইকোরিয়ার সরকারি তথ্য থেকে আপনার ভিসার মেয়াদ এনে অ্যাপ হিসাব রাখবে, চার্টে দেখাবে আর সময়মতো মনে করিয়ে দেবে।</p>
  <div class="card" style="outline:2px solid var(--sun)" id="vcCard">
   ${S.f.pno&&isDate(S.f.dob)?`<p style="font-size:15px">পাসপোর্ট: <b>${esc(S.f.pno)}</b> · জন্ম ${bn(S.f.dob.split('-').reverse().join('.'))}</p>`:`<p style="font-size:15px">ভিসা চেকের জন্য শুধু <b>পাসপোর্টের ছবির পাতার</b> একটা ছবি লাগবে। বাকিটা অ্যাপ নিজে করবে।</p>
-  <label class="btn ghost full">📷 পাসপোর্টের ছবি দিন<input type="file" accept="image/*" capture="environment" id="vcPhoto" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}
+  <div class="grid2"><label class="btn ghost">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" id="vcPhoto" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost">🖼️ গ্যালারি / ফাইল<input type="file" accept="image/*" id="vcPhotoF" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>`}
   <button class="go full" id="vcGo" ${S.f.pno&&isDate(S.f.dob)?'':'disabled'}>🛂 ভিসা চেক করুন</button><p class="ocr" id="vcSt" role="status"></p>
   <details><summary style="font-size:13px;color:var(--soft);cursor:pointer">তথ্য নিজে লিখতে চাইলে</summary>
    <div class="grid2"><label class="f"><span>পাসপোর্ট নম্বর</span><input type="text" id="vcP" value="${esc(S.f.pno||'')}" autocapitalize="characters"></label><label class="f"><span>জন্মতারিখ</span><input type="date" id="vcD" value="${esc(S.f.dob||'')}"></label></div>
    <label class="f"><span>জাতীয়তা</span><input type="text" id="vcN" value="${esc(S.f.nat||'BANGLADESH')}"></label><button class="ghost small full" id="vcSave">রাখুন</button></details></div>
- <details class="card"${(S.ai&&(S.ai.arc||S.ai.pass))?' open':''}><summary style="font-weight:700;cursor:pointer;min-height:32px">📷 অথবা কাগজের ছবি থেকে (পাসপোর্ট, TOPIK-এর মেয়াদও)</summary>
-  ${SLOTS.map((sl,i)=>{const have=(cnt[sl.k]||0)>sl.n;return `<label class="btn ${have?'go':'ghost'} small" style="justify-content:space-between">${sl.lab}<span>${have?'✓':'＋'}</span><input type="file" accept="image/*,application/pdf" data-slot="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}).join('')}
-  ${(cnt.arc||0)===1?'<div class="info" style="font-size:14px">ভিসার মেয়াদ সাধারণত ARC-এর <b>পেছনে</b> লেখা থাকে। পেছনের ছবিও দিন।</div>':''}
-  <button class="dark full" id="eRead">🔍 ছবি থেকে চেক করুন</button><p class="ocr" id="eSt" role="status"></p></details>
  ${checked||res.some(r=>r.x)?`<div class="card" id="vcRes"><h2>ফলাফল</h2>
   ${status?`<div class="bar"><span>এখনকার ভিসা</span><span class="pill ok" style="font-size:16px">${esc(status)}</span></div>`:''}
-  ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পড়া যায়নি। ARC-এর পেছনের দিকের পরিষ্কার ছবি দিয়ে আবার চেক করুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
+  ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পাওয়া যায়নি। ওপরের "ভিসা চেক করুন" আবার চাপুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
    const col=r.n<0||r.n<=30?'#b3261e':r.n<=120?'#b8860b':'#1e7a5f',tot=r.x.start?daysLeft(r.x.date)-daysLeft(r.x.start):Math.max(365,r.n);const ad=advice(r.e,r.n,r.x);
    return `<div style="display:flex;gap:14px;align-items:center">${ring(r.n,tot,col)}<div><p style="font-size:14px;color:var(--soft)">ভিসার মেয়াদ শেষ</p><p style="font-size:20px;font-weight:700;color:${col}">${dBn(r.x.date)}</p><p style="font-size:15px">${r.n<0?spanBn(r.n)+' আগে শেষ':'আর '+spanBn(r.n)}</p></div></div>${timeline(r.e,r.x,r.n,col)}${resRow(ad)}<p class="src">${r.x.src}</p>`})()}
  </div>`:''}
@@ -561,7 +568,7 @@ async function drawExp(){
  ${res.some(r=>r.x)?`<div class="card"><h2>মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসা: শেষের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে। পাসপোর্ট: ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>`:''}
  <details class="card"><summary style="font-weight:700;cursor:pointer;min-height:32px">✏️ তারিখ নিজে ঠিক করুন</summary>
   ${EXP.map(e=>{const x=expDate(e);return `<label class="f"><span>${e.bn} (${e.ko})${e.plusYears?' — ফল প্রকাশের তারিখ নয়, শেষ তারিখ দিন':''}</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label>`}).join('')}</details>
- <p class="src">তারিখ সবসময় আসল কার্ড বা হাইকোরিয়ার 체류만료일조회-তে মিলিয়ে নিন। AI ভুল পড়তে পারে।</p>`;
+ <p class="src">তারিখ একবার আসল ARC কার্ডের সাথে মিলিয়ে নিন।</p>`;
  async function runVisaCheck(){const st=$('vcSt');
   if(!(NATIVE&&P.HiKorea&&P.HiKorea.visaCheck)){st.innerHTML='এই সুবিধা Android অ্যাপে চলে (মেনু → Android অ্যাপ নামান)।';return}
   st.textContent='ভিসা চেক হচ্ছে…';
@@ -569,19 +576,21 @@ async function drawExp(){
    if(r&&r.ok&&isDate(r.date)){S.exp=S.exp||{};S.exp.visa={hk:true,date:r.date,at:todayISO()};save();await drawExp();const el=$('vcRes');if(el)el.scrollIntoView({behavior:'smooth'})}
    else st.textContent='চেক শেষ হয়নি। আবার চাপুন।'}catch(e){st.textContent='চেক করা গেল না: '+(e.message||e)}}
  $('vcGo').onclick=runVisaCheck;
- if($('vcPhoto'))$('vcPhoto').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const st=$('vcSt');st.textContent='পাসপোর্ট পড়া হচ্ছে… (প্রথমবার ১০–৩০ সেকেন্ড)';
-  try{try{const d=DOCS.find(x=>x.k==='pass');await Vault.add('pass',file,d.ko,DOCS.indexOf(d)+1)}catch(x){}
+ async function vcRead(file,stored){const st=$('vcSt');st.textContent=(stored?'অ্যাপে রাখা পাসপোর্টের ছবি পড়া হচ্ছে…':'পাসপোর্ট পড়া হচ্ছে…')+' (প্রথমবার ১০–৩০ সেকেন্ড)';
+  try{if(!stored)try{await putDoc('pass',file,0)}catch(x){}
    const img=await prep(file,2000);const r=parseMRZ(await ocr(img,{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'},p=>st.textContent=`পাসপোর্ট পড়া হচ্ছে… ${bn(Math.round(p*100))}%`));
    if(!r||!r.ok.no||!r.ok.dob){st.textContent='ছবিটা পরিষ্কার পড়া গেল না। ছবির পাতার নিচের দুই লাইন (<<<) পরিষ্কার দেখা যায় এমন করে আবার তুলুন।';return}
    S.f.sur=r.sur;S.f.giv=r.giv;S.f.pno=r.pno;S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat])S.f.nat=NAT[r.nat];save();
    await drawExp();runVisaCheck();
-  }catch(x){st.textContent='পড়তে সমস্যা হলো। আবার চেষ্টা করুন।'}};
+  }catch(x){st.textContent='পড়তে সমস্যা হলো। আবার চেষ্টা করুন।'}}
+ if($('vcPhoto')){$('vcPhoto').onchange=$('vcPhotoF').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)vcRead(file)};
+  if(!autoTried.vc){autoTried.vc=1;savedImg('pass',0).then(b=>{if(b&&$('vcPhoto'))vcRead(b,true)})}}
  $('vcSave').onclick=()=>{const pno=$('vcP').value.trim().toUpperCase(),dob=$('vcD').value;if(!pno||!isDate(dob)){toast('পাসপোর্ট নম্বর আর জন্মতারিখ দিন');return}S.f.pno=pno;S.f.dob=dob;S.f.nat=$('vcN').value.trim().toUpperCase()||'BANGLADESH';save();drawExp()};
  v.querySelectorAll('[data-exp]').forEach(i=>i.onchange=()=>{S.exp[i.dataset.exp]=isDate(i.value)?{manual:true,date:i.value}:{};save();drawExp()});
  v.querySelectorAll('[data-slot]').forEach(i=>i.onchange=async()=>{const sl=SLOTS[+i.dataset.slot],d=DOCS.find(x=>x.k===sl.k);const fl=i.files[0];i.value='';if(!fl)return;
-  try{const ex=await Vault.list(sl.k);if(ex.length>sl.n&&ex[sl.n])await Vault.del(ex[sl.n].id);await Vault.add(sl.k,fl,d.ko,DOCS.indexOf(d)+1)}catch(e){toast('রাখা গেল না')}
+  try{await putDoc(sl.k,fl,sl.n)}catch(e){toast('রাখা গেল না')}
   if(S.ai)delete S.ai[sl.k];if(S.exp&&sl.k==='arc')delete S.exp.visa;save();drawExp()});
- $('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const fail=[];let any=false;
+ if($('eRead'))$('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const fail=[];let any=false;
   if(!(cnt.arc||cnt.pass)){st.textContent='আগে ARC বা পাসপোর্টের ছবি দিন।';b.disabled=false;return}
   for(const k of ['arc','pass','ko']){if(!(cnt[k]))continue;st.textContent=`AI পড়ছে: ${k==='arc'?'ARC কার্ড':k==='pass'?'পাসপোর্ট':'TOPIK'}…`;
    try{const r=await aiCheck(k,true,VC_ASK[k]);if(r)any=true}catch(e){fail.push(k)}}
