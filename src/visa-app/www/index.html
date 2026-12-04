@@ -107,7 +107,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.0.0';
+const VERSION='2.1.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -115,7 +115,11 @@ if(!S)S=blank();S.pts=S.pts||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- native (Android app) helpers, with web fallbacks ---------- */
-const Cap=window.Capacitor;const NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const P={};if(NATIVE){for(const n of ['Browser','Filesystem','Share','LocalNotifications','App']){try{P[n]=(Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin&&Cap.registerPlugin(n))||null}catch(e){P[n]=null}}}
+const Cap=window.Capacitor;const NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const P={};if(NATIVE){for(const n of ['Browser','Filesystem','Share','LocalNotifications','App','HiKorea']){try{P[n]=(Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin&&Cap.registerPlugin(n))||null}catch(e){P[n]=null}}}
+async function openHiKorea(){
+ if(NATIVE&&P.HiKorea){try{await P.HiKorea.open({url:'https://www.hikorea.go.kr',data:Object.assign({},S.f)});return}catch(e){toast('হাইকোরিয়া খোলা গেল না: '+(e.message||e))}}
+ openUrl('https://www.hikorea.go.kr');
+}
 async function openUrl(u){
  if(NATIVE&&P.Browser){try{await P.Browser.open({url:u,toolbarColor:'#0f3b36'});return}catch(e){}}
  window.open(u,'_blank','noopener');
@@ -124,7 +128,7 @@ function b64(bytes){let s='';const c=0x8000;for(let i=0;i<bytes.length;i+=c)s+=S
 async function saveFile(name,bytes,mime,title){
  if(typeof bytes==='string')bytes=new TextEncoder().encode(bytes);
  if(NATIVE&&P.Filesystem&&P.Share){
-  try{const r=await P.Filesystem.writeFile({path:name,data:b64(bytes),directory:'CACHE'});await P.Share.share({title:title||name,url:r.uri,dialogTitle:title||name});return true}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return true;toast('ফাইল রাখা গেল না: '+(e.message||e))}
+  try{const r=await P.Filesystem.writeFile({path:'docs/'+name,data:b64(bytes),directory:'CACHE',recursive:true});await P.Share.share({title:title||name,url:r.uri,dialogTitle:title||name});return true}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return true;toast('ফাইল রাখা গেল না: '+(e.message||e))}
   return false;
  }
  const blob=new Blob([bytes],{type:mime});
@@ -395,18 +399,19 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
  /* 6 submit guide */
  if(S.st===6){
   v.innerHTML=`<h1>হাইকোরিয়ায় নিজে জমা দিন</h1><p class="lead">সব কাগজ স্ক্যান করে রাখুন। ফাইলের নাম কোরিয়ান বা ইংরেজিতে দিন, যেমন <b>1_통합신청서.pdf</b>, <b>2_passport.jpg</b>।</p>
+  ${NATIVE?`<div class="card good"><h2>অ্যাপ নিজে ঘর পূরণ করবে</h2><p style="font-size:15px">হাইকোরিয়া এই অ্যাপের ভেতরেই খুলবে। আবেদনের তথ্যের পাতায় এসে নিচের হলুদ <b>"✓ আমার তথ্য দিয়ে ঘর পূরণ করুন"</b> বোতাম চাপুন। নাম, জন্মতারিখ, ARC, পাসপোর্ট, ফোন, ইমেইল, কোম্পানি, আয় আর নতুন ভিসা নিজে বসে যাবে। পূরণ হওয়া ঘর হলুদ দেখাবে।</p></div>`:`<div class="info">হাইকোরিয়ার ঘর নিজে পূরণ শুধু <b>Android অ্যাপে</b> হয় (মেনু → Android অ্যাপ নামান)। ওয়েবে ধাপ ৫-এর "কপি" বোতাম ব্যবহার করুন।</div>`}
   <div class="card"><h2>ধাপগুলো</h2><ol class="guide">
    <li>হাইকোরিয়ায় সদস্য না হলে <b>회원가입 → 등록외국인</b> বাছুন। ARC নম্বর আর নাম দিন, ঠিক ARC-এ যেভাবে লেখা।</li>
    <li>লগইন করে <b>전자민원</b> খুলুন, তারপর <b>체류자격 변경허가</b> বাছুন।</li>
    <li><b>행정정보 공동이용에 동의합니다</b> ঘরে টিক দিয়ে <b>다음</b> চাপুন।</li>
-   <li>তথ্যের ঘরগুলো ধাপ ৫-এর "কপি" বোতাম দিয়ে পূরণ করুন।</li>
-   <li>অ্যাপের বানানো 통합신청서 PDF সহ কাগজের ফাইলগুলো যোগ করুন, তারপর <b>신청하기</b>।</li>
+   <li>${NATIVE?'তথ্যের পাতায় হলুদ বোতাম চাপুন। যে ঘর বাকি থাকে (যেমন ঠিকানা খোঁজা), অ্যাপ বলে দেবে কী লিখতে হবে।':'তথ্যের ঘরগুলো ধাপ ৫-এর "কপি" বোতাম দিয়ে পূরণ করুন।'}</li>
+   <li>파일첨부 চাপলে ${NATIVE?'অ্যাপের বানানো 통합신청서 PDF তালিকায় সবার ওপরে থাকবে। বাকি কাগজের ছবি ফোন থেকে বাছুন।':'অ্যাপের বানানো 통합신청서 PDF আর কাগজের ছবি যোগ করুন।'} তারপর নিজে মিলিয়ে <b>신청하기</b> চাপুন।</li>
    <li>ফি নিজে দিন: কার্ড বা মোবাইল। ঠিক অঙ্ক সাইটেই দেখাবে।</li>
    <li>পরে <b>마이페이지 → 전자민원 신청 현황</b>-এ ফলাফল আর বাড়তি কাগজের অনুরোধ (보완 요청) দেখুন।</li>
-  </ol><button class="dark full" id="hk">হাইকোরিয়া খুলুন</button>
+  </ol><button class="dark full" id="hk">${NATIVE?'হাইকোরিয়া খুলুন (অ্যাপের ভেতরে)':'হাইকোরিয়া খুলুন'}</button>
   <p class="src">লগইন, পরিচয় যাচাই (본인인증), ফি আর শেষ "신청하기" সবসময় আপনি নিজে করবেন। অ্যাপ কোনো পাসওয়ার্ড দেখে না, রাখে না।</p></div>
   <div class="card"><h2>অনলাইনে না হলে</h2><p style="font-size:15px">হাইকোরিয়ায় <b>방문예약</b> (অফিসের অ্যাপয়েন্টমেন্ট) নিন। আসল কাগজ, কপি আর প্রিন্ট করে সই করা 통합신청서 নিয়ে নিজের এলাকার ইমিগ্রেশন অফিসে যান। অফিসে ফি দিতে হয় রেভিনিউ স্ট্যাম্পে (수입인지), ফর্মের পেছনে লাগাতে হয়।</p><div class="grid2"><button class="ghost" id="bk">방문예약 খুলুন</button><a class="btn ghost" href="tel:1345">☎ 1345</a></div></div>`;
-  $('hk').onclick=()=>openUrl('https://www.hikorea.go.kr');$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
+  $('hk').onclick=openHiKorea;$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
   f.innerHTML=`<button class="go full" id="nx">✓ আমি জমা দিয়েছি</button><button class="ghost full" id="later">এখনো দিইনি, ২ দিন পর মনে করান</button>`;
   $('nx').onclick=()=>{S.submitted=new Date().toISOString().slice(0,10);save();go(7)};$('later').onclick=()=>remind(102,'ভিসা সহায়ক: আবেদন বাকি','E-7-4 আবেদন এখনো জমা হয়নি। কোটা শেষ হওয়ার আগে জমা দিন।',inDays(2));return}
  /* 7 finish */
