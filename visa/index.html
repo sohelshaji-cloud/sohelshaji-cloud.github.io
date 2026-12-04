@@ -89,7 +89,7 @@ canvas.form{width:100%;height:auto;border-radius:8px;background:#fff;border:1px 
 <body>
 <div class="app">
 <header>
-  <div class="bar"><b>ভিসা সহায়ক</b><span style="display:flex;gap:8px"><button class="menu" id="expBtn">📅 মেয়াদ</button><button class="menu" id="menuBtn" aria-haspopup="dialog">☰ মেনু</button></span></div>
+  <div class="bar"><b>ভিসা সহায়ক</b><span style="display:flex;gap:8px"><button class="menu" id="expBtn">🛂 ভিসা চেক</button><button class="menu" id="menuBtn" aria-haspopup="dialog">☰ মেনু</button></span></div>
   <div class="steps" id="steps"></div>
   <div class="stname" id="stname"></div>
 </header>
@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.5.0';
+const VERSION='2.6.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -317,7 +317,7 @@ const SRC=`<p class="src">নিয়মের উৎস: বিচার ম�
 const resRow=x=>`<div class="res ${x[0]}"><i>${x[0]==='ok'?'✓':x[0]==='no'?'✕':'!'}</i><span>${x[1]}</span></div>`;
 
 function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
- if(S.view==='exp'){$('stname').textContent='আমার মেয়াদ';return drawExp()}
+ if(S.view==='exp'){$('stname').textContent='অটো ভিসা চেক';drawExp();return}
  /* 0 eligibility */
  if(S.st===0){
   const vis=QS.filter(q=>!q.show||q.show(S.ans));
@@ -454,59 +454,124 @@ function applyDay(){
  const now=new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000),h=RECIPE.flow.hours||[7,22];
  return {year:y,wd,dayBn:wd!=null?DAY_BN[wd]:'',todayOk:now.getDay()===wd,hoursOk:now.getHours()>=h[0]&&now.getHours()<h[1]};
 }
-/* ---------- expiry tracker: আমার মেয়াদ ---------- */
+/* ---------- auto visa check: অটো ভিসা চেক ---------- */
 const EXP=[
- {k:'visa',bn:'ভিসার মেয়াদ (체류기간)',from:'arc',field:'stay_expiry',warn:[120,60,30,14],tip:'মেয়াদ শেষের ৪ মাস আগে থেকে মেয়াদ বাড়ানোর আবেদন করা যায়। শেষ দিন পেরিয়ে গেলে জরিমানা হয়।'},
- {k:'pass',bn:'পাসপোর্টের মেয়াদ',from:'pass',field:'expiry_date',warn:[180,90,30],tip:'ভিসার কাজের জন্য সাধারণত পাসপোর্টে অন্তত ৬ মাস মেয়াদ থাকা দরকার। নবায়ন করতে বাংলাদেশ দূতাবাসে সময় লাগে।'},
- {k:'topik',bn:'TOPIK ফলের মেয়াদ',from:'ko',field:'issue_date',plusYears:2,warn:[60,30],tip:'TOPIK ফল ২ বছর পর্যন্ত গ্রহণযোগ্য। এর আগে আবেদনে ব্যবহার করুন বা নতুন পরীক্ষা দিন।'}
+ {k:'visa',bn:'ভিসার মেয়াদ',ko:'체류기간',from:'arc',field:'stay_expiry',startField:'issue_date',warn:[120,60,30,14],window:120},
+ {k:'pass',bn:'পাসপোর্টের মেয়াদ',ko:'여권 유효기간',from:'pass',field:'expiry_date',startField:'issue_date',warn:[180,90,30],window:180},
+ {k:'topik',bn:'TOPIK ফলের মেয়াদ',ko:'TOPIK',from:'ko',field:'issue_date',plusYears:2,warn:[60,30],window:60}
 ];
+/* the same instruction works on the old and the new server: it rides in the document name */
+const VC_ASK={
+ arc:'외국인등록증 (Korean Residence Card, front and back). In "found" give: visa_status (e.g. E-9), name, issue_date, stay_expiry = the END date of the latest permitted period of stay (체류기간 / 체류만료일; on the back side the newest extension sticker or stamp wins), as YYYY-MM-DD. Do not return the registration number.',
+ pass:'Passport photo page. In "found" give: name, issue_date (date of issue), expiry_date (date of expiry) as YYYY-MM-DD. Do not return the passport number.',
+ ko:'TOPIK score report or 사회통합프로그램 certificate. In "found" give: issue_date (result announcement or issue date) as YYYY-MM-DD and level.'
+};
 const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
+function toISO(v){
+ if(typeof v!=='string')return null;let m=v.match(/(20\d{2}|19\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+ if(!m){const r=v.match(/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](20\d{2})/);if(r)m=[0,r[3],r[2],r[1]]}
+ if(!m)return null;const mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;return `${m[1]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
 function pickFound(f,field){
- if(!f)return null;if(isDate(f[field]))return f[field];
- const re=field==='stay_expiry'?/stay|체류|period|until/i:field==='issue_date'?/issue|발급|test|시험/i:/expir|만료|valid/i;
- for(const k in f){if(re.test(k)&&isDate(f[k]))return f[k]}return null;
+ if(!f)return null;const direct=toISO(f[field]);if(direct)return direct;
+ const re=field==='stay_expiry'?/stay|체류|period|until|만료|expir|valid/i:field==='issue_date'?/issue|발급|test|시험|announce|발표/i:/expir|만료|valid|until/i;
+ let best=null;for(const k in f){if(!re.test(k))continue;const vals=String(f[k]).match(/(?:19|20)\d{2}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}|\d{1,2}[.\-\/]\d{1,2}[.\-\/]20\d{2}/g)||[];
+  for(const x of vals){const d=toISO(x);if(d&&(!best||(field==='issue_date'?d<best:d>best)))best=d}}
+ return best;
 }
 function addYears(d,n){const x=new Date(d+'T00:00:00');x.setFullYear(x.getFullYear()+n);return x.toISOString().slice(0,10)}
-function daysLeft(d){const t=new Date(new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000).toDateString());return Math.round((new Date(d+'T00:00:00')-t)/86400000)}
+function addDays(d,n){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function todayISO(){const t=new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
+function daysLeft(d){return Math.round((new Date(d+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000)}
+const MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const dBn=d=>{const [y,m,dd]=d.split('-');return `${bn(+dd)} ${MON[+m-1]} ${bn(y)}`};
+function spanBn(n){n=Math.abs(n);const y=Math.floor(n/365),m=Math.floor((n%365)/30),d=n%365%30;return [y?bn(y)+' বছর':'',m?bn(m)+' মাস':'',d||(!y&&!m)?bn(d)+' দিন':''].filter(Boolean).join(' ')}
 function expDate(e){
- S.exp=S.exp||{};const m=S.exp[e.k];if(m&&m.manual&&isDate(m.date))return {date:m.date,src:'নিজে লেখা'};
- let d=pickFound((S.ai||{})[e.from]&&S.ai[e.from].found,e.field);
- if(!d&&e.k==='pass'&&isDate(S.f.pexp))return {date:S.f.pexp,src:'পাসপোর্টের ছবি থেকে'};
- if(d&&e.plusYears)d=addYears(d,e.plusYears);
- return d?{date:d,src:'AI কাগজ থেকে পড়েছে'}:null;
+ S.exp=S.exp||{};const m=S.exp[e.k];
+ const f=(S.ai||{})[e.from]&&S.ai[e.from].found;
+ let start=pickFound(f,e.startField||'issue_date');
+ if(m&&m.manual&&isDate(m.date))return {date:m.date,start:null,src:'আপনি নিজে লিখেছেন'};
+ let d=pickFound(f,e.field);
+ if(!d&&e.k==='pass'&&isDate(S.f.pexp))return {date:S.f.pexp,start:isDate(S.f.piss)?S.f.piss:null,src:'পাসপোর্টের ছবি থেকে (ফোনে পড়া)'};
+ if(d&&e.plusYears){start=d;d=addYears(d,e.plusYears)}
+ return d?{date:d,start:start&&start<d?start:null,src:'AI কাগজ থেকে পড়েছে'}:null;
 }
-function drawExp(){
+function advice(e,n,x){
+ if(e.k==='visa'){
+  if(n<0)return ['no',`ভিসার মেয়াদ ${spanBn(n)} আগে শেষ হয়ে গেছে। এখনই 1345-এ ফোন করুন বা ইমিগ্রেশন অফিসে যান। দেরি হলে জরিমানা বাড়ে।`];
+  if(n<=14)return ['no',`খুব কম সময়! মেয়াদ বাড়ানোর আবেদন আজই করুন। শেষ দিন ${dBn(x.date)}।`];
+  if(n<=e.window)return ['mid',`এখন মেয়াদ বাড়ানো বা ভিসা বদলের আবেদন করার সময় চলছে। দেরি না করে আবেদন করুন।`];
+  return ['ok',`ভিসা ঠিক আছে। মেয়াদ বাড়ানোর আবেদন করা যাবে ${dBn(addDays(x.date,-e.window))} থেকে।`];
+ }
+ if(e.k==='pass'){
+  if(n<0)return ['no','পাসপোর্টের মেয়াদ শেষ। এখনই দূতাবাসে নবায়নের আবেদন করুন। মেয়াদ শেষ পাসপোর্টে ভিসার কাজ হয় না।'];
+  if(n<=e.window)return ['mid','পাসপোর্টে ৬ মাসের কম মেয়াদ আছে। ভিসার আবেদনের আগে নবায়ন করুন। নবায়নে কয়েক সপ্তাহ লাগতে পারে।'];
+  return ['ok','পাসপোর্ট ঠিক আছে।'];
+ }
+ if(n<0)return ['no','TOPIK ফলের ২ বছর পেরিয়ে গেছে। আবেদনে ব্যবহার করতে নতুন পরীক্ষা দিতে হবে।'];
+ if(n<=e.window)return ['mid','TOPIK ফল শীঘ্রই অকেজো হবে। তার আগেই আবেদন করুন।'];
+ return ['ok','TOPIK ফল আবেদনে ব্যবহার করা যাবে।'];
+}
+function ring(n,total,col){
+ const R=52,C=2*Math.PI*R,frac=n<=0?0:Math.max(0.03,Math.min(1,total?n/total:1));
+ return `<svg viewBox="0 0 130 130" width="130" height="130" role="img" aria-label="আর ${n} দিন বাকি"><circle cx="65" cy="65" r="${R}" fill="none" stroke="#e3e9e7" stroke-width="14"/><circle cx="65" cy="65" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="30" font-weight="700" fill="${col}" font-family="Hind Siliguri,sans-serif">${n<0?'!':bn(n)}</text><text x="65" y="86" text-anchor="middle" font-size="14" fill="#4a625e" font-family="Hind Siliguri,sans-serif">${n<0?'মেয়াদ শেষ':'দিন বাকি'}</text></svg>`;
+}
+function timeline(e,x,n,col){
+ const end=x.date,start=x.start||addDays(end,-Math.max(365,n+60)),tot=Math.max(1,daysLeft(end)-daysLeft(start));
+ const pos=d=>Math.max(0,Math.min(100,(daysLeft(d)-daysLeft(start))/tot*100));
+ const today=pos(todayISO()),win=pos(addDays(end,-e.window)),winDate=addDays(end,-e.window);
+ return `<div style="position:relative;height:64px;margin:8px 4px 0" aria-hidden="true">
+  <div style="position:absolute;top:22px;left:0;right:0;height:14px;border-radius:7px;background:${col}"></div>
+  <div style="position:absolute;top:22px;left:0;width:${today}%;height:14px;border-radius:7px 0 0 7px;background:#c9d2d0"></div>
+  <div style="position:absolute;top:16px;left:calc(${win}% - 1px);width:2px;height:26px;background:#7a5b00"></div>
+  <div style="position:absolute;top:16px;left:calc(${today}% - 2px);width:4px;height:26px;background:var(--ink);border-radius:2px"></div>
+  <div style="position:absolute;top:0;left:${Math.min(Math.max(today-4,0),86)}%;font-size:11px;font-weight:700;color:var(--ink)">আজ</div>
+  <div style="position:absolute;top:44px;left:0;font-size:11px;color:var(--soft)">${x.start?bn(x.start.split('-').reverse().join('.')):''}</div>
+  <div style="position:absolute;top:44px;right:0;font-size:11px;color:var(--soft)">${bn(end.split('-').reverse().join('.'))}</div>
+ </div><p class="src">ধূসর: পেরিয়ে গেছে · রঙিন: বাকি সময় · খাড়া দাগ: ${e.k==='visa'?'মেয়াদ বাড়ানোর আবেদন শুরু':e.k==='pass'?'নবায়নের সময় শুরু':'মেয়াদ ফুরানোর সতর্কতা'} (${bn(winDate.split('-').reverse().join('.'))})</p>`;
+}
+const SLOTS=[{k:'arc',lab:'🪪 ARC সামনে',n:0},{k:'arc',lab:'🪪 ARC পেছনে (মেয়াদ এখানে)',n:1},{k:'pass',lab:'🛂 পাসপোর্টের ছবির পাতা',n:0},{k:'ko',lab:'📄 TOPIK ফল (থাকলে)',n:0}];
+async function drawExp(){
  const v=$('view'),f=$('foot');S.exp=S.exp||{};
+ let cnt={};try{cnt=await Vault.counts()}catch(e){}
  const status=((S.ai||{}).arc&&S.ai.arc.found&&S.ai.arc.found.visa_status)||'';
- v.innerHTML=`<h1>আমার মেয়াদ</h1><p class="lead">কাগজের ছবি দিলে AI মেয়াদ পড়ে নেবে। অ্যাপ সেই তারিখ ধরে হিসাব রাখবে আর সময়মতো মনে করিয়ে দেবে।</p>
- ${status?`<div class="card"><div class="bar"><h2>এখনকার ভিসা</h2><span class="pill ok" style="font-size:15px">${esc(status)}</span></div>${/E-?9|E-?10|H-?2/i.test(status)?'<p style="font-size:14px">এই ভিসা থেকে E-7-4-এ যাওয়া যায়। যোগ্যতা দেখতে মূল ধাপ ১-এ যান।</p>':''}</div>`:''}
- ${EXP.map(e=>{const x=expDate(e);const n=x?daysLeft(x.date):null;const col=n==null?'var(--soft)':n<0?'var(--red)':n<=30?'var(--red)':n<=120?'#7a5b00':'#145c47';
-  return `<div class="sec"><div class="bar"><h2>${e.bn}</h2>${x?`<span class="pill" style="background:${n<0||n<=30?'var(--redbg)':n<=120?'#fff3c4':'var(--mint)'};color:${col}">${n<0?'মেয়াদ শেষ':'আর '+bn(n)+' দিন'}</span>`:'<span class="pill">জানা নেই</span>'}</div>
-  ${x?`<p style="font-size:20px;font-weight:700;color:${col}">${bn(x.date.split('-').reverse().join('.'))}</p><p class="src">${x.src}</p>`:`<p class="lead" style="font-size:14px">${e.from==='arc'?'ARC কার্ডের দুই পাশের ছবি':e.from==='pass'?'পাসপোর্টের ছবির পাতা':'TOPIK ফলাফলের ছবি'} কাগজের ব্যাগে রাখুন, তারপর নিচের AI বোতাম চাপুন। অথবা নিজে তারিখ লিখুন।</p>`}
-  <p style="font-size:14px;color:var(--soft)">${e.tip}</p>
-  <label class="f"><span>তারিখ নিজে ঠিক করুন</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label></div>`}).join('')}
- <div class="card"><h2>কাগজ থেকে পড়ুন</h2><p class="lead" style="font-size:14px">ARC, পাসপোর্ট আর TOPIK-এর ছবি এখানে দিন বা কাগজের ব্যাগ থেকে নিন। তারপর AI মেয়াদ পড়বে।</p>
-  <div class="grid2"><label class="btn ghost small">🪪 ARC (দুই পাশ)<input type="file" accept="image/*,application/pdf" multiple data-eadd="arc" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost small">🛂 পাসপোর্ট<input type="file" accept="image/*,application/pdf" data-eadd="pass" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
-  <label class="btn ghost small">📄 TOPIK ফল<input type="file" accept="image/*,application/pdf" data-eadd="ko" style="position:absolute;width:1px;height:1px;opacity:0"></label>
-  <p class="ocr" id="ecount"></p>
-  <button class="dark full" id="eRead">🤖 AI দিয়ে মেয়াদ পড়ুন</button><p class="ocr" id="eSt" role="status"></p></div>
- <div class="card"><h2>মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসার মেয়াদের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে; পাসপোর্টের ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>
+ const res=EXP.map(e=>{const x=expDate(e);return {e,x,n:x?daysLeft(x.date):null}});
+ const checked=!!(S.ai&&(S.ai.arc||S.ai.pass));
+ v.innerHTML=`<h1>অটো ভিসা চেক</h1><p class="lead">কাগজের ছবি দিন, তারপর এক চাপে চেক। অ্যাপ মেয়াদ বের করে হিসাব রাখবে আর সময়মতো মনে করিয়ে দেবে।</p>
+ <div class="card"><h2>১. কাগজ দিন</h2>
+  ${SLOTS.map((sl,i)=>{const have=(cnt[sl.k]||0)>sl.n;return `<label class="btn ${have?'go':'ghost'} small" style="justify-content:space-between">${sl.lab}<span>${have?'✓':'＋'}</span><input type="file" accept="image/*,application/pdf" data-slot="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}).join('')}
+  ${(cnt.arc||0)===1?'<div class="info" style="font-size:14px">ভিসার মেয়াদ সাধারণত ARC-এর <b>পেছনে</b> লেখা থাকে। পেছনের ছবিও দিন।</div>':''}
+  <button class="dark full" id="eRead">🔍 অটো ভিসা চেক করুন</button><p class="ocr" id="eSt" role="status"></p></div>
+ ${checked||res.some(r=>r.x)?`<div class="card"><h2>২. ফলাফল</h2>
+  ${status?`<div class="bar"><span>এখনকার ভিসা</span><span class="pill ok" style="font-size:16px">${esc(status)}</span></div>`:''}
+  ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পড়া যায়নি। ARC-এর পেছনের দিকের পরিষ্কার ছবি দিয়ে আবার চেক করুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
+   const col=r.n<0||r.n<=30?'#b3261e':r.n<=120?'#b8860b':'#1e7a5f',tot=r.x.start?daysLeft(r.x.date)-daysLeft(r.x.start):Math.max(365,r.n);const ad=advice(r.e,r.n,r.x);
+   return `<div style="display:flex;gap:14px;align-items:center">${ring(r.n,tot,col)}<div><p style="font-size:14px;color:var(--soft)">ভিসার মেয়াদ শেষ</p><p style="font-size:20px;font-weight:700;color:${col}">${dBn(r.x.date)}</p><p style="font-size:15px">${r.n<0?spanBn(r.n)+' আগে শেষ':'আর '+spanBn(r.n)}</p></div></div>${timeline(r.e,r.x,r.n,col)}${resRow(ad)}<p class="src">${r.x.src}</p>`})()}
+ </div>`:''}
+ ${res.slice(1).filter(r=>r.x).map(r=>{const col=r.n<0||r.n<=30?'#b3261e':r.n<=r.e.window?'#b8860b':'#1e7a5f';const ad=advice(r.e,r.n,r.x);
+  return `<div class="sec"><div class="bar"><h2>${r.e.bn}</h2><span class="pill" style="background:${col}1a;color:${col}">${r.n<0?'মেয়াদ শেষ':'আর '+bn(r.n)+' দিন'}</span></div><p style="font-size:17px;font-weight:700;color:${col}">${dBn(r.x.date)}</p>${timeline(r.e,r.x,r.n,col)}${resRow(ad)}<p class="src">${r.x.src}</p></div>`}).join('')}
+ ${res.some(r=>r.x)?`<div class="card"><h2>৩. মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসা: শেষের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে। পাসপোর্ট: ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>`:''}
+ <details class="card"><summary style="font-weight:700;cursor:pointer;min-height:32px">✏️ তারিখ নিজে ঠিক করুন</summary>
+  ${EXP.map(e=>{const x=expDate(e);return `<label class="f"><span>${e.bn} (${e.ko})${e.plusYears?' — ফল প্রকাশের তারিখ নয়, শেষ তারিখ দিন':''}</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label>`}).join('')}</details>
  <p class="src">তারিখ সবসময় আসল কার্ড বা হাইকোরিয়ার 체류만료일조회-তে মিলিয়ে নিন। AI ভুল পড়তে পারে।</p>`;
  v.querySelectorAll('[data-exp]').forEach(i=>i.onchange=()=>{S.exp[i.dataset.exp]=isDate(i.value)?{manual:true,date:i.value}:{};save();drawExp()});
- v.querySelectorAll('[data-eadd]').forEach(i=>i.onchange=async()=>{const k=i.dataset.eadd,d=DOCS.find(x=>x.k===k);const files=[...i.files];i.value='';for(const fl of files){try{await Vault.add(k,fl,d.ko,DOCS.indexOf(d)+1)}catch(e){}}if(S.ai)delete S.ai[k];save();toast('✓ রাখা হয়েছে');expCount()});
- $('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const done=[],fail=[];
-  for(const k of ['arc','pass','ko']){const have=(await Vault.list(k)).length;if(!have)continue;st.textContent=`AI পড়ছে: ${DOCS.find(x=>x.k===k).bn}…`;try{const r=await aiCheck(k,true);if(r)done.push(k)}catch(e){fail.push(k)}}
-  b.disabled=false;
-  if(!done.length&&!fail.length){st.textContent='আগে ARC বা পাসপোর্টের ছবি দিন।';return}
-  drawExp();$('eSt').textContent=(done.length?'✓ পড়া হয়েছে। তারিখগুলো কার্ডের সাথে মিলিয়ে নিন।':'')+(fail.length?' কিছু কাগজ পড়া গেল না, ইন্টারনেট দেখে আবার চেষ্টা করুন।':'')};
- $('eRem').onclick=async()=>{const list=[];let id=300;
-  for(const e of EXP){const x=expDate(e);if(!x){id+=10;continue}for(const w of e.warn){const at=new Date(x.date+'T09:00:00');at.setDate(at.getDate()-w);if(at>new Date())list.push({id:id++,title:`ভিসা সহায়ক: ${e.bn}`,body:`${e.bn} শেষ হবে ${x.date.split('-').reverse().join('.')} — আর ${w} দিন বাকি।`,at})}id=Math.ceil((id+1)/10)*10}
+ v.querySelectorAll('[data-slot]').forEach(i=>i.onchange=async()=>{const sl=SLOTS[+i.dataset.slot],d=DOCS.find(x=>x.k===sl.k);const fl=i.files[0];i.value='';if(!fl)return;
+  try{const ex=await Vault.list(sl.k);if(ex.length>sl.n&&ex[sl.n])await Vault.del(ex[sl.n].id);await Vault.add(sl.k,fl,d.ko,DOCS.indexOf(d)+1)}catch(e){toast('রাখা গেল না')}
+  if(S.ai)delete S.ai[sl.k];if(S.exp&&sl.k==='arc')delete S.exp.visa;save();drawExp()});
+ $('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const fail=[];let any=false;
+  if(!(cnt.arc||cnt.pass)){st.textContent='আগে ARC বা পাসপোর্টের ছবি দিন।';b.disabled=false;return}
+  for(const k of ['arc','pass','ko']){if(!(cnt[k]))continue;st.textContent=`AI পড়ছে: ${k==='arc'?'ARC কার্ড':k==='pass'?'পাসপোর্ট':'TOPIK'}…`;
+   try{const r=await aiCheck(k,true,VC_ASK[k]);if(r)any=true}catch(e){fail.push(k)}}
+  b.disabled=false;await drawExp();
+  const got=EXP.filter(e=>{const x=expDate(e);return x&&x.src.startsWith('AI')}).length;
+  $('eSt').textContent=fail.length&&!any?'AI-এর সাথে যোগাযোগ হলো না। ইন্টারনেট দেখে আবার চেষ্টা করুন।':got?`✓ চেক হয়েছে। ${bn(got)}টা মেয়াদ পাওয়া গেছে, নিচে দেখুন।`:'⚠ কাগজ পড়া হয়েছে, কিন্তু মেয়াদের তারিখ পাওয়া যায়নি। পরিষ্কার ছবি দিন বা নিজে তারিখ লিখুন।';
+  const r0=document.querySelector('#view .card:nth-of-type(2)');if(got&&r0)r0.scrollIntoView({behavior:'smooth'})};
+ if($('eRem'))$('eRem').onclick=async()=>{const list=[];let id=300;
+  for(const e of EXP){const x=expDate(e);if(!x){id+=10;continue}for(const w of e.warn){const at=new Date(x.date+'T09:00:00');at.setDate(at.getDate()-w);if(at>new Date())list.push({id:id++,title:`ভিসা সহায়ক: ${e.bn}`,body:`${e.bn} শেষ হবে ${x.date.split('-').reverse().join('.')}, আর ${w} দিন বাকি।`,at})}id=Math.ceil((id+1)/10)*10}
   if(!list.length){toast('মনে করানোর মতো কোনো ভবিষ্যৎ তারিখ নেই');return}
   await remindMany(list)};
- expCount();
  f.innerHTML=`<button class="ghost full" id="expBack">← আবেদনের ধাপে ফিরুন</button>`;$('expBack').onclick=()=>{S.view='';save();draw()};
 }
-async function expCount(){try{const c=await Vault.counts();const e=$('ecount');if(e)e.textContent=`ব্যাগে আছে: ARC ${bn(c.arc||0)}টা, পাসপোর্ট ${bn(c.pass||0)}টা, TOPIK ${bn(c.ko||0)}টা ফাইল`}catch(e){}}
 async function remindMany(list){
  if(NATIVE&&P.LocalNotifications){
   try{const p=await P.LocalNotifications.requestPermissions();if(p.display!=='granted'){toast('নোটিফিকেশনের অনুমতি দেওয়া হয়নি');return}
@@ -542,13 +607,13 @@ async function renderBag(){
   const ar=document.querySelector(`[data-air="${d.k}"]`);if(ar&&a){ar.innerHTML=`<b>${esc(a.summary||'')}</b>${(a.problems||[]).length?'<ul style="margin:4px 0 0;padding-left:18px">'+a.problems.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>':''}`;ar.style.color=a.status==='ok'?'#145c47':a.status==='problem'?'var(--red)':'var(--soft)'}}
  save();
 }
-async function aiCheck(k,silent){
+async function aiCheck(k,silent,ask){
  const d=DOCS.find(x=>x.k===k),out=document.querySelector(`[data-air="${k}"]`)||{style:{},set textContent(v){},set innerHTML(v){}};
  if(!S.aiConsent){if(!confirm('AI যাচাইয়ের জন্য এই কাগজের ছবি আমাদের সার্ভার হয়ে AI-এর কাছে যাবে। কোথাও জমা রাখা হবে না, যাচাই শেষে মুছে যাবে। রাজি?'))return;S.aiConsent=true;save()}
  const files=(await Vault.list(k)).slice(0,4);if(!files.length){if(!silent)toast('আগে কাগজের ছবি দিন');return null}
  out.style.color='var(--soft)';out.textContent='AI দেখছে… (১০–৩০ সেকেন্ড)';
  try{
-  const payload={recipe:RECIPE.id,doc:k,kind:d.ai,ko:d.ko,ctx:{name:[S.f.sur,S.f.giv].filter(Boolean).join(' '),industry:S.ans.ind==='a'?'agriculture/fishery':'manufacturing/other',today:new Date().toISOString().slice(0,10)},files:[]};
+  const payload={recipe:RECIPE.id,doc:k,kind:ask?'visacheck':d.ai,ko:ask?d.ko+'. '+ask:d.ko,ctx:{name:[S.f.sur,S.f.giv].filter(Boolean).join(' '),industry:S.ans.ind==='a'?'agriculture/fishery':'manufacturing/other',today:new Date().toISOString().slice(0,10)},files:[]};
   for(const r of files)payload.files.push({mime:r.type,data:await Vault.dataUrl(r)});
   const res=await fetch(aiUrl().replace(/\/$/,'')+'/check',{method:'POST',headers:{'Content-Type':'application/json','X-App-Key':APP_KEY},body:JSON.stringify(payload)});
   const j=await res.json();if(!res.ok)throw new Error(j.error||res.status);
