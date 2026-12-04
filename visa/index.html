@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.8.1';
+const VERSION='2.9.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -267,12 +267,31 @@ function parseMRZ(text){
 }
 let tessP=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)})}
-async function ocr(canvas,params,onp){
+/* one OCR engine, started early and reused (starting it is the slow part) */
+let tessW=null,tessIdle=null,ocrProg=null;
+async function getOcr(){
  if(!window.Tesseract){tessP=tessP||loadScript('lib/tess/tesseract.min.js');await tessP}
- const base=new URL('lib/tess/',location.href).href;
- const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',gzip:true,cacheMethod:'none',logger:m=>{if(m.status==='recognizing text'&&onp)onp(m.progress)}});
- try{await w.setParameters(params);const {data}=await w.recognize(canvas);return data.text}finally{w.terminate()}
+ if(!tessW){const base=new URL('lib/tess/',location.href).href;
+  tessW=Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',gzip:true,cacheMethod:'none',logger:m=>{if(m.status==='recognizing text'&&ocrProg)ocrProg(m.progress)}});
+  tessW.catch(()=>{tessW=null})}
+ const w=await tessW;clearTimeout(tessIdle);tessIdle=setTimeout(()=>{try{w.terminate()}catch(e){}tessW=null},180000);return w;
 }
+function preloadOcr(){if(!tessW)setTimeout(()=>getOcr().catch(()=>{}),300)}
+let ocrQ=Promise.resolve();
+function ocr(canvas,params,onp){
+ const job=ocrQ.then(async()=>{const w=await getOcr();ocrProg=onp||null;try{await w.setParameters(Object.assign({tessedit_pageseg_mode:'3'},params));const {data}=await w.recognize(canvas);return data.text}finally{ocrProg=null}});
+ ocrQ=job.catch(()=>{});return job;
+}
+/* passport: read only the bottom part where the two <<< lines are; fall back to the whole page */
+function prepMRZ(file,from){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const W=Math.min(2200,Math.max(1400,im.width)),sc=W/im.width,H=Math.round(im.height*sc),y0=Math.round(H*(from||0.55));const c=document.createElement('canvas');c.width=W;c.height=H-y0;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.6)';x.drawImage(im,0,-y0,W,H);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+const MRZ_WL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<';
+async function readMRZ(file,onp){
+ const good=r=>r&&r.ok.no&&r.ok.dob;
+ let r=parseMRZ(await ocr(await prepMRZ(file,0.5),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'6'},onp));if(good(r))return r;
+ const r2=parseMRZ(await ocr(await prepMRZ(file,0.2),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'6'},onp));if(good(r2))return r2;
+ const r3=parseMRZ(await ocr(await prepMRZ(file,0),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'3'},onp));return good(r3)?r3:(r3||r2||r);
+}
+if(location.hostname==='localhost'){window.__ocrTest=f=>readMRZ(f);window.__ocrRaw=(c,psm)=>ocr(c,{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:psm}).then(t=>[t,parseMRZ(t)])}
 function prep(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(max||2000)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
 /* একবার দেওয়া কাগজ অ্যাপের কাগজের ব্যাগে (Vault) থাকে; অন্য জায়গা সেখান থেকেই নেয় */
 const autoTried={};
@@ -283,10 +302,9 @@ async function putDoc(k,file,idx){const d=DOCS.find(x=>x.k===k);const ord=DOCS.i
 async function savedImg(k,idx){try{const r=(await Vault.list(k))[idx||0];return r&&/^image\//.test(r.type)?r.blob:null}catch(e){return null}}
 async function readPass(e,f){
  const file=f||e.target.files[0];if(!file)return;const o=$('ocr');if(!f){e.target.value='';putDoc('pass',file,0).catch(()=>{})}
- o.textContent='ছবি পড়া হচ্ছে… (প্রথমবার ১০–৩০ সেকেন্ড লাগতে পারে)';
+ o.textContent='ছবি পড়া হচ্ছে…';
  try{
-  const img=await prep(file,2000);
-  const r=parseMRZ(await ocr(img,{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'},p=>o.textContent=`পড়া হচ্ছে… ${bn(Math.round(p*100))}%`));
+  const r=await readMRZ(file,p=>o.textContent=`পড়া হচ্ছে… ${bn(Math.round(p*100))}%`);
   if(!r){o.textContent='পাসপোর্টের নিচের দুই লাইন পড়া গেল না। আরও কাছ থেকে, আলোতে, সোজা করে ছবি তুলুন। অথবা হাতে লিখুন।';return}
   const bad=Object.entries(r.ok).filter(x=>!x[1]).map(x=>({no:'পাসপোর্ট নম্বর',dob:'জন্মতারিখ',exp:'মেয়াদ'}[x[0]]));
   S.f.sur=r.sur;S.f.giv=r.giv;if(r.ok.no)S.f.pno=r.pno;if(r.ok.dob)S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat]&&!S.f.nat)S.f.nat=NAT[r.nat];
@@ -324,6 +342,7 @@ const SRC=`<p class="src">নিয়মের উৎস: বিচার ম�
 const resRow=x=>`<div class="res ${x[0]}"><i>${x[0]==='ok'?'✓':x[0]==='no'?'✕':'!'}</i><span>${x[1]}</span></div>`;
 
 function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
+ if(S.view==='exp'||S.st===3)preloadOcr();
  if(S.view==='exp'){$('stname').textContent='অটো ভিসা চেক';drawExp();return}
  /* 0 eligibility */
  if(S.st===0){
@@ -433,6 +452,7 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   <p class="src">লগইন, পরিচয় যাচাই (본인인증), ফি আর শেষ "신청하기" সবসময় আপনি নিজে করবেন। অ্যাপ কোনো পাসওয়ার্ড দেখে না, রাখে না।</p></div>
   <div class="card"><h2>অনলাইনে না হলে</h2><p style="font-size:15px">হাইকোরিয়ায় <b>방문예약</b> (অফিসের অ্যাপয়েন্টমেন্ট) নিন। আসল কাগজ, কপি আর প্রিন্ট করে সই করা 통합신청서 নিয়ে নিজের এলাকার ইমিগ্রেশন অফিসে যান। অফিসে ফি দিতে হয় রেভিনিউ স্ট্যাম্পে (수입인지), ফর্মের পেছনে লাগাতে হয়।</p><div class="grid2"><button class="ghost" id="bk">방문예약 খুলুন</button><a class="btn ghost" href="tel:1345">☎ 1345</a></div></div>`;
   $('hk').onclick=()=>openHiKorea(false);
+  if(NATIVE&&P.HiKorea)document.querySelectorAll('.card').forEach(c=>{if(c.contains($('hk'))||/হলুদ/.test(c.textContent)&&!c.querySelector('#autoGo'))c.style.display='none'});
   if(NATIVE&&P.HiKorea){$('autoGo').onclick=()=>{const miss=FIELDS.filter((x,k)=>!S.ver[k]).length;if(miss&&!confirm('আপনার তথ্যের '+bn(miss)+'টা অংশ এখনো যাচাই হয়নি (ধাপ ৫)। তবু শুরু করবেন?'))return;
    const d=applyDay();if(d&&!(d.todayOk&&d.hoursOk)&&!confirm(`আজ আবেদন জমা হবে না: আপনার দিন ${d.dayBn}, সকাল ৭টা–রাত ১০টা। শুধু দেখার জন্য খুলবেন?`))return;
    openHiKorea(true)};loginBox()}$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
@@ -576,9 +596,9 @@ async function drawExp(){
    if(r&&r.ok&&isDate(r.date)){S.exp=S.exp||{};S.exp.visa={hk:true,date:r.date,at:todayISO()};save();await drawExp();const el=$('vcRes');if(el)el.scrollIntoView({behavior:'smooth'})}
    else st.textContent='চেক শেষ হয়নি। আবার চাপুন।'}catch(e){st.textContent='চেক করা গেল না: '+(e.message||e)}}
  $('vcGo').onclick=runVisaCheck;
- async function vcRead(file,stored){const st=$('vcSt');st.textContent=(stored?'অ্যাপে রাখা পাসপোর্টের ছবি পড়া হচ্ছে…':'পাসপোর্ট পড়া হচ্ছে…')+' (প্রথমবার ১০–৩০ সেকেন্ড)';
+ async function vcRead(file,stored){const st=$('vcSt');st.textContent=(stored?'অ্যাপে রাখা পাসপোর্টের ছবি পড়া হচ্ছে…':'পাসপোর্ট পড়া হচ্ছে…')+'';
   try{if(!stored)try{await putDoc('pass',file,0)}catch(x){}
-   const img=await prep(file,2000);const r=parseMRZ(await ocr(img,{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'},p=>st.textContent=`পাসপোর্ট পড়া হচ্ছে… ${bn(Math.round(p*100))}%`));
+   const r=await readMRZ(file,p=>st.textContent=`পাসপোর্ট পড়া হচ্ছে… ${bn(Math.round(p*100))}%`);
    if(!r||!r.ok.no||!r.ok.dob){st.textContent='ছবিটা পরিষ্কার পড়া গেল না। ছবির পাতার নিচের দুই লাইন (<<<) পরিষ্কার দেখা যায় এমন করে আবার তুলুন।';return}
    S.f.sur=r.sur;S.f.giv=r.giv;S.f.pno=r.pno;S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat])S.f.nat=NAT[r.nat];save();
    await drawExp();runVisaCheck();

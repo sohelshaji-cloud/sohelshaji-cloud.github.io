@@ -16,6 +16,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.os.Message;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -105,6 +107,21 @@ public class HiKoreaActivity extends AppCompatActivity {
     private TextView vcMsg;
     private Button vcBtn, vcPeek;
     private boolean vcWaitingCode = false, vcSubmitted = false;
+    private FrameLayout holderRef;
+    private LinearLayout apPanel, apStepsBox, apInputBox;
+    private TextView apMsg;
+    private TextView[] apStepViews;
+    private ImageView apImg;
+    private EditText apInput;
+    private Button apSend, apAlt;
+    private String apKind = null, armLabel = null, carrierChosen = null;
+    private boolean revealed = false, otpRequested = false;
+    private int assistTries = 0, attachIdx = 0;
+    private JSONArray attachItems = null;
+    private final List<String> attachMissing = new ArrayList<>();
+    private String assistJs = "";
+    private final List<WebView> stack = new ArrayList<>();
+    private static final String[] AP_STEPS = {"লগইন", "আবেদনের পাতা", "সম্মতি", "পরিচয় যাচাই", "তথ্য পূরণ", "কাগজ যোগ", "জমার আগে দেখা", "ফি", "শেষ"};
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int stepToken = 0;
     private LinearLayout banner;
@@ -161,6 +178,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         reportJs = asset("hk/report.js");
         pilotJs = asset("hk/pilot.js");
         vcJs = asset("hk/vc.js");
+        assistJs = asset("hk/assist.js");
         vcMode = "visacheck".equals(getIntent().getStringExtra("mode"));
         if (vcMode) desktop = true;
         auto = getIntent().getBooleanExtra("auto", false);
@@ -214,7 +232,9 @@ public class HiKoreaActivity extends AppCompatActivity {
         FrameLayout holder = new FrameLayout(this);
         holder.setBackgroundColor(Color.WHITE);
         holder.addView(web);
+        holderRef = holder;
         if (vcMode) buildVcPanel(holder);
+        if (auto) buildApPanel(holder);
         root.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         banner = new LinearLayout(this);
@@ -276,10 +296,13 @@ public class HiKoreaActivity extends AppCompatActivity {
             ((View) fillBtn.getParent()).setVisibility(View.GONE);
             pcBtn.setVisibility(View.GONE);
             title.setText("ভিসা চেক");
-        } else if (saved == null && auto) {
+        } else if (auto) {
+            banner.setVisibility(View.GONE); ((View) fillBtn.getParent()).setVisibility(View.GONE); pcBtn.setVisibility(View.GONE); title.setText("অটো আবেদন");
+        }
+        if (saved == null && auto) {
             autoRunning = true;
             showBanner("🤖 অটো-পাইলট চালু। অ্যাপ নিজে লগইন করে আবেদনের পাতায় যাবে। পরিচয় যাচাই, ছবির অক্ষর আর ফি-র সময় আপনাকে ডাকবে। জমার আগে আপনার \"হ্যাঁ\" লাগবে।", false);
-        } else if (saved == null) {
+        } else if (saved == null && !auto && !vcMode) {
             new AlertDialog.Builder(this)
                     .setTitle("কীভাবে কাজ করে")
                     .setMessage("১. হাইকোরিয়ায় নিজে লগইন করুন।\n২. 전자민원 → 체류자격 변경허가 খুলুন, 동의 দিয়ে 다음 চাপুন।\n৩. তথ্যের পাতায় এসে নিচের হলুদ বোতাম চাপুন। অ্যাপ ঘরগুলো পূরণ করবে, পূরণ হওয়া ঘর হলুদ দেখাবে।\n৪. সব মিলিয়ে দেখুন। ফাইল যোগ করতে 파일첨부 চাপলে অ্যাপের কাগজের তালিকা পাবেন।\n\nপাসওয়ার্ড, 본인인증, কার্ড আর শেষ \"신청하기\" সবসময় আপনি নিজে করবেন।")
@@ -445,8 +468,280 @@ public class HiKoreaActivity extends AppCompatActivity {
         ui.postDelayed(this::finish, 500);
     }
 
+    /* ================= hidden-page assistant (every website stays behind the app screen) ================= */
+    private void buildApPanel(FrameLayout holder) {
+        apPanel = new LinearLayout(this);
+        apPanel.setOrientation(LinearLayout.VERTICAL);
+        apPanel.setBackgroundColor(Color.parseColor("#EEF3F1"));
+        apPanel.setPadding(dp(22), dp(22), dp(22), dp(18));
+        apPanel.setClickable(true);
+        TextView h = new TextView(this);
+        h.setText("🤖 আপনার আবেদন চলছে");
+        h.setTextColor(INK); h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21); h.setTypeface(Typeface.DEFAULT_BOLD);
+        apPanel.addView(h);
+        apStepsBox = new LinearLayout(this); apStepsBox.setOrientation(LinearLayout.VERTICAL); apStepsBox.setPadding(0, dp(12), 0, dp(8));
+        apStepViews = new TextView[AP_STEPS.length];
+        for (int i = 0; i < AP_STEPS.length; i++) {
+            TextView t = new TextView(this); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); t.setPadding(0, dp(3), 0, dp(3));
+            t.setText("○  " + AP_STEPS[i]); t.setTextColor(Color.parseColor("#8FA29E"));
+            apStepViews[i] = t; apStepsBox.addView(t);
+        }
+        apPanel.addView(apStepsBox);
+        apMsg = new TextView(this);
+        apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); apMsg.setPadding(0, dp(8), 0, dp(8));
+        apMsg.setText("শুরু হচ্ছে…");
+        apPanel.addView(apMsg);
+        apInputBox = new LinearLayout(this); apInputBox.setOrientation(LinearLayout.VERTICAL); apInputBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        apInputBox.setVisibility(View.GONE);
+        apImg = new ImageView(this); apImg.setAdjustViewBounds(true); apImg.setBackgroundColor(Color.WHITE); apImg.setPadding(dp(8), dp(8), dp(8), dp(8));
+        apInputBox.addView(apImg, new LinearLayout.LayoutParams(dp(240), dp(84)));
+        apInput = new EditText(this);
+        apInput.setInputType(InputType.TYPE_CLASS_NUMBER); apInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26); apInput.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(240), ViewGroup.LayoutParams.WRAP_CONTENT); ip.topMargin = dp(10);
+        apInputBox.addView(apInput, ip);
+        apSend = button("পাঠান", SUN, INK, 14);
+        apSend.setOnClickListener(v -> sendCode());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(240), dp(52)); bp.topMargin = dp(10);
+        apInputBox.addView(apSend, bp);
+        apPanel.addView(apInputBox);
+        apAlt = button("", Color.WHITE, PINE, 14); apAlt.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)); ap.topMargin = dp(8);
+        apPanel.addView(apAlt, ap);
+        apPanel.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        LinearLayout row = new LinearLayout(this);
+        Button stop = button("■ থামুন", Color.WHITE, PINE, 12);
+        stop.setOnClickListener(v -> stopAuto("অটো আবেদন থামানো হয়েছে। চাইলে নিজে এগোতে পারেন, বা নিচের বোতামে আবার চালু করুন।"));
+        Button peek = button("পাতা দেখুন", Color.WHITE, Color.parseColor("#4A625E"), 12);
+        peek.setOnClickListener(v -> reveal("আসল পাতা দেখানো হলো। দেখা শেষ হলে নিচের বোতাম চাপুন।"));
+        row.addView(stop, new LinearLayout.LayoutParams(0, dp(46), 1));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(46), 1); pp.leftMargin = dp(8);
+        row.addView(peek, pp);
+        apPanel.addView(row);
+        holder.addView(apPanel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private int stage = -1;
+    private void markStep(int idx) {
+        if (apStepViews == null || idx < 0) return;
+        if (idx > stage) stage = idx; else idx = stage;
+        for (int i = 0; i < apStepViews.length; i++) {
+            if (i < idx) { apStepViews[i].setText("✓  " + AP_STEPS[i]); apStepViews[i].setTextColor(Color.parseColor("#1E7A5F")); apStepViews[i].setTypeface(Typeface.DEFAULT); }
+            else if (i == idx) { apStepViews[i].setText("⏳  " + AP_STEPS[i]); apStepViews[i].setTextColor(INK); apStepViews[i].setTypeface(Typeface.DEFAULT_BOLD); }
+        }
+    }
+
+    private void markStage(String type, String msg, String ack) {
+        int s = -1;
+        if (type.equals("need_login")) s = 0;
+        else if (ack.endsWith("#verify")) s = 3;
+        else if (msg.contains("동의")) s = 2;
+        else if (type.equals("run_fill")) s = 4;
+        else if (type.equals("attach_hint")) s = 5;
+        else if (type.equals("review")) s = 6;
+        else if (ack.endsWith("#pay")) s = 7;
+        else if (type.equals("done")) s = AP_STEPS.length;
+        else if (type.equals("clicked") && stage < 1 && !msg.contains("로그인")) s = 1;
+        if (s >= 0) markStep(s);
+    }
+
+    private void reveal(String msg) {
+        revealed = true; apKind = null;
+        if (apPanel != null) { apPanel.setVisibility(View.GONE); closeInput(); }
+        banner.setVisibility(View.VISIBLE);
+        bannerText.setText(msg);
+        goBtn.setVisibility(View.VISIBLE); goBtn.setText("▶ হয়েছে, চালিয়ে যাও");
+        stopBtn.setVisibility(autoRunning ? View.VISIBLE : View.GONE);
+    }
+
+    private void assist(WebView w, JSONObject c, ValueCallback<JSONObject> cb) {
+        w.evaluateJavascript("window.__AS=" + c + ";window.__HK_DATA=" + data + ";" + assistJs, v -> {
+            JSONObject r; try { r = new JSONObject(unquote(v)); } catch (Exception e) { r = new JSONObject(); }
+            cb.onReceiveValue(r);
+        });
+    }
+    private static JSONObject cmd(String c) { JSONObject o = new JSONObject(); try { o.put("cmd", c); } catch (Exception ignored) { } return o; }
+
+    /** any page that is not HiKorea's own (identity-check popups, other sites) */
+    private void assistStep(WebView aw) {
+        if (!autoRunning || revealed || apKind != null || busy) return;
+        busy = true;
+        assist(aw, cmd("page_kind"), k -> {
+            busy = false;
+            if (k.optBoolean("captcha")) { showCode(aw, "captcha"); return; }
+            if (k.optBoolean("otp")) { showCode(aw, "otp"); return; }
+            if (k.optBoolean("pay")) { markStep(7); reveal("এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। শেষ হলে নিচের বোতাম চাপুন।"); return; }
+            if (k.optBoolean("push")) { askButton("📱 ফোনের PASS অ্যাপে আসা অনুরোধে অনুমোদন দিন, তারপর নিচের বোতাম চাপুন।", "অনুমোদন দিয়েছি", () -> schedule(800)); return; }
+            if (k.optBoolean("done")) { if (pendingAck != null && pendingAck.endsWith("#verify")) continueAuto(); else schedule(1500); return; }
+            if (k.optInt("idform") > 0 || k.optBoolean("carrier")) { idFill(aw); return; }
+            if (++assistTries < 4) { apMsg.setText("পাতা পড়ছি…"); schedule(1500); return; }
+            reveal("এই পাতায় অ্যাপ নিজে বুঝতে পারছে না কী করতে হবে। পাতাটা দেখানো হলো, নিজে করে নিচের বোতাম চাপুন।");
+        });
+    }
+
+    private void verifyFlow() {
+        markStep(3);
+        apMsg.setText("পরিচয় যাচাই শুরু করছি…");
+        assist(web, cmd("page_kind"), k -> {
+            if (k.optBoolean("otp") || k.optInt("idform") > 0) { assistStep(web); return; }
+            assist(web, cmd("click_verify"), r -> {
+                if (r.optBoolean("ok")) { apMsg.setText("যাচাইয়ের পাতা খুলছে…"); schedule(2500); }
+                else reveal("পরিচয় যাচাইয়ের ধাপটা অ্যাপ নিজে চালু করতে পারেনি। পাতাটা দেখানো হলো, যাচাই শেষ করে নিচের বোতাম চাপুন।");
+            });
+        });
+    }
+
+    private void idFill(WebView aw) {
+        apMsg.setText("নাম, জন্মতারিখ আর ফোন নম্বর বসাচ্ছি…");
+        assist(aw, cmd("id_fill"), r -> {
+            JSONArray cs = r.optJSONArray("carriers");
+            if (cs != null && cs.length() > 0) {
+                if (carrierChosen != null) { setCarrier(aw); return; }
+                String[] items = new String[cs.length()];
+                for (int i = 0; i < cs.length(); i++) items[i] = cs.optString(i);
+                new AlertDialog.Builder(this).setTitle("আপনার মোবাইল কোম্পানি কোনটা?").setCancelable(false)
+                        .setItems(items, (d, w) -> { carrierChosen = items[w]; setCarrier(aw); }).show();
+                return;
+            }
+            requestOtp(aw);
+        });
+    }
+
+    private void setCarrier(WebView aw) {
+        try { JSONObject c = cmd("set_carrier"); c.put("value", carrierChosen); assist(aw, c, x -> requestOtp(aw)); } catch (Exception ignored) { }
+    }
+
+    private void requestOtp(WebView aw) {
+        if (otpRequested) { schedule(2000); return; }
+        assist(aw, cmd("otp_request"), r -> {
+            if (r.optBoolean("ok")) { otpRequested = true; apMsg.setText("আপনার ফোনে SMS পাঠানো হচ্ছে…"); schedule(2500); }
+            else if (++assistTries < 4) schedule(1500);
+            else reveal("যাচাইয়ের পাতায় অ্যাপ আটকে গেছে। পাতাটা দেখানো হলো, যাচাই শেষ করে নিচের বোতাম চাপুন।");
+        });
+    }
+
+    private WebView codeWeb;
+    private void showCode(WebView aw, String kind) {
+        apKind = kind; codeWeb = aw;
+        apInput.setText("");
+        if (kind.equals("captcha")) {
+            assist(aw, cmd("captcha"), r -> {
+                String u = r.optString("img", "");
+                Bitmap bm = null;
+                if (u.startsWith("data:image")) {
+                    try { byte[] b = android.util.Base64.decode(u.substring(u.indexOf(',') + 1), android.util.Base64.DEFAULT); bm = BitmapFactory.decodeByteArray(b, 0, b.length); } catch (Exception ignored) { }
+                }
+                if (bm == null) { reveal("নিরাপত্তার ছবিটা অ্যাপে আনা গেল না। পাতা দেখানো হলো, ছবির অক্ষর লিখে নিচের বোতাম চাপুন।"); return; }
+                apImg.setImageBitmap(bm);
+                apImg.setVisibility(View.VISIBLE);
+                apInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                apMsg.setText("নিরাপত্তার জন্য ছবির অক্ষর বা সংখ্যাগুলো লিখুন");
+                openInput();
+            });
+        } else {
+            apImg.setVisibility(View.GONE);
+            apInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+            apMsg.setText("📩 আপনার ফোনে SMS-এ আসা যাচাই নম্বরটা লিখুন");
+            openInput();
+        }
+    }
+
+    private void openInput() {
+        apInputBox.setVisibility(View.VISIBLE); apStepsBox.setVisibility(View.GONE);
+        apInput.requestFocus();
+        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        ui.postDelayed(() -> im.showSoftInput(apInput, 0), 200);
+    }
+
+    private void closeInput() {
+        if (apInputBox == null) return;
+        apInputBox.setVisibility(View.GONE); apStepsBox.setVisibility(View.VISIBLE);
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(apInput.getWindowToken(), 0);
+    }
+
+    private void sendCode() {
+        String v = apInput.getText().toString().trim();
+        if (v.isEmpty() || apKind == null) { apMsg.setText("আগে নম্বরটা লিখুন"); return; }
+        String kind = apKind; WebView aw = codeWeb;
+        apKind = null; closeInput();
+        apMsg.setText("পাঠানো হচ্ছে…");
+        try {
+            JSONObject c = cmd(kind.equals("captcha") ? "set_captcha" : "set_otp"); c.put("value", v);
+            assist(aw, c, r -> {
+                if (aw == web && pendingAck != null && (pendingAck.endsWith("#captcha") || pendingAck.endsWith("#verify"))) { continueAuto(); return; }
+                schedule(2500);
+            });
+        } catch (Exception ignored) { }
+    }
+
+    private void askButton(String msg, String label, Runnable then) {
+        apMsg.setText(msg);
+        apAlt.setText(label); apAlt.setVisibility(View.VISIBLE);
+        apAlt.setOnClickListener(v -> { apAlt.setVisibility(View.GONE); then.run(); });
+    }
+
+    /* attach every document without showing the page */
+    private void startAttach() {
+        markStep(5);
+        apMsg.setText("কাগজ যোগ করছি…");
+        attachMissing.clear(); attachIdx = 0;
+        assist(web, cmd("attach_list"), r -> { attachItems = r.optJSONArray("items"); attachNext(false); });
+    }
+
+    private void attachNext(boolean afterPick) {
+        if (afterPick) { assist(web, cmd("attach_reset"), x -> { }); attachIdx++; }
+        if (attachItems == null || attachIdx >= attachItems.length()) {
+            armLabel = null;
+            apMsg.setText(attachMissing.isEmpty() ? "✓ সব কাগজ যোগ হয়েছে" : "যোগ হয়নি (কাগজের ব্যাগে নেই): " + android.text.TextUtils.join(", ", attachMissing));
+            ui.postDelayed(this::continueAuto, 1500);
+            return;
+        }
+        JSONObject it = attachItems.optJSONObject(attachIdx);
+        if (it != null && it.optBoolean("has")) { attachIdx++; attachNext(false); return; }
+        try {
+            JSONObject c = cmd("attach_arm"); c.put("i", attachIdx);
+            assist(web, c, r -> {
+                if (!r.optBoolean("ok")) { attachIdx++; attachNext(false); return; }
+                armLabel = r.optString("label", "");
+                apMsg.setText("যোগ করছি: " + shortLabel(armLabel));
+                ui.postDelayed(this::tapCenter, 250);
+                final int myIdx = attachIdx;
+                ui.postDelayed(() -> { if (armLabel != null && attachIdx == myIdx) { attachMissing.add(shortLabel(armLabel)); armLabel = null; attachNext(true); } }, 5000);
+            });
+        } catch (Exception ignored) { }
+    }
+
+    private void tapCenter() {
+        long t = SystemClock.uptimeMillis();
+        float x = web.getWidth() / 2f, y = web.getHeight() / 2f;
+        MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
+        web.dispatchTouchEvent(down); web.dispatchTouchEvent(up);
+        down.recycle(); up.recycle();
+    }
+
+    private static String shortLabel(String l) {
+        if (l == null) return "";
+        String s = l.trim().replaceAll("\\s+", " ");
+        return s.length() > 22 ? s.substring(0, 22) + "…" : s;
+    }
+
+    private File bestFile(List<File> list, String label) {
+        File best = null; int bs = 0, second = 0;
+        for (File f : list) {
+            String nm = f.getName().replaceAll("^\\d+_", "").replaceAll("\\.[a-z]+$", "").replace('_', ' ');
+            int sc = score(nm, label);
+            if (sc > bs) { second = bs; bs = sc; best = f; } else if (sc > second) second = sc;
+        }
+        return best != null && bs >= 2 && bs > second ? best : null;
+    }
+
     /* ================= autopilot ================= */
     private void showBanner(String msg, boolean needUser) {
+        if (auto && apPanel != null && !revealed) {
+            if (needUser) { reveal(msg); return; }
+            apMsg.setText(msg);
+            return;
+        }
         banner.setVisibility(View.VISIBLE);
         bannerText.setText(msg);
         goBtn.setVisibility(needUser || !autoRunning ? View.VISIBLE : View.GONE);
@@ -460,6 +755,7 @@ public class HiKoreaActivity extends AppCompatActivity {
     }
 
     private void continueAuto() {
+        if (revealed) { revealed = false; if (apPanel != null) apPanel.setVisibility(View.VISIBLE); banner.setVisibility(View.GONE); }
         if (!autoRunning) { autoRunning = true; pendingAck = null; try { pstate.put("steps", 0); } catch (Exception ignored) { } }
         if (pendingAck != null) {
             try { JSONObject ack = pstate.optJSONObject("ack"); if (ack == null) { ack = new JSONObject(); pstate.put("ack", ack); } ack.put(pendingAck, true); } catch (Exception ignored) { }
@@ -470,7 +766,8 @@ public class HiKoreaActivity extends AppCompatActivity {
     }
 
     private void stopAuto(String msg) {
-        autoRunning = false; busy = false; stepToken++; pendingAck = null;
+        autoRunning = false; busy = false; stepToken++; pendingAck = null; apKind = null; armLabel = null;
+        if (auto && apPanel != null) { revealed = true; apPanel.setVisibility(View.GONE); }
         showBanner(msg, false);
     }
 
@@ -483,10 +780,18 @@ public class HiKoreaActivity extends AppCompatActivity {
         try { JSONObject c = new JSONObject(cfgJson); c.put("hasCreds", CredStore.has(this)); return c.toString(); } catch (Exception e) { return cfgJson; }
     }
 
-    private void step() { run("step"); }
+    private WebView activeWeb() { return stack.isEmpty() ? web : stack.get(stack.size() - 1); }
+
+    private void step() {
+        if (!autoRunning || busy) return;
+        WebView aw = activeWeb();
+        if (auto && apPanel != null && !revealed && (aw != web || !onHiKorea(aw.getUrl()))) { assistStep(aw); return; }
+        run("step");
+    }
 
     private void run(Object cmd) {
         if (!autoRunning || busy) return;
+        if (!onHiKorea(web.getUrl()) && auto && apPanel != null && !revealed) { assistStep(activeWeb()); return; }
         if (!onHiKorea(web.getUrl())) { pendingAck = null; showBanner("এই পাতাটা হাইকোরিয়ার বাইরের। এখানে যা করার নিজে করুন, তারপর \"চালিয়ে যাও\" চাপুন।", true); return; }
         busy = true;
         web.evaluateJavascript(pilotCall(cmd), v -> { busy = false; handle(unquote(v)); });
@@ -498,6 +803,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         JSONObject st = r.optJSONObject("state"); if (st != null) pstate = st;
         String type = r.optString("type"), msg = r.optString("msg_bn");
         if (!msg.isEmpty() && !type.equals("wait")) history.put(msg.length() > 40 ? msg.substring(0, 40) : msg);
+        markStage(type, msg, r.optString("ack", ""));
         switch (type) {
             case "need_login": {
                 String[] c = CredStore.load(this);
@@ -512,10 +818,17 @@ public class HiKoreaActivity extends AppCompatActivity {
                 return;
             case "clicked": case "acted": case "wait": case "noop":
                 showBanner(msg, false); schedule(type.equals("acted") ? 700 : 2200); return;
-            case "attach_hint": case "wait_user":
-                pendingAck = r.optString("ack", null);
-                if (pendingAck != null && pendingAck.isEmpty()) pendingAck = null;
+            case "attach_hint": case "wait_user": {
+                String ack = r.optString("ack", "");
+                pendingAck = ack.isEmpty() ? null : ack;
+                if (auto && apPanel != null && !revealed && !r.optBoolean("badLogin")) {
+                    if (type.equals("attach_hint")) { startAttach(); return; }
+                    if (ack.endsWith("#captcha")) { showCode(web, "captcha"); return; }
+                    if (ack.endsWith("#verify")) { verifyFlow(); return; }
+                    if (ack.endsWith("#pay")) { markStep(7); reveal("এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। টাকা দেওয়া শেষ হলে নিচের বোতাম চাপুন।"); return; }
+                }
                 showBanner(msg, true); return;
+            }
             case "need_ai": showBanner(msg, false); askAi(); return;
             case "need_desktop":
                 showBanner(msg, false);
@@ -754,7 +1067,8 @@ public class HiKoreaActivity extends AppCompatActivity {
         }
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { if (view == web) updateHost(url); }
         @Override public void onPageFinished(WebView view, String url) {
-            if (view == web) { updateHost(url); if (autoRunning && pendingAck == null) schedule(1200); if (vcMode) { vcPolls = 0; vcSchedule(900); } }
+            if (view == web) { updateHost(url); if (vcMode) { vcPolls = 0; vcSchedule(900); } }
+            if (autoRunning && !revealed && view == activeWeb() && apKind == null && armLabel == null && (pendingAck == null || view != web || apPanel != null)) schedule(1200);
             CookieManager.getInstance().flush();
         }
     }
@@ -787,6 +1101,23 @@ public class HiKoreaActivity extends AppCompatActivity {
         @Override public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, Message resultMsg) {
             WebView pw = new WebView(HiKoreaActivity.this);
             setupWeb(pw);
+            if ((auto || vcMode) && holderRef != null) {
+                View cover = apPanel != null ? apPanel : vcPanel;
+                int at = cover != null ? holderRef.indexOfChild(cover) : holderRef.getChildCount();
+                holderRef.addView(pw, Math.max(0, at), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                stack.add(pw);
+                pw.setWebChromeClient(new Chrome() {
+                    @Override public void onCloseWindow(WebView w) {
+                        stack.remove(w); holderRef.removeView(w); w.destroy();
+                        if (autoRunning && !revealed) { if (pendingAck != null && pendingAck.endsWith("#verify")) continueAuto(); else schedule(1200); }
+                    }
+                });
+                assistTries = 0; otpRequested = false;
+                WebView.WebViewTransport t0 = (WebView.WebViewTransport) resultMsg.obj;
+                t0.setWebView(pw);
+                resultMsg.sendToTarget();
+                return true;
+            }
             Dialog d = new Dialog(HiKoreaActivity.this, android.R.style.Theme_Material_Light_NoActionBar);
             LinearLayout box = new LinearLayout(HiKoreaActivity.this);
             box.setOrientation(LinearLayout.VERTICAL);
@@ -816,6 +1147,14 @@ public class HiKoreaActivity extends AppCompatActivity {
                 if (files != null) for (File f : files) if (f.isFile()) list.add(f);
             }
             list.sort((a, b) -> a.getName().compareTo(b.getName()));
+            if (armLabel != null) {
+                File best = bestFile(list, armLabel);
+                if (best != null) fileCb.onReceiveValue(new Uri[]{FileProvider.getUriForFile(HiKoreaActivity.this, getPackageName() + ".fileprovider", best)});
+                else { fileCb.onReceiveValue(null); attachMissing.add(shortLabel(armLabel)); }
+                fileCb = null; armLabel = null;
+                ui.post(() -> attachNext(true));
+                return true;
+            }
             if (autoRunning && !list.isEmpty()) {
                 web.evaluateJavascript("(function(){var d=document,e=d.activeElement;while(e&&(e.tagName==='IFRAME'||e.tagName==='FRAME')){try{d=e.contentDocument;e=d.activeElement}catch(x){break}}if(!e)return '';var t=[];var tr=e.closest('tr');if(tr)t.push(tr.textContent);var td=e.closest('td,li,div');if(td){var p=td.previousElementSibling;if(p)t.push(p.textContent)}t.push(e.title||'',e.name||'');return t.join(' ').replace(/\\s+/g,' ').slice(0,200)})()", v -> {
                     String lab = unquote(v);
