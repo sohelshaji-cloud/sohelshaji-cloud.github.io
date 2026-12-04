@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.9.1';
+const VERSION='2.10.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -253,15 +253,18 @@ function cd(s){const w=[7,3,1];let t=0;for(let i=0;i<s.length;i++){const c=s[i];
 function ymd(s,future){const y=+s.slice(0,2),m=s.slice(2,4),d=s.slice(4,6);const now=new Date().getFullYear()%100;const full=future?2000+y:(y>now?1900+y:2000+y);return `${full}-${m}-${d}`}
 const NAT={BGD:'BANGLADESH',NPL:'NEPAL',LKA:'SRI LANKA',IND:'INDIA',PAK:'PAKISTAN',VNM:'VIETNAM',IDN:'INDONESIA',PHL:'PHILIPPINES',KHM:'CAMBODIA',MMR:'MYANMAR',UZB:'UZBEKISTAN',THA:'THAILAND',MNG:'MONGOLIA',KGZ:'KYRGYZSTAN',TLS:'TIMOR-LESTE',LAO:'LAOS',CHN:'CHINA'};
 function parseMRZ(text){
- const lines=text.toUpperCase().replace(/[ «]/g,'<').split(/\n/).map(l=>l.replace(/[^A-Z0-9<]/g,'')).filter(l=>l.length>=40);
- for(let i=0;i<lines.length-1;i++){
-  let a=lines[i],b=lines[i+1];if(a[0]!=='P')continue;a=a.padEnd(44,'<').slice(0,44);b=b.padEnd(44,'<').slice(0,44);
+ const lines=text.toUpperCase().replace(/[«‹]/g,'<').split(/\n/).map(l=>l.replace(/\s+/g,'').replace(/[^A-Z0-9<]/g,'')).filter(l=>l.length>=30);
+ const L2=/^[A-Z0-9<]{9}[0-9OIL][A-Z<]{3}[0-9OILSB]{6}[0-9OILSB][MF<X][0-9OILSB]{6}/;
+ for(let i=0;i<lines.length;i++){
+  if(!L2.test(lines[i]))continue;
+  let b=lines[i],a=i>0&&/^P/.test(lines[i-1])?lines[i-1]:'P<'+b.slice(10,13);a=a.padEnd(44,'<').slice(0,44);b=b.padEnd(44,'<').slice(0,44);
   const fixD=s=>s.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
   b=b.slice(0,9)+fixD(b[9])+b.slice(10,13)+fixD(b.slice(13,20))+b[20]+fixD(b.slice(21,28))+b.slice(28);
   const no=b.slice(0,9),dob=b.slice(13,19),exp=b.slice(21,27),sex=b[20];
-  const ok={no:cd(no)===b[9],dob:cd(dob)===b[19],exp:cd(exp)===b[27]};
+  let no2=no;if(cd(no)!==b[9]){const alt=[[/O/g,'0'],[/0/g,'O'],[/I/g,'1'],[/1/g,'I']];for(const[f,t]of alt){const x=no.slice(0,1)+no.slice(1).replace(f,t);if(cd(x)===b[9]){no2=x;break}}}
+  const ok={no:cd(no2)===b[9],dob:cd(dob)===b[19],exp:cd(exp)===b[27]};
   const nm=a.slice(5).split('<<');const sur=nm[0].replace(/<+/g,' ').trim(),giv=(nm[1]||'').replace(/<+/g,' ').trim();
-  return {sur,giv,pno:no.replace(/</g,''),dob:ymd(dob,false),pexp:ymd(exp,true),sex:sex==='M'||sex==='F'?sex:'',nat:a.slice(2,5),ok};
+  return {sur,giv,pno:no2.replace(/</g,''),dob:ymd(dob,false),pexp:ymd(exp,true),sex:sex==='M'||sex==='F'?sex:'',nat:a.slice(2,5),ok};
  }
  return null;
 }
@@ -285,8 +288,14 @@ function ocr(canvas,params,onp){
 /* passport: read only the bottom part where the two <<< lines are; fall back to the whole page */
 function prepMRZ(file,from){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const W=Math.min(2200,Math.max(1400,im.width)),sc=W/im.width,H=Math.round(im.height*sc),y0=Math.round(H*(from||0.55));const c=document.createElement('canvas');c.width=W;c.height=H-y0;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.6)';x.drawImage(im,0,-y0,W,H);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
 const MRZ_WL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<';
+async function nativeMRZ(file){
+ if(!(NATIVE&&P.HiKorea&&P.HiKorea.readText))return null;
+ const c=await prep(file,2400);const b64=c.toDataURL('image/jpeg',0.92).split(',')[1];
+ const r=await P.HiKorea.readText({b64});return parseMRZ((r&&r.text)||'');
+}
 async function readMRZ(file,onp){
  const good=r=>r&&r.ok.no&&r.ok.dob;
+ try{const n=await nativeMRZ(file);if(good(n))return n}catch(e){}
  let r=parseMRZ(await ocr(await prepMRZ(file,0.5),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'6'},onp));if(good(r))return r;
  const r2=parseMRZ(await ocr(await prepMRZ(file,0.2),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'6'},onp));if(good(r2))return r2;
  const r3=parseMRZ(await ocr(await prepMRZ(file,0),{tessedit_char_whitelist:MRZ_WL,tessedit_pageseg_mode:'3'},onp));return good(r3)?r3:(r3||r2||r);
@@ -304,7 +313,8 @@ async function readPass(e,f){
  const file=f||e.target.files[0];if(!file)return;const o=$('ocr');if(!f){e.target.value='';putDoc('pass',file,0).catch(()=>{})}
  o.textContent='ছবি পড়া হচ্ছে…';
  try{
-  const r=await readMRZ(file,p=>o.textContent=`পড়া হচ্ছে… ${bn(Math.round(p*100))}%`);
+  const t0=Date.now(),tm=setInterval(()=>o.textContent=`পড়া হচ্ছে… ⏱ ${bn(Math.round((Date.now()-t0)/1000))} সেকেন্ড`,1000);
+  let r;try{r=await readMRZ(file,()=>{})}finally{clearInterval(tm)}
   if(!r){o.textContent='পাসপোর্টের নিচের দুই লাইন পড়া গেল না। আরও কাছ থেকে, আলোতে, সোজা করে ছবি তুলুন। অথবা হাতে লিখুন।';return}
   const bad=Object.entries(r.ok).filter(x=>!x[1]).map(x=>({no:'পাসপোর্ট নম্বর',dob:'জন্মতারিখ',exp:'মেয়াদ'}[x[0]]));
   S.f.sur=r.sur;S.f.giv=r.giv;if(r.ok.no)S.f.pno=r.pno;if(r.ok.dob)S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat]&&!S.f.nat)S.f.nat=NAT[r.nat];
@@ -598,7 +608,8 @@ async function drawExp(){
  $('vcGo').onclick=runVisaCheck;
  async function vcRead(file,stored){const st=$('vcSt');st.textContent=(stored?'অ্যাপে রাখা পাসপোর্টের ছবি পড়া হচ্ছে…':'পাসপোর্ট পড়া হচ্ছে…')+'';
   try{if(!stored)try{await putDoc('pass',file,0)}catch(x){}
-   const r=await readMRZ(file,p=>st.textContent=`পাসপোর্ট পড়া হচ্ছে… ${bn(Math.round(p*100))}%`);
+   const t0=Date.now(),tm=setInterval(()=>st.textContent=`পাসপোর্ট পড়া হচ্ছে… ⏱ ${bn(Math.round((Date.now()-t0)/1000))} সেকেন্ড`,1000);
+   let r;try{r=await readMRZ(file,()=>{})}finally{clearInterval(tm)}
    if(!r||!r.ok.no||!r.ok.dob){st.textContent='ছবিটা পরিষ্কার পড়া গেল না। ছবির পাতার নিচের দুই লাইন (<<<) পরিষ্কার দেখা যায় এমন করে আবার তুলুন।';return}
    S.f.sur=r.sur;S.f.giv=r.giv;S.f.pno=r.pno;S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat])S.f.nat=NAT[r.nat];save();
    await drawExp();runVisaCheck();

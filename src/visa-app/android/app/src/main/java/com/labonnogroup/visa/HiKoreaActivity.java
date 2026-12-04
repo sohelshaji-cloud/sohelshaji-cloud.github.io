@@ -101,6 +101,11 @@ public class HiKoreaActivity extends AppCompatActivity {
     private boolean vcMode = false;
     private String vcJs = "";
     private int vcRetries = 0;
+    private String popJs = "";
+    private boolean popBusy = false;
+    private long msgAt = 0, startAt = 0, stepAt = 0;
+    private TextView apTime, vcTime;
+    private boolean vcEnded = false;
     private int vcPolls = 0;
     private LinearLayout vcPanel;
     private ImageView vcImg;
@@ -180,6 +185,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         pilotJs = asset("hk/pilot.js");
         vcJs = asset("hk/vc.js");
         assistJs = asset("hk/assist.js");
+        popJs = asset("hk/popwatch.js");
         vcMode = "visacheck".equals(getIntent().getStringExtra("mode"));
         if (vcMode) desktop = true;
         auto = getIntent().getBooleanExtra("auto", false);
@@ -236,6 +242,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         holderRef = holder;
         if (vcMode) buildVcPanel(holder);
         if (auto) buildApPanel(holder);
+        if (auto || vcMode) { startAt = stepAt = SystemClock.elapsedRealtime(); ui.postDelayed(this::tick, 1000); ui.postDelayed(this::popTick, 1500); }
         root.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         banner = new LinearLayout(this);
@@ -348,6 +355,8 @@ public class HiKoreaActivity extends AppCompatActivity {
         vcMsg.setTextColor(Color.parseColor("#4A625E")); vcMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         vcMsg.setGravity(Gravity.CENTER); vcMsg.setPadding(0, dp(12), 0, dp(20));
         vcPanel.addView(vcMsg);
+        vcTime = new TextView(this); vcTime.setTextColor(Color.parseColor("#6B7F7B")); vcTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14); vcTime.setGravity(Gravity.CENTER);
+        vcPanel.addView(vcTime);
         vcImg = new ImageView(this);
         vcImg.setVisibility(View.GONE);
         vcImg.setAdjustViewBounds(true);
@@ -411,7 +420,7 @@ public class HiKoreaActivity extends AppCompatActivity {
     }
 
     private void vcFail(String msg) {
-        vcWaitingCode = false;
+        vcWaitingCode = false; vcEnded = true;
         vcImg.setVisibility(View.GONE); vcInput.setVisibility(View.GONE);
         vcMsg.setText(msg);
         vcBtn.setText("বন্ধ করুন"); vcBtn.setVisibility(View.VISIBLE);
@@ -438,7 +447,8 @@ public class HiKoreaActivity extends AppCompatActivity {
             try { r = new JSONObject(unquote(v)); } catch (Exception e) { vcSchedule(2000); return; }
             String type = r.optString("type");
             if (type.equals("result")) { vcDone(r.optString("date"), r.optString("excerpt")); return; }
-            if (type.equals("error")) {
+            if (type.equals("error")) { vcMessage(r.optString("msg")); return; }
+            if (false) {
                 String k = r.optString("kind");
                 if (k.equals("badcode") && vcRetries++ < 3) {
                     vcSubmitted = false; vcPolls = 0;
@@ -484,6 +494,121 @@ public class HiKoreaActivity extends AppCompatActivity {
         ui.postDelayed(this::finish, 500);
     }
 
+    /* ================= pop-ups on any website, shown on the app's own screen ================= */
+    private static String bnNum(long n) {
+        String d = "০১২৩৪৫৬৭৮৯", s = Long.toString(n); StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) b.append(Character.isDigit(c) ? d.charAt(c - '0') : c);
+        return b.toString();
+    }
+    private static String dur(long ms) {
+        long s = ms / 1000;
+        return s < 60 ? bnNum(s) + " সেকেন্ড" : bnNum(s / 60) + " মিনিট " + bnNum(s % 60) + " সেকেন্ড";
+    }
+
+    private void tick() {
+        if (isFinishing()) return;
+        long now = SystemClock.elapsedRealtime();
+        String line = "⏱ মোট " + dur(now - startAt) + (now - stepAt > 3000 ? "  ·  এই ধাপে " + dur(now - stepAt) : "");
+        if (now - stepAt > 90000) line += "\nএকটু বেশি সময় লাগছে। চাইলে \"পাতা দেখুন\" চাপুন।";
+        if (apTime != null) apTime.setText(line);
+        if (vcTime != null) vcTime.setText(vcMode && !vcEnded ? line : "");
+        ui.postDelayed(this::tick, 1000);
+    }
+
+    /** looks for an in-page pop-up box about once a second */
+    private void popTick() {
+        if (isFinishing()) return;
+        boolean on = (vcMode && !vcEnded) || (autoRunning && !revealed);
+        WebView w = activeWeb();
+        if (!on || popBusy || w == null) { ui.postDelayed(this::popTick, 1000); return; }
+        popBusy = true;
+        w.evaluateJavascript("window.__PW={cmd:'scan'};" + popJs, v -> {
+            JSONObject r; try { r = new JSONObject(unquote(v)); } catch (Exception e) { r = new JSONObject(); }
+            if (!r.optBoolean("found")) { popBusy = false; ui.postDelayed(this::popTick, 900); return; }
+            String text = r.optString("text"), kind = r.optString("kind");
+            if (kind.equals("notice")) { popBusy = false; ui.postDelayed(this::popTick, 900); return; }
+            if (vcMode) { press(w, "ok"); vcMessage(text); popBusy = false; ui.postDelayed(this::popTick, 1500); return; }
+            siteSaid(w, text, kind.equals("confirm"), () -> press(w, "ok"), () -> press(w, "cancel"));
+        });
+    }
+
+    private void press(WebView w, String role) {
+        w.evaluateJavascript("window.__PW={cmd:'press',role:'" + role + "'};" + popJs, v -> { });
+    }
+
+    private static boolean risky(String m) { return m.matches("(?s).*(신청하시|제출하시|접수하시|결제|삭제|탈퇴|취소하시|전송하시|등록하시).*"); }
+
+    /** Korean site message -> short Bengali meaning */
+    private static String gist(String m) {
+        String[][] T = {
+            {"입력\\s*번호|보안\\s*문자|자동\\s*입력", "ছবির নিরাপত্তা-সংখ্যা মেলেনি"},
+            {"아이디|비밀번호", "আইডি বা পাসওয়ার্ড নিয়ে সমস্যা"},
+            {"여권", "পাসপোর্ট নম্বর ঠিক আছে কিনা দেখতে বলছে"},
+            {"생년월일", "জন্মতারিখ ঠিক আছে কিনা দেখতে বলছে"},
+            {"국가|국적", "দেশ বাছাই করতে বলছে"},
+            {"세션|로그아웃|시간이\\s*(초과|경과|만료)|재\\s*로그인|다시\\s*로그인", "সময় শেষ হয়ে গেছে, আবার লগইন লাগবে"},
+            {"일치하는|조회된?\\s*(결과|정보|내역)가?\\s*없|존재하지", "তথ্য মেলেনি"},
+            {"업무\\s*시간|운영\\s*시간|이용\\s*시간|이용\\s*가능\\s*시간|신청\\s*가능\\s*시간", "এখন সাইটে এই কাজের সময় না"},
+            {"점검", "সাইটে রক্ষণাবেক্ষণ চলছে"},
+            {"신청하시|제출하시|접수하시", "আবেদন জমা দিতে চান কিনা জানতে চাইছে"},
+            {"결제", "ফি দেওয়া নিয়ে জানতে চাইছে"},
+            {"삭제", "কিছু মুছে ফেলতে চান কিনা জানতে চাইছে"},
+            {"첨부|파일|용량", "ফাইল যোগ করা নিয়ে বার্তা"},
+            {"필수|입력하여|입력해|입력하십시오|입력하세요", "একটা দরকারি ঘর খালি আছে"},
+            {"선택하여|선택해|선택하십시오|선택하세요", "একটা জিনিস বাছাই করা বাকি"},
+            {"이동하시|다음\\s*단계", "পরের ধাপে যেতে চান কিনা জানতে চাইছে"},
+            {"저장|완료|되었습니다|성공", "কাজটা হয়ে গেছে"},
+            {"오류|에러|실패|error", "সাইটে একটা ভুল হয়েছে"}};
+        for (String[] t : T) if (java.util.regex.Pattern.compile(t[0], java.util.regex.Pattern.CASE_INSENSITIVE).matcher(m).find()) return t[1];
+        return "সাইট একটা বার্তা দিয়েছে";
+    }
+
+    /** a pop-up (in-page box or browser dialog) during auto apply: show it in the app, answer it, carry on */
+    private void siteSaid(WebView w, String text, boolean confirm, Runnable ok, Runnable cancel) {
+        String g = gist(text);
+        history.put("msg:" + (text.length() > 40 ? text.substring(0, 40) : text));
+        if (confirm && risky(text)) {
+            new AlertDialog.Builder(this).setCancelable(false)
+                .setTitle(g)
+                .setMessage("সাইটের কোরিয়ান লেখা:\n" + text + "\n\nহ্যাঁ চাপলে অ্যাপ এগিয়ে যাবে।")
+                .setPositiveButton("হ্যাঁ", (d, x) -> { if (ok != null) ok.run(); popBusy = false; schedule(1500); ui.postDelayed(this::popTick, 1500); })
+                .setNegativeButton("না", (d, x) -> { if (cancel != null) cancel.run(); popBusy = false; ui.postDelayed(this::popTick, 1500); stopAuto("আপনি \"না\" বলেছেন, তাই অটো থেমেছে।"); })
+                .show();
+            return;
+        }
+        if (ok != null) ok.run();
+        if (apMsg != null) apMsg.setText("💬 " + g + "\n(" + (text.length() > 80 ? text.substring(0, 80) + "…" : text) + ")");
+        msgAt = SystemClock.elapsedRealtime();
+        popBusy = false;
+        if (g.startsWith("ছবির নিরাপত্তা")) { try { JSONObject ack = pstate.optJSONObject("ack"); if (ack != null) { java.util.Iterator<String> it = ack.keys(); List<String> rm = new ArrayList<>(); while (it.hasNext()) { String k = it.next(); if (k.endsWith("#captcha")) rm.add(k); } for (String k : rm) ack.remove(k); } } catch (Exception ignored) { } }
+        if (g.startsWith("এখন সাইটে এই কাজের সময় না") || g.startsWith("সাইটে রক্ষণাবেক্ষণ")) { stopAuto(g + "। পরে আবার চেষ্টা করুন।\n(" + text + ")"); ui.postDelayed(this::popTick, 1500); return; }
+        schedule(1500);
+        ui.postDelayed(this::popTick, 1500);
+    }
+
+    /** any message during visa check, from a browser dialog or an in-page box */
+    private void vcMessage(String m) {
+        if (m == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - msgAt < 2500) return;
+        msgAt = now; stepAt = now;
+        String d = isoDate(m);
+        if (d != null && m.contains("만료")) { vcDone(d, m); return; }
+        String g = gist(m);
+        if (g.startsWith("ছবির নিরাপত্তা")) {
+            if (vcRetries++ >= 3) { vcFail("ছবির সংখ্যা ৩ বার মেলেনি। একটু পরে আবার চেষ্টা করুন।"); return; }
+            vcWaitingCode = false; vcSubmitted = false; vcPolls = 0;
+            vcMsg.setText("ছবির সংখ্যা মেলেনি। নতুন ছবি আনছি…");
+            web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
+            return;
+        }
+        if (g.equals("তথ্য মেলেনি")) { vcFail("হাইকোরিয়ায় এই পাসপোর্টের তথ্য মেলেনি। পাসপোর্ট নম্বর আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"); return; }
+        if (g.startsWith("পাসপোর্ট")) { vcFail("হাইকোরিয়া বলছে পাসপোর্ট নম্বরটা ঠিক নেই। অ্যাপে পাসপোর্টের ছবি আবার দিন বা নম্বর নিজে লিখুন।"); return; }
+        if (g.startsWith("জন্মতারিখ")) { vcFail("হাইকোরিয়া বলছে জন্মতারিখটা ঠিক নেই। অ্যাপে জন্মতারিখ ঠিক করে আবার চেষ্টা করুন।"); return; }
+        if (g.startsWith("দেশ")) { vcFail("দেশ (국적) বাছাই হয়নি। অ্যাপে আপনার দেশ ঠিক আছে কিনা দেখুন।"); return; }
+        vcFail(g + "।\n\nসাইটের কোরিয়ান লেখা: " + m + "\n\n(এটার স্ক্রিনশট পাঠালে ঠিক করে দেব)");
+    }
+
     /* ================= hidden-page assistant (every website stays behind the app screen) ================= */
     private void buildApPanel(FrameLayout holder) {
         apPanel = new LinearLayout(this);
@@ -507,6 +632,8 @@ public class HiKoreaActivity extends AppCompatActivity {
         apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); apMsg.setPadding(0, dp(8), 0, dp(8));
         apMsg.setText("শুরু হচ্ছে…");
         apPanel.addView(apMsg);
+        apTime = new TextView(this); apTime.setTextColor(Color.parseColor("#6B7F7B")); apTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        apPanel.addView(apTime);
         apInputBox = new LinearLayout(this); apInputBox.setOrientation(LinearLayout.VERTICAL); apInputBox.setGravity(Gravity.CENTER_HORIZONTAL);
         apInputBox.setVisibility(View.GONE);
         apImg = new ImageView(this); apImg.setAdjustViewBounds(true); apImg.setBackgroundColor(Color.WHITE); apImg.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -539,7 +666,7 @@ public class HiKoreaActivity extends AppCompatActivity {
     private int stage = -1;
     private void markStep(int idx) {
         if (apStepViews == null || idx < 0) return;
-        if (idx > stage) stage = idx; else idx = stage;
+        if (idx > stage) { stage = idx; stepAt = SystemClock.elapsedRealtime(); } else idx = stage;
         for (int i = 0; i < apStepViews.length; i++) {
             if (i < idx) { apStepViews[i].setText("✓  " + AP_STEPS[i]); apStepViews[i].setTextColor(Color.parseColor("#1E7A5F")); apStepViews[i].setTypeface(Typeface.DEFAULT); }
             else if (i == idx) { apStepViews[i].setText("⏳  " + AP_STEPS[i]); apStepViews[i].setTextColor(INK); apStepViews[i].setTypeface(Typeface.DEFAULT_BOLD); }
@@ -1091,22 +1218,15 @@ public class HiKoreaActivity extends AppCompatActivity {
 
     private class Chrome extends WebChromeClient {
         @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-            if (vcMode) {
-                String d = isoDate(message);
-                result.confirm();
-                if (d != null && message.contains("만료")) { vcDone(d, message); return true; }
-                if (message.contains("입력") || message.contains("보안") || message.contains("확인")) {
-                    vcWaitingCode = false; vcSubmitted = false; vcPolls = 0;
-                    vcMsg.setText("সংখ্যা মেলেনি। নতুন ছবির সংখ্যাগুলো লিখুন।");
-                    web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
-                } else if (message.contains("일치") || message.contains("없습니다")) {
-                    vcFail("হাইকোরিয়ায় এই পাসপোর্টের তথ্য মেলেনি। পাসপোর্ট নম্বর আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।");
-                } else {
-                    vcMsg.setText("হাইকোরিয়ার বার্তা: " + message);
-                }
-                return true;
-            }
+            if (vcMode) { result.confirm(); vcMessage(message); return true; }
+            if (auto && apPanel != null && !revealed) { result.confirm(); siteSaid(view, message, false, null, null); return true; }
             return super.onJsAlert(view, url, message, result);
+        }
+
+        @Override public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+            if (vcMode) { result.confirm(); return true; }
+            if (auto && apPanel != null && !revealed) { siteSaid(view, message, true, result::confirm, result::cancel); return true; }
+            return super.onJsConfirm(view, url, message, result);
         }
 
         @Override public void onProgressChanged(WebView view, int p) {
