@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.2.0';
+const VERSION='2.3.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -211,7 +211,7 @@ function calcPts(){
 const RECIPE=window.RECIPE_E74;const DOCS=RECIPE.docs;
 const WHO={auto:'অ্যাপ নিজে বানাবে',me:'আপনার নিজের কাগজ',web:'অনলাইন থেকে নিজে নামাবেন',boss:'মালিক বা কোম্পানি দেবে'};
 /* AI (OpenRouter through our Cloudflare server) */
-const AI_URL_DEFAULT='';const APP_KEY='labonno-visa-v1';
+const AI_URL_DEFAULT='https://visa-ai.sohelshaji.workers.dev';const APP_KEY='labonno-visa-v1';
 const aiUrl=()=>{try{return localStorage.getItem('visa_ai_url')||AI_URL_DEFAULT}catch(e){return AI_URL_DEFAULT}};
 
 /* ---------- 4. fields (통합신청서) ---------- */
