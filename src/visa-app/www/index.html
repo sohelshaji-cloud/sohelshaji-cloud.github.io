@@ -101,13 +101,15 @@ canvas.form{width:100%;height:auto;border-radius:8px;background:#fff;border:1px 
 <input type="file" id="restoreFile" accept="application/json,.json" class="hide">
 
 <script src="js/form34.js"></script>
+<script src="js/recipes/e74.js"></script>
+<script src="js/vault.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.1.0';
+const VERSION='2.2.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -148,7 +150,7 @@ async function remind(id,title,body,when){
 const inDays=(n,h=9)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d};
 async function shareText(t){if(NATIVE&&P.Share){try{await P.Share.share({text:t})}catch(e){}return}if(navigator.share){try{await navigator.share({text:t})}catch(e){}return}copy(t)}
 
-const STEPS=['যোগ্যতা যাচাই','পয়েন্ট হিসাব','কাগজের তালিকা','আপনার তথ্য','যাচাই ও সরকারি ফর্ম','মালিকের কাছে বার্তা','হাইকোরিয়ায় জমা','শেষ'];
+const STEPS=['যোগ্যতা যাচাই','পয়েন্ট হিসাব','কাগজের ব্যাগ','আপনার তথ্য','যাচাই ও সরকারি ফর্ম','মালিকের কাগজের তালিকা','হাইকোরিয়ায় জমা','শেষ'];
 const DEFER_END=new Date('2026-12-31T23:59:59+09:00');
 const deferOpen=()=>new Date()<=DEFER_END;
 
@@ -170,7 +172,7 @@ function evalElig(a){
  else if(a.y4==='n'&&a.reg==='y')r.push(['mid','রাজধানী অঞ্চলের বাইরে ৩ বছর থাকলে প্রাদেশিক সরকারের (광역지자체) সুপারিশে বিশেষ সুযোগ আছে। আপনার প্রদেশের E-7-4 ঘোষণা দেখুন।']);
  else if(a.y4==='n')r.push(['no','সাধারণ নিয়মে গত ১০ বছরে E-9/E-10/H-2-তে ৪ বছর লাগে।']);
  else if(a.y4)r.push(['mid','হাইকোরিয়ার 외국인등록사실증명 থেকে কত বছর হলো মিলিয়ে নিন।']);
- if(a.y1==='y')r.push(['ok','কোম্পানির সুপারিশ পাওয়া যাবে। এতে পয়েন্টেও ৫০ যোগ হয়।']);else if(a.y1==='n')r.push(['no','এখনকার কোম্পানিতে ১ বছর কাজ আর কোম্পানির সুপারিশ বাধ্যতামূলক।']);else if(a.y1)r.push(['mid','মালিককে জিজ্ঞেস করুন। ধাপ ৬-এ অ্যাপ কোরিয়ান বার্তা লিখে দেবে।']);
+ if(a.y1==='y')r.push(['ok','কোম্পানির সুপারিশ পাওয়া যাবে। এতে পয়েন্টেও ৫০ যোগ হয়।']);else if(a.y1==='n')r.push(['no','এখনকার কোম্পানিতে ১ বছর কাজ আর কোম্পানির সুপারিশ বাধ্যতামূলক।']);else if(a.y1)r.push(['mid','মালিককে জিজ্ঞেস করুন। ধাপ ৬-এ মালিকের কাগজের কোরিয়ান তালিকা আছে।']);
  const need=a.ind==='a'?'২,৫০০':'২,৬০০';
  if(a.sal==='hi'||(a.sal==='mid'&&a.ind==='a'))r.push(['ok',`নতুন চুক্তির বেতনের শর্ত (বছরে ${need} মানওন বা বেশি) পূরণ হয়েছে।`]);
  else if(a.sal==='mid'||a.sal==='lo')r.push(['no',`নতুন চুক্তিতে বছরে অন্তত ${need} মানওন লাগবে।`]);else if(a.sal)r.push(['mid',`মালিকের সাথে কথা বলে নিশ্চিত হন: বছরে অন্তত ${need} মানওন লাগবে।`]);
@@ -206,20 +208,11 @@ function calcPts(){
 }
 
 /* ---------- 3. documents ---------- */
-const DOCS=[
- {k:'form',n:'통합신청서 (একীভূত আবেদনপত্র)',w:'me',d:'অ্যাপ সরকারি ফর্মটি আপনার তথ্য দিয়ে পূরণ করে দেবে (ধাপ ৫)। সই নিজে করবেন।'},
- {k:'pass',n:'여권 원본·사본 (পাসপোর্ট আর ছবির পাতার কপি)',w:'me',d:'ফোনে পরিষ্কার ছবি তুলুন।'},
- {k:'arc',n:'외국인등록증 (ARC)',w:'me',d:'আসল কার্ড আর দুই পাশের কপি।'},
- {k:'photo',n:'사진 (ছবি ৩.৫×৪.৫ সেমি, ৬ মাসের মধ্যে তোলা)',w:'me',d:'সাদা পেছন, সামনাসামনি মুখ।'},
- {k:'score',n:'점수제 자체 심사표 (নিজের পয়েন্টের হিসাব)',w:'me',d:'ধাপ ২-এর হিসাব দেখে অফিসের ফর্মে লিখবেন।'},
- {k:'fee',n:'수수료 (ফি)',w:'me',d:'অনলাইনে কার্ডে, অফিসে গেলে রেভিনিউ স্ট্যাম্প (수입인지)। অঙ্ক সাইটে দেখাবে।'},
- {k:'income',n:'소득금액증명원 (আয়ের সনদ, গত ২ বছর)',w:'web',d:'홈택스/손택스 থেকে নিজে নামাবেন, বা ট্যাক্স অফিস থেকে।'},
- {k:'tax',n:'납세증명서 (ট্যাক্স বকেয়া নেই এমন সনদ)',w:'web',d:'홈택스/손택스 বা 정부24 থেকে।'},
- {k:'ko',n:'TOPIK ফলাফল বা 사회통합프로그램 সনদ',w:'web',d:'TOPIK: topik.go.kr, 사회통합프로그램: socinet.go.kr থেকে নামানো যায়।'},
- {k:'contract',n:'E-7-4 고용계약서 (নতুন চাকরির চুক্তি)',w:'boss',d:'বছরে ন্যূনতম বেতন আর ২ বছরের মেয়াদসহ।'},
- {k:'rec',n:'기업 추천서 (কোম্পানির সুপারিশপত্র)',w:'boss',d:'এখনকার কোম্পানি দেবে।'},
- {k:'biz',n:'사업자등록증 ও কোম্পানির অন্যান্য কাগজ',w:'boss',d:'কোন কোন কাগজ লাগবে, অফিস ঠিক করে। মালিককে তালিকা মিলিয়ে নিতে বলুন।'}
-];
+const RECIPE=window.RECIPE_E74;const DOCS=RECIPE.docs;
+const WHO={auto:'অ্যাপ নিজে বানাবে',me:'আপনার নিজের কাগজ',web:'অনলাইন থেকে নিজে নামাবেন',boss:'মালিক বা কোম্পানি দেবে'};
+/* AI (OpenRouter through our Cloudflare server) */
+const AI_URL_DEFAULT='';const APP_KEY='labonno-visa-v1';
+const aiUrl=()=>{try{return localStorage.getItem('visa_ai_url')||AI_URL_DEFAULT}catch(e){return AI_URL_DEFAULT}};
 
 /* ---------- 4. fields (통합신청서) ---------- */
 const FIELDS=[
@@ -351,16 +344,25 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   v.querySelectorAll('[data-b]').forEach(i=>i.onchange=()=>{S.pts['b_'+i.dataset.b]=i.checked;save();draw()});
   v.querySelectorAll('[data-m]').forEach(i=>i.onchange=()=>{S.pts['m_'+i.dataset.m]=i.value;save();draw()});
   f.innerHTML=`<button class="go full" id="nx">কাগজের তালিকা দেখুন</button>`;$('nx').onclick=()=>go(2);return}
- /* 2 documents */
+ /* 2 documents: the document bag */
  if(S.st===2){
-  const have=DOCS.filter(d=>S.docs[d.k]).length;
-  v.innerHTML=`<h1>কোন কাগজ কে দেবে</h1><p class="lead">যেটা হাতে পেয়েছেন, টিক দিন। সব একসাথে না হলেও চলবে, অ্যাপ মনে রাখবে।</p>
-  <div class="prog" aria-hidden="true"><i style="width:${Math.round(have/DOCS.length*100)}%"></i></div><p class="lead">${bn(have)} / ${bn(DOCS.length)} টা হাতে আছে</p>
-  ${['me','web','boss'].map(w=>`<div class="card"><h2>${w==='me'?'আপনার নিজের কাগজ':w==='web'?'অনলাইন থেকে নিজে নামাবেন':'মালিক বা কোম্পানি দেবে'}</h2>${DOCS.filter(d=>d.w===w).map(d=>`<div class="doc"><b>${d.n}</b><label class="chk"><input type="checkbox" data-d="${d.k}" ${S.docs[d.k]?'checked':''}> আছে</label><small>${d.d}</small></div>`).join('')}</div>`).join('')}
+  S.ai=S.ai||{};
+  v.innerHTML=`<h1>কাগজের ব্যাগ</h1><p class="lead">প্রতিটা কাগজের ছবি তুলুন বা ফাইল দিন। সব আপনার ফোনেই থাকবে। পরের আবেদনেও আবার কাজে লাগবে।</p>
+  <div class="prog" aria-hidden="true"><i id="dprog"></i></div><p class="lead" id="dcount"></p>
+  ${aiUrl()?'':'<div class="info" style="font-size:14px">AI দিয়ে কাগজ যাচাই শীঘ্রই চালু হবে। এখন কাগজ জমিয়ে রাখুন।</div>'}
+  ${['auto','me','web','boss'].map(w=>`<div class="card"><h2>${WHO[w]}</h2>${w==='boss'?'<p class="lead" style="font-size:14px">মালিকের কাছে কী চাইবেন, তার কোরিয়ান তালিকা ধাপ ৬-এ আছে।</p>':''}${DOCS.filter(d=>d.w===w).map(d=>`<div class="doc" id="doc-${d.k}" style="grid-template-columns:minmax(0,1fr)">
+   <div class="bar"><b>${esc(d.bn)}</b><span class="pill" data-st="${d.k}">…</span></div>
+   <small style="grid-column:1"><span style="font-family:'Noto Sans KR'">${esc(d.ko)}</span>${d.need==='cond'?' · দরকার হলে':''}<br>${esc(d.d)}</small>
+   <div class="thumbs" data-th="${d.k}" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+   ${d.w==='auto'?'':`<div class="grid2"><label class="btn ghost small">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" data-add="${d.k}" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost small">📁 ফাইল দিন<input type="file" accept="image/*,application/pdf" multiple data-add="${d.k}" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+   ${d.ai&&aiUrl()?`<button class="dark small" data-ai="${d.k}">🤖 AI দিয়ে যাচাই</button>`:''}<div class="ocr" data-air="${d.k}" role="status"></div>`}
+  </div>`).join('')}</div>`).join('')}
   <div class="card"><h2>মনে করিয়ে দিই?</h2><p class="lead" style="font-size:14px">মালিকের কাগজ আসতে দেরি হলে ৩ দিন পর অ্যাপ মনে করিয়ে দেবে।</p><button class="ghost full" id="rm1">⏰ ৩ দিন পর মনে করান</button></div>
-  <p class="src">কাগজের তালিকা সরকারি ঘোষণা আর নিবন্ধিত 행정사-দের প্রকাশিত তালিকা থেকে সাজানো। আপনার অফিস বাড়তি কাগজ চাইতে পারে।</p>`;
-  v.querySelectorAll('[data-d]').forEach(c=>c.onchange=()=>{S.docs[c.dataset.d]=c.checked;save();draw()});
+  <p class="src">তালিকা সাজানো হয়েছে ২০২৬-এর সরকারি ঘোষণা আর নিবন্ধিত 행정사-দের প্রকাশিত তালিকা থেকে। আপনার অফিস বাড়তি কাগজ চাইতে পারে।</p>`;
+  v.querySelectorAll('[data-add]').forEach(i=>i.onchange=async()=>{const k=i.dataset.add,d=DOCS.find(x=>x.k===k);const files=[...i.files];i.value='';for(const f of files){try{await Vault.add(k,f,d.ko,DOCS.indexOf(d)+1)}catch(e){toast('রাখা গেল না: '+(e.message||e))}}delete S.ai[k];save();toast('✓ রাখা হয়েছে');renderBag()});
+  v.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>aiCheck(b.dataset.ai));
   $('rm1').onclick=()=>remind(101,'ভিসা সহায়ক: কাগজের খোঁজ নিন','মালিকের কাছ থেকে সুপারিশপত্র, চুক্তি আর কোম্পানির কাগজ এসেছে কিনা দেখুন।',inDays(3));
+  renderBag();
   f.innerHTML=`<button class="go full" id="nx">আবেদনপত্রের তথ্য দিন</button>`;$('nx').onclick=()=>go(3);return}
  /* 3 fields */
  if(S.st===3){
@@ -385,16 +387,19 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   v.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.ver[b.dataset.v]=1;save();draw();if(FIELDS.every((s,k)=>S.ver[k]))setTimeout(()=>$('pdfCard').scrollIntoView({behavior:'smooth'}),50)});
   v.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>go(3));
   v.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));
-  if(!left){preview($('cv'));$('mkpdf').onclick=async()=>{const st=$('pdfst'),b=$('mkpdf');b.disabled=true;st.textContent='ফর্ম তৈরি হচ্ছে…';try{const bytes=await makeFormPdf();const nm=`1_통합신청서_${(S.f.sur||'form').replace(/\s+/g,'_')}.pdf`;await saveFile(nm,bytes,'application/pdf','통합신청서');S.docs.form=true;save();st.textContent='✓ PDF তৈরি হয়েছে: '+nm}catch(e){st.textContent='PDF বানানো গেল না: '+(e.message||e)}b.disabled=false}}
+  if(!left){preview($('cv'));$('mkpdf').onclick=async()=>{const st=$('pdfst'),b=$('mkpdf');b.disabled=true;st.textContent='ফর্ম তৈরি হচ্ছে…';try{const bytes=await makeFormPdf();const nm=`1_통합신청서_${(S.f.sur||'form').replace(/\s+/g,'_')}.pdf`;try{for(const r of await Vault.list('form'))await Vault.del(r.id);await Vault.add('form',new File([bytes],nm,{type:'application/pdf'}),'통합신청서',1)}catch(e){}await saveFile(nm,bytes,'application/pdf','통합신청서');S.docs.form=true;save();st.textContent='✓ PDF তৈরি হয়েছে: '+nm}catch(e){st.textContent='PDF বানানো গেল না: '+(e.message||e)}b.disabled=false}}
   f.innerHTML=`<button class="go full" id="nx" ${left?'disabled':''}>${left?`আরও ${bn(left)}টা অংশ যাচাই বাকি`:'✓ সব ঠিক, পরের ধাপ'}</button>`;$('nx').onclick=()=>go(5);return}
- /* 5 employer message */
+ /* 5 employer documents list */
  if(S.st===5){
-  const nm=[S.f.sur,S.f.giv].filter(Boolean).join(' ')||'(নাম)';const ag=S.ans.ind==='a';
-  const msg=`사장님, 안녕하세요. ${nm}입니다.\n저는 숙련기능인력(E-7-4) 비자로 체류자격 변경을 신청하고 싶습니다.\n신청을 위해 회사에서 다음 서류를 준비해 주실 수 있을까요?\n\n1. 기업 추천서\n2. E-7-4 고용계약서 (계약기간 2년 이상, 연봉 ${ag?'2,500':'2,600'}만원 이상)\n3. 사업자등록증 사본 및 출입국에서 요구하는 회사 서류\n\n필요한 서류 목록은 하이코리아 E-7-4 공고에서 확인하실 수 있습니다.\n도와주셔서 감사합니다.`;
-  v.innerHTML=`<h1>মালিকের কাছে বার্তা</h1><p class="lead">কোম্পানির কাগজ ছাড়া আবেদন হয় না। নিচের কোরিয়ান বার্তা মালিককে কাকাওতে পাঠান।</p>
-  <div class="card"><h2>কোরিয়ান বার্তা</h2><pre class="msg" id="msg">${esc(msg)}</pre><div class="grid2"><button class="ghost" id="cpm">📋 কপি</button><button class="go" id="shm">📤 পাঠান</button></div></div>
-  <div class="card"><h2>বাংলায় অর্থ</h2><p style="font-size:15px;color:var(--soft)">মালিক সাহেব, আসসালামু আলাইকুম। আমি ${esc(nm)}। আমি দক্ষ কর্মী (E-7-4) ভিসায় বদলের আবেদন করতে চাই। এর জন্য কোম্পানি থেকে এই কাগজগুলো দিতে পারবেন? ১) কোম্পানির সুপারিশপত্র ২) E-7-4 চাকরির চুক্তি (অন্তত ২ বছর, বছরে ${ag?'২,৫০০':'২,৬০০'} মানওন বা বেশি) ৩) ব্যবসা নিবন্ধনের কপি আর ইমিগ্রেশন যে কাগজ চায়। হাইকোরিয়ার E-7-4 ঘোষণায় পুরো তালিকা আছে। সাহায্যের জন্য ধন্যবাদ।</p></div>`;
+  const ag=S.ans.ind==='a';const boss=DOCS.filter(d=>d.w==='boss');
+  const lines=boss.map((d,i)=>`${i+1}. ${d.ko}${d.k==='contract'?` (계약기간 2년 이상, 연봉 ${ag?'2,500':'2,600'}만원 이상)`:''}${d.need==='cond'?(d.k==='build'?' — 건설업만 해당':' — 출입국에서 요청 시'):''}`);
+  const msg=`[숙련기능인력(E-7-4) 체류자격 변경 — 회사 준비 서류]\n\n${lines.join('\n')}\n\n※ 서류는 사진 또는 PDF로 보내주시면 됩니다.`;
+  v.innerHTML=`<h1>মালিকের কাছ থেকে যা লাগবে</h1><p class="lead">নিচের কোরিয়ান তালিকা কপি করে কাকাওতে মালিককে পাঠান। ক্রম অনুযায়ী সাজানো।</p>
+  <div class="card"><h2>কোরিয়ান তালিকা</h2><pre class="msg">${esc(msg)}</pre><div class="grid2"><button class="go" id="cpm">📋 পুরো তালিকা কপি</button><button class="ghost" id="shm">📤 পাঠান</button></div></div>
+  <div class="card"><h2>একটা একটা করে</h2>${boss.map((d,i)=>`<div class="kv"><dt>${bn(i+1)}. ${esc(d.bn)}${d.need==='cond'?' (দরকার হলে)':''}<small>${esc(d.ko)}</small></dt><dd style="font-weight:400;font-size:14px;color:var(--soft)">${esc(d.d)}</dd><button class="ghost small cp" data-cp="${esc(d.ko)}" aria-label="${esc(d.bn)} কপি করুন">কপি</button></div>`).join('')}</div>
+  <div class="info" style="font-size:14px">মালিক কাগজ দিলে ধাপ ৩-এর "কাগজের ব্যাগ"-এ ছবি বা ফাইল রেখে দিন।</div>`;
   $('cpm').onclick=()=>copy(msg);$('shm').onclick=()=>shareText(msg);
+  v.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));
   f.innerHTML=`<button class="go full" id="nx">হাইকোরিয়ায় জমার ধাপ</button>`;$('nx').onclick=()=>go(6);return}
  /* 6 submit guide */
  if(S.st===6){
@@ -434,13 +439,40 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   $('bkp').onclick=backup;
   f.innerHTML=`<button class="ghost full" id="bk">শুরুতে ফিরুন</button>`;$('bk').onclick=()=>go(0);return}
 }
+async function renderBag(){
+ let cnt={};try{cnt=await Vault.counts()}catch(e){}
+ const req=DOCS.filter(d=>d.need==='required');const have=req.filter(d=>cnt[d.k]).length;
+ if($('dprog'))$('dprog').style.width=Math.round(have/req.length*100)+'%';
+ if($('dcount'))$('dcount').textContent=`দরকারি ${bn(req.length)}টার মধ্যে ${bn(have)}টা রাখা আছে`;
+ for(const d of DOCS){S.docs[d.k]=!!cnt[d.k];const st=document.querySelector(`[data-st="${d.k}"]`);if(!st)continue;const a=(S.ai||{})[d.k];
+  st.className='pill'+(cnt[d.k]&&(!a||a.status==='ok')?' ok':'');st.textContent=!cnt[d.k]?(d.need==='cond'?'দরকার হলে':'নেই'):a?(a.status==='ok'?'✓ AI: ঠিক আছে':a.status==='problem'?'⚠ AI: সমস্যা':'? AI: বোঝা যায়নি'):`✓ ${bn(cnt[d.k])}টা ফাইল`;
+  const th=document.querySelector(`[data-th="${d.k}"]`);if(th){th.innerHTML='';if(cnt[d.k]){for(const r of await Vault.list(d.k)){const box=document.createElement('div');box.style.cssText='position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:12px';
+   if(/^image\//.test(r.type)){const im=document.createElement('img');im.src=URL.createObjectURL(r.blob);im.alt=r.name;im.style.cssText='width:100%;height:100%;object-fit:cover';box.appendChild(im)}else box.textContent='PDF';
+   if(d.w!=='auto'){const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','মুছুন: '+r.name);x.style.cssText='position:absolute;top:0;right:0;min-height:24px;width:24px;padding:0;border-radius:0 0 0 8px;background:rgba(19,48,44,.8);color:#fff;font-size:12px';x.onclick=async()=>{await Vault.del(r.id);delete S.ai[d.k];save();renderBag()};box.appendChild(x)}
+   th.appendChild(box)}}}
+  const ar=document.querySelector(`[data-air="${d.k}"]`);if(ar&&a){ar.innerHTML=`<b>${esc(a.summary||'')}</b>${(a.problems||[]).length?'<ul style="margin:4px 0 0;padding-left:18px">'+a.problems.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>':''}`;ar.style.color=a.status==='ok'?'#145c47':a.status==='problem'?'var(--red)':'var(--soft)'}}
+ save();
+}
+async function aiCheck(k){
+ const d=DOCS.find(x=>x.k===k),out=document.querySelector(`[data-air="${k}"]`);
+ if(!S.aiConsent){if(!confirm('AI যাচাইয়ের জন্য এই কাগজের ছবি আমাদের সার্ভার হয়ে AI-এর কাছে যাবে। কোথাও জমা রাখা হবে না, যাচাই শেষে মুছে যাবে। রাজি?'))return;S.aiConsent=true;save()}
+ const files=(await Vault.list(k)).slice(0,4);if(!files.length){toast('আগে কাগজের ছবি দিন');return}
+ out.style.color='var(--soft)';out.textContent='AI দেখছে… (১০–৩০ সেকেন্ড)';
+ try{
+  const payload={recipe:RECIPE.id,doc:k,kind:d.ai,ko:d.ko,ctx:{name:[S.f.sur,S.f.giv].filter(Boolean).join(' '),industry:S.ans.ind==='a'?'agriculture/fishery':'manufacturing/other',today:new Date().toISOString().slice(0,10)},files:[]};
+  for(const r of files)payload.files.push({mime:r.type,data:await Vault.dataUrl(r)});
+  const res=await fetch(aiUrl().replace(/\/$/,'')+'/check',{method:'POST',headers:{'Content-Type':'application/json','X-App-Key':APP_KEY},body:JSON.stringify(payload)});
+  const j=await res.json();if(!res.ok)throw new Error(j.error||res.status);
+  S.ai[k]={status:j.status,summary:j.summary_bn,problems:j.problems_bn||[],at:Date.now()};save();renderBag();
+ }catch(e){out.style.color='var(--red)';out.textContent='AI যাচাই করা গেল না: '+(e.message||e)+'। ইন্টারনেট দেখে আবার চেষ্টা করুন।'}
+}
 function secOf(k){return FIELDS.findIndex(s=>s.items.some(i=>i.k===k))}
 function copy(t){if(!t){toast('ঘরটা খালি');return}(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে: '+t.slice(0,30))).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('কপি হয়েছে')}catch(e){toast('কপি হলো না, হাতে লিখুন')}a.remove()})}
 
 /* ---------- backup / restore / wipe ---------- */
 async function backup(){const d=new Date().toISOString().slice(0,10);await saveFile(`visa-backup-${d}.json`,JSON.stringify({app:'visa-e74',v:VERSION,at:new Date().toISOString(),data:S}),'application/json','ভিসা সহায়ক ব্যাকআপ');toast('ব্যাকআপ ফাইলটি নিরাপদ জায়গায় রাখুন। এতে আপনার ব্যক্তিগত তথ্য আছে।')}
 $('restoreFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='visa-e74'||!j.data)throw 0;S=Object.assign(blank(),j.data);save();closeSheet();draw();toast('✓ ব্যাকআপ থেকে তথ্য ফেরত এসেছে')}catch(err){toast('এটা ভিসা সহায়কের ব্যাকআপ ফাইল নয়')}};
-function wipe(){if(!confirm('সব তথ্য মুছে যাবে। নিশ্চিত?'))return;S=blank();save();closeSheet();go(0);toast('সব তথ্য মুছে ফেলা হয়েছে')}
+function wipe(){if(!confirm('সব তথ্য আর কাগজ মুছে যাবে। নিশ্চিত?'))return;try{Vault.clear()}catch(e){}S=blank();save();closeSheet();go(0);toast('সব তথ্য মুছে ফেলা হয়েছে')}
 function closeSheet(){$('sheet').classList.add('hide')}
 $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  <button class="ghost full" id="m_bk">💾 তথ্যের ব্যাকআপ রাখুন</button>
@@ -448,9 +480,10 @@ $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  <button class="ghost full" id="m_sh">📤 বন্ধুকে অ্যাপ দিন</button>
  ${NATIVE?'':'<a class="btn dark full" href="app/VisaSohayok.apk" download>📱 Android অ্যাপ নামান (APK)</a><p class="src">নামানোর পর ফাইলটি খুলুন। ফোন "অজানা উৎস" জিজ্ঞেস করলে এই একবারের জন্য অনুমতি দিন।</p>'}
  <button class="ghost full" id="m_wp" style="color:var(--red);border-color:var(--red)">🗑 আমার সব তথ্য মুছুন</button>
+ <button class="ghost full" id="m_ai">⚙️ AI সংযোগ</button>
  <div class="card"><h2>আপনার তথ্যের নিরাপত্তা</h2><p class="lead" style="font-size:14px">সব তথ্য শুধু এই ফোনে থাকে, কোনো সার্ভারে যায় না। ফোন বদলালে আগে ব্যাকআপ রাখুন। অ্যাপ কোনো পাসওয়ার্ড, 본인인증 বা কার্ডের তথ্য দেখে না।</p><p class="src">সংস্করণ ${VERSION}${NATIVE?' · Android':' · ওয়েব'} · লাবণ্য গ্রুপ</p></div>
  <button class="go full" id="m_x">বন্ধ করুন</button>`;
- $('sheet').classList.remove('hide');$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_x').onclick=closeSheet;$('m_x').focus()};
+ $('sheet').classList.remove('hide');$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_ai').onclick=()=>{const u=prompt('AI সার্ভারের ঠিকানা (https://…workers.dev)',aiUrl());if(u===null)return;try{localStorage.setItem('visa_ai_url',u.trim())}catch(e){}closeSheet();draw();toast(u.trim()?'AI সংযোগ রাখা হয়েছে':'AI সংযোগ মুছে ফেলা হয়েছে')};$('m_x').onclick=closeSheet;$('m_x').focus()};
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.st>0)go(S.st-1);else P.App.exitApp()})}

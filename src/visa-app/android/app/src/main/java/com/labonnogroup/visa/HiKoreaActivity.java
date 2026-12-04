@@ -416,10 +416,12 @@ public class HiKoreaActivity extends AppCompatActivity {
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
             if (fileCb != null) fileCb.onReceiveValue(null);
             fileCb = cb; fileParams = params;
-            File dir = new File(getCacheDir(), "docs");
-            File[] files = dir.listFiles();
             List<File> list = new ArrayList<>();
-            if (files != null) { list.addAll(Arrays.asList(files)); list.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified())); }
+            for (File dir : new File[]{new File(getFilesDir(), "docs"), new File(getCacheDir(), "docs")}) {
+                File[] files = dir.listFiles();
+                if (files != null) for (File f : files) if (f.isFile()) list.add(f);
+            }
+            list.sort((a, b) -> a.getName().compareTo(b.getName()));
             List<String> labels = new ArrayList<>();
             for (File f : list) labels.add("📄 " + f.getName());
             labels.add("📁 ফোনের অন্য ফাইল বা ছবি");

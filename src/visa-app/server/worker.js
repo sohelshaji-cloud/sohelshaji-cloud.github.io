@@ -1,0 +1,102 @@
+/* Labonno Visa AI server (Cloudflare Worker).
+   Keeps the OpenRouter key secret and asks the AI to check one document.
+   Nothing is stored: the document is sent to OpenRouter, the answer comes back, and the request ends.
+
+   Settings (Cloudflare → Worker → Settings → Variables and Secrets):
+     OPENROUTER_API_KEY  (secret)  your OpenRouter key — set a spending limit on it in OpenRouter
+     APP_KEY             (text)    must match APP_KEY in the app (labonno-visa-v1)
+     MODEL               (text)    optional, default google/gemini-3.5-flash-lite
+*/
+const DEFAULT_MODEL = 'google/gemini-3.5-flash-lite';
+const MAX_BYTES = 12 * 1024 * 1024;
+
+const RULES = {
+  passport: 'Passport photo page. Check: it is a passport data page; all four corners and the two MRZ lines are readable; not blurry or cut; the expiry date is at least 6 months after TODAY (else problem: renew passport first); the name matches APPLICANT_NAME if given.',
+  arc: 'Korean Residence Card (외국인등록증). Front and back should both be present. Check readability, that the registration number area is visible, that the card is not expired, and that the name matches APPLICANT_NAME if given.',
+  photo: 'ID photo for Korean immigration: 3.5x4.5cm style, plain white or very light background, face straight to camera, no hat, no strong shadow, not blurry, taken recently. Report if the background is not white or face is not clear.',
+  income: '소득금액증명원 (Korean income certificate from the tax office). It must cover the last 2 years. Read the annual income for each year in 만원 (KRW/10,000). Industry INDUSTRY: income points need an average of at least 2,500만원 (2,400만원 for agriculture/fishery). Report the two yearly amounts and the average in the summary. Check the issue date is recent (within about 1 month of TODAY).',
+  taxclear: '납세증명서 or 지방세 납세증명서 (tax clearance certificate). Check it says there are no tax arrears (체납액 없음), whose name it is, and that it is still valid (it has a 유효기간; compare with TODAY).',
+  korean: 'Korean language proof: TOPIK score report or 사회통합프로그램 (KIIP) certificate. Read the level/stage. Level 2 or higher is needed for full Korean points.',
+  cert: 'A Korean national technical qualification or license. Read its name and holder name.',
+  recommend: '고용기업 추천서 (employer recommendation for E-7-4) plus a copy of the recommender ID. Check: company name, representative name, it recommends this worker (APPLICANT_NAME) for 숙련기능인력 E-7-4, there is a signature or company seal (직인), a date, and the recommender ID copy is included.',
+  contract: '표준근로계약서 for E-7-4. Check: worker name matches APPLICANT_NAME; contract period is at least 2 years; annual salary is at least 2,600만원 (2,500만원 for agriculture/fishery, industry INDUSTRY) — if it shows monthly pay, multiply by 12 and include fixed allowances; both employer and worker sign; workplace address. Report period and annual salary in the summary.',
+  bizreg: '사업자등록증 (business registration certificate) or 농업경영체 등록확인서. Read company name, business number (사업자등록번호) and business type. Check readability.',
+  insur: '4대보험 사업장 가입자 명부 / 고용보험 가입자 명부 (list of insured employees). Check the company name and that it lists employees; count roughly how many Korean nationals are listed if visible.'
+};
+
+function cors(req) {
+  const o = req.headers.get('Origin') || '';
+  const ok = /^https:\/\/sohelshaji-cloud\.github\.io$/.test(o) || /^https?:\/\/localhost(:\d+)?$/.test(o) || o === 'capacitor://localhost';
+  return { 'Access-Control-Allow-Origin': ok ? o : 'https://sohelshaji-cloud.github.io', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-App-Key', 'Vary': 'Origin' };
+}
+function json(req, body, status) {
+  return new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(req) } });
+}
+
+function prompt(p) {
+  const rule = (RULES[p.kind] || 'Check that the document is readable and is the document named DOC_NAME.')
+    .replace(/APPLICANT_NAME/g, p.ctx && p.ctx.name ? '"' + p.ctx.name + '"' : '(not given)')
+    .replace(/INDUSTRY/g, (p.ctx && p.ctx.industry) || 'unknown')
+    .replace(/TODAY/g, (p.ctx && p.ctx.today) || new Date().toISOString().slice(0, 10))
+    .replace(/DOC_NAME/g, p.ko || '');
+  return `You check documents for a foreign worker in Korea who is preparing an E-9 to E-7-4 (숙련기능인력) status change application.
+The expected document is: ${p.ko || p.doc}.
+${rule}
+Rules:
+- Look only at what is in the files. Never guess or invent values. If something cannot be read, say so.
+- If the file is a different document from the expected one, status is "problem".
+- Write summary_bn and problems_bn in simple Bengali (বাংলা) for a factory worker. Keep Korean document names in Korean.
+- summary_bn: one or two short sentences. problems_bn: short list of what must be fixed, empty if none.
+- status: "ok" (usable), "problem" (must fix), or "unclear" (cannot tell from the image).
+Reply with JSON only: {"status":"ok|problem|unclear","summary_bn":"...","problems_bn":["..."],"found":{"key":"value"}}`;
+}
+
+function parseJson(text) {
+  try { return JSON.parse(text); } catch (e) { }
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch (e) { } }
+  return null;
+}
+
+async function check(req, env) {
+  let p;
+  try { p = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
+  if (!p || !Array.isArray(p.files) || !p.files.length) return json(req, { error: 'no files' }, 400);
+  let size = 0;
+  const content = [{ type: 'text', text: prompt(p) }];
+  for (const f of p.files.slice(0, 4)) {
+    const data = String(f.data || '');
+    size += data.length * 0.75;
+    if (!/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(data)) return json(req, { error: 'unsupported file' }, 400);
+    if (data.startsWith('data:application/pdf')) content.push({ type: 'file', file: { filename: 'document.pdf', file_data: data } });
+    else content.push({ type: 'image_url', image_url: { url: data } });
+  }
+  if (size > MAX_BYTES) return json(req, { error: 'files too large' }, 413);
+
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://sohelshaji-cloud.github.io/visa/', 'X-Title': 'Labonno Visa Helper' },
+    body: JSON.stringify({ model: env.MODEL || DEFAULT_MODEL, temperature: 0, max_tokens: 900, response_format: { type: 'json_object' }, messages: [{ role: 'user', content }] })
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    return json(req, { error: 'AI server error ' + r.status, detail: t.slice(0, 300) }, 502);
+  }
+  const j = await r.json();
+  const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  const out = parseJson(text);
+  if (!out || !/^(ok|problem|unclear)$/.test(out.status)) return json(req, { status: 'unclear', summary_bn: 'AI উত্তরটা বোঝা যায়নি। আবার চেষ্টা করুন।', problems_bn: [] });
+  return json(req, { status: out.status, summary_bn: String(out.summary_bn || ''), problems_bn: (out.problems_bn || []).map(String).slice(0, 8), found: out.found || {} });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (req.headers.get('X-App-Key') !== (env.APP_KEY || 'labonno-visa-v1')) return json(req, { error: 'not allowed' }, 403);
+    if (!env.OPENROUTER_API_KEY) return json(req, { error: 'OPENROUTER_API_KEY is not set' }, 500);
+    if (req.method === 'POST' && url.pathname === '/check') return check(req, env);
+    return json(req, { error: 'not found' }, 404);
+  }
+};
