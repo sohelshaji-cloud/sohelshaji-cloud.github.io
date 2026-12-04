@@ -20,6 +20,16 @@
   }
   var t = (document.body && document.body.innerText) || '';
 
+  /* 0. site message box (jQuery UI dialog used by gfn_alert, not a real alert) */
+  var box = Array.prototype.filter.call(document.querySelectorAll('.alert_con, .ui-dialog-content'), function (d) { return d.offsetParent && (d.innerText || '').trim(); })[0];
+  if (box) {
+    var m = box.innerText.replace(/\s+/g, ' ').trim();
+    var dlg = box.closest('.ui-dialog');
+    var ok = dlg && Array.prototype.filter.call(dlg.querySelectorAll('button,a'), function (b) { return /확인|닫기|close/i.test(b.innerText || b.title || ''); })[0];
+    try { if (ok) ok.click(); else if (window.jQuery) window.jQuery(box).dialog('close'); } catch (e) { }
+    var kind = /입력\s*번호|입력\s*확인|보안/.test(m) ? 'badcode' : /여권/.test(m) ? 'badpno' : /생년월일/.test(m) ? 'baddob' : /국가|국적/.test(m) ? 'badnat' : /일치|없습니다|존재/.test(m) ? 'notfound' : 'msg';
+    return JSON.stringify({ type: kind === 'notfound' ? 'notfound' : 'error', kind: kind, msg: m.slice(0, 120) });
+  }
   /* 1. result on the page */
   var hit = t.match(/체류\s*(?:기간\s*)?만료\s*일\s*(?:은|는|:|：)?[^0-9\n]{0,15}((?:19|20)\d{2}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2})/);
   if (hit && iso(hit[1])) {

@@ -100,6 +100,7 @@ public class HiKoreaActivity extends AppCompatActivity {
     private String startUrlOverride = null;
     private boolean vcMode = false;
     private String vcJs = "";
+    private int vcRetries = 0;
     private int vcPolls = 0;
     private LinearLayout vcPanel;
     private ImageView vcImg;
@@ -388,7 +389,8 @@ public class HiKoreaActivity extends AppCompatActivity {
                 vcImg.setImageBitmap(Bitmap.createScaledBitmap(bm, bm.getWidth() * 4, bm.getHeight() * 4, false));
             } catch (Exception e) { vcPanel.setVisibility(View.GONE); return; }
             vcWaitingCode = true;
-            vcMsg.setText("নিরাপত্তার জন্য ছবির ৪টা সংখ্যা লিখুন");
+            vcImg.setVisibility(View.VISIBLE); vcInput.setVisibility(View.VISIBLE); vcBtn.setVisibility(View.VISIBLE); vcInput.setText("");
+            vcMsg.setText(vcRetries > 0 ? "আগের সংখ্যা মেলেনি। নতুন ছবির ৪টা সংখ্যা লিখুন" : "নিরাপত্তার জন্য ছবির ৪টা সংখ্যা লিখুন");
             vcImg.setVisibility(View.VISIBLE); vcInput.setVisibility(View.VISIBLE); vcBtn.setVisibility(View.VISIBLE);
             vcInput.setText(""); vcInput.requestFocus();
             android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -404,7 +406,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         vcMsg.setText("চেক হচ্ছে…");
         ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(vcInput.getWindowToken(), 0);
         String js = "(function(){var c=document.getElementById('confNum');if(!c)return 'no';var st=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;st.call(c," + JSONObject.quote(code) + ");c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('keyup',{bubbles:true}));"
-                + "if(typeof fncConfIdnt==='function'){fncConfIdnt();return 'fn'}var a=[].slice.call(document.querySelectorAll('a,button,input[type=button]')).filter(function(e){return /^\\s*확인\\s*$/.test(e.innerText||e.value||'')})[0];if(a){a.click();return 'click'}return 'none'})()";
+                + "var a=document.querySelector('a[onclick*=fncConfIdnt]')||[].slice.call(document.querySelectorAll('a,button,input[type=button]')).filter(function(e){return /^\\s*확인\\s*$/.test(e.innerText||e.value||'')})[0];if(a){a.click();return 'click'}if(typeof fncConfIdnt==='function'){fncConfIdnt();return 'fn'}return 'none'})()";
         web.evaluateJavascript(js, v -> { vcPolls = 1; vcSchedule(1500); });
     }
 
@@ -436,6 +438,20 @@ public class HiKoreaActivity extends AppCompatActivity {
             try { r = new JSONObject(unquote(v)); } catch (Exception e) { vcSchedule(2000); return; }
             String type = r.optString("type");
             if (type.equals("result")) { vcDone(r.optString("date"), r.optString("excerpt")); return; }
+            if (type.equals("error")) {
+                String k = r.optString("kind");
+                if (k.equals("badcode") && vcRetries++ < 3) {
+                    vcSubmitted = false; vcPolls = 0;
+                    vcMsg.setText("ছবির সংখ্যা মেলেনি। নতুন ছবি আনছি…");
+                    web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
+                    return;
+                }
+                if (k.equals("badpno")) { vcFail("হাইকোরিয়া বলছে পাসপোর্ট নম্বরটা ঠিক নেই। অ্যাপে পাসপোর্টের ছবি আবার দিন বা নম্বর ঠিক করুন।"); return; }
+                if (k.equals("baddob")) { vcFail("হাইকোরিয়া বলছে জন্মতারিখটা ঠিক নেই। অ্যাপে জন্মতারিখ ঠিক করে আবার চেষ্টা করুন।"); return; }
+                if (k.equals("badnat")) { vcFail("দেশ (국적) বাছাই হয়নি। অ্যাপে আপনার দেশ ঠিক আছে কিনা দেখুন।"); return; }
+                vcFail("হাইকোরিয়ার বার্তা: " + r.optString("msg") + "\n(এটার স্ক্রিনশট আমাকে পাঠান)");
+                return;
+            }
             if (type.equals("filled")) {
                 if (!r.optBoolean("pno") || !r.optBoolean("dob") || !r.optBoolean("nat")) { vcFail("পাসপোর্টের তথ্য পুরো নেই। অ্যাপে আবার পাসপোর্টের ছবি দিন।"); return; }
                 vcShowCode(); return;
