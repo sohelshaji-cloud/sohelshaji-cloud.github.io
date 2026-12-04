@@ -1,7 +1,7 @@
 name: Build visa Android app
 on:
   push:
-    paths: ['src/visa-app/**']
+    paths: ['src/visa-app/**', '.github/workflows/visa-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
