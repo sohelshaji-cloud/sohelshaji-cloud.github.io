@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ভিসা সহায়ক · E-7-4</title>
+<meta name="theme-color" content="#0f3b36">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0f3b36;--ink:#13302c;--soft:#4a625e;--sun:#f2b705;--mist:#eef3f1;--line:#c9d2d0;--mint:#d9efe8;--red:#b3261e;--redbg:#fde8e7}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#d8e2df;font:16px/1.55 "Hind Siliguri","Noto Sans Bengali","Noto Sans KR",sans-serif;color:var(--ink);overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--mist)}
+header{position:sticky;top:0;z-index:5;background:var(--pine);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar b{font-size:18px}
+.menu{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.5);min-height:36px;font-size:14px;padding:0 12px;border-radius:10px}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.steps button{height:6px;min-height:6px;padding:0;border-radius:3px;background:rgba(255,255,255,.22);border:0}
+.steps button.on{background:var(--sun)}.steps button.ok{background:#7fd1b9}
+.stname{font-size:13px;opacity:.9}
+main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:23px;line-height:1.25;margin:0}
+h2{font-size:17px;margin:0}
+p{margin:0}
+.lead{color:var(--soft)}
+.card{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.warn{background:var(--redbg);color:var(--red);border-radius:14px;padding:12px 14px;font-size:15px}
+.info{background:#fff8db;border-radius:14px;padding:12px 14px;font-size:15px;color:#5c4500}
+.good{background:var(--mint)}
+button,.btn{font-family:inherit;min-height:48px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;border:0;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px;position:relative;text-align:center}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+.go{background:var(--sun);color:var(--ink)}
+.go:disabled{opacity:.45}
+.dark{background:var(--pine);color:#fff}
+.ghost{background:#fff;color:var(--pine);border:1.5px solid var(--pine)}
+.small{min-height:40px;font-size:14px;padding:0 12px;border-radius:10px}
+.full{width:100%}
+.foot{position:sticky;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--mist) 25%);display:flex;flex-direction:column;gap:8px}
+.q{display:flex;flex-direction:column;gap:8px}
+.q .opts{display:flex;gap:8px;flex-wrap:wrap}
+.q .opts button{flex:1 1 30%;min-height:44px;font-weight:600;background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.q .opts button.sel{background:var(--pine);color:#fff;border-color:var(--pine)}
+.res{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.res i{flex:none;font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.res.ok i{background:var(--mint);color:#1e7a5f}.res.no i{background:var(--redbg);color:var(--red)}.res.mid i{background:#fff3c4;color:#7a5b00}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid #e6ecea}
+.doc:first-of-type{border-top:0}
+.doc b{font-size:15px}.doc small{grid-column:1/-1;color:var(--soft);font-size:13px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.chk input{width:22px;height:22px;accent-color:var(--pine);flex:none}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+label.f span small{font-family:"Noto Sans KR";font-size:12px;margin-left:4px}
+input[type=text],input[type=date],input[type=tel],input[type=email],input[type=number],select,textarea{font:16px "Hind Siliguri","Noto Sans KR",sans-serif;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;width:100%}
+input.bad{border-color:var(--red)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sec{border-radius:16px;background:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.sec.done{outline:2px solid #7fd1b9}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#fff3c4;color:#7a5b00;white-space:nowrap}
+.pill.ok{background:var(--mint);color:#1e7a5f}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:8px 0;border-top:1px solid #eef2f1}
+.kv:first-of-type{border-top:0}
+.kv dt{font-size:13px;color:var(--soft)}.kv dt small{display:block;font-family:"Noto Sans KR";font-size:12px;color:var(--ink)}
+.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere;grid-column:1}
+.kv .cp{grid-column:2;grid-row:1/3}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:8px;background:var(--pine);width:0}
+pre.msg{white-space:pre-wrap;font:15px/1.6 "Noto Sans KR",sans-serif;background:var(--mist);border-radius:12px;padding:12px;margin:0}
+ol.guide{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.src{font-size:12px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center;z-index:30}
+.toast.show{opacity:1}
+.ocr{font-size:14px;color:var(--soft)}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;font-size:15px}
+.score b{text-align:right;font-variant-numeric:tabular-nums}
+.total{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,30,27,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--mist);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:85dvh;overflow:auto}
+canvas.form{width:100%;height:auto;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.hide{display:none!important}
+.benefit{display:flex;gap:10px;align-items:flex-start}
+.benefit i{font-style:normal;font-size:20px;line-height:1.3}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="bar"><b>ভিসা সহায়ক</b><button class="menu" id="menuBtn" aria-haspopup="dialog">☰ মেনু</button></div>
+  <div class="steps" id="steps"></div>
+  <div class="stname" id="stname"></div>
+</header>
+<main id="view"></main>
+<div class="foot" id="foot"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet hide" id="sheet" role="dialog" aria-modal="true" aria-label="মেনু"><div id="sheetBody"></div></div>
+<input type="file" id="restoreFile" accept="application/json,.json" class="hide">
+
+<script src="js/form34.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+const VERSION='2.0.0';
+const KEY='visa_e74_v1';
+const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
+if(!S)S=blank();S.pts=S.pts||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- native (Android app) helpers, with web fallbacks ---------- */
+const Cap=window.Capacitor;const NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const P={};if(NATIVE){for(const n of ['Browser','Filesystem','Share','LocalNotifications','App']){try{P[n]=(Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin&&Cap.registerPlugin(n))||null}catch(e){P[n]=null}}}
+async function openUrl(u){
+ if(NATIVE&&P.Browser){try{await P.Browser.open({url:u,toolbarColor:'#0f3b36'});return}catch(e){}}
+ window.open(u,'_blank','noopener');
+}
+function b64(bytes){let s='';const c=0x8000;for(let i=0;i<bytes.length;i+=c)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+c));return btoa(s)}
+async function saveFile(name,bytes,mime,title){
+ if(typeof bytes==='string')bytes=new TextEncoder().encode(bytes);
+ if(NATIVE&&P.Filesystem&&P.Share){
+  try{const r=await P.Filesystem.writeFile({path:name,data:b64(bytes),directory:'CACHE'});await P.Share.share({title:title||name,url:r.uri,dialogTitle:title||name});return true}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return true;toast('ফাইল রাখা গেল না: '+(e.message||e))}
+  return false;
+ }
+ const blob=new Blob([bytes],{type:mime});
+ try{const file=new File([blob],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone/i.test(navigator.userAgent)){await navigator.share({files:[file],title:title||name});return true}}catch(e){if(e&&e.name==='AbortError')return true}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true;
+}
+async function remind(id,title,body,when){
+ if(NATIVE&&P.LocalNotifications){
+  try{const p=await P.LocalNotifications.requestPermissions();if(p.display!=='granted'){toast('নোটিফিকেশনের অনুমতি দেওয়া হয়নি');return false}
+   await P.LocalNotifications.schedule({notifications:[{id,title,body,schedule:{at:when,allowWhileIdle:true}}]});toast('মনে করিয়ে দেওয়া সেট হয়েছে: '+when.toLocaleDateString('bn-BD'));return true}catch(e){toast('রিমাইন্ডার সেট হলো না')}
+  return false;
+ }
+ const z=n=>String(n).padStart(2,'0');const d=x=>`${x.getUTCFullYear()}${z(x.getUTCMonth()+1)}${z(x.getUTCDate())}T${z(x.getUTCHours())}${z(x.getUTCMinutes())}00Z`;
+ const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Labonno//Visa Helper//BN\r\nBEGIN:VEVENT\r\nUID:visa-${id}-${Date.now()}@labonnogroup\r\nDTSTAMP:${d(new Date())}\r\nDTSTART:${d(when)}\r\nDTEND:${d(new Date(when.getTime()+1800000))}\r\nSUMMARY:${title}\r\nDESCRIPTION:${body}\r\nBEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:${title}\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+ await saveFile(`reminder-${id}.ics`,ics,'text/calendar',title);toast('ক্যালেন্ডারে যোগ করতে ফাইলটি খুলুন');return true;
+}
+const inDays=(n,h=9)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d};
+async function shareText(t){if(NATIVE&&P.Share){try{await P.Share.share({text:t})}catch(e){}return}if(navigator.share){try{await navigator.share({text:t})}catch(e){}return}copy(t)}
+
+const STEPS=['যোগ্যতা যাচাই','পয়েন্ট হিসাব','কাগজের তালিকা','আপনার তথ্য','যাচাই ও সরকারি ফর্ম','মালিকের কাছে বার্তা','হাইকোরিয়ায় জমা','শেষ'];
+const DEFER_END=new Date('2026-12-31T23:59:59+09:00');
+const deferOpen=()=>new Date()<=DEFER_END;
+
+/* ---------- 1. eligibility (2026 rules) ---------- */
+const QS=[
+ {id:'y4',q:'গত ১০ বছরে E-9, E-10 বা H-2 ভিসায় মোট ৪ বছর বা তার বেশি কোরিয়ায় কাজ করেছেন?',o:[['হ্যাঁ','y'],['না','n'],['জানি না','u']]},
+ {id:'reg',q:'আপনার কোম্পানি কি সিউল, গিয়োংগি বা ইনচনের বাইরে, আর আপনি অন্তত ৩ বছর আছেন?',o:[['হ্যাঁ','y'],['না','n']],show:a=>a.y4==='n'},
+ {id:'y1',q:'এখনকার কোম্পানিতে ১ বছর বা তার বেশি কাজ করছেন, আর কোম্পানি আপনাকে সুপারিশ (추천) দিতে রাজি?',o:[['হ্যাঁ','y'],['না','n'],['এখনো জিজ্ঞেস করিনি','u']]},
+ {id:'ind',q:'আপনার কাজ কোন খাতে?',o:[['কারখানা, নির্মাণ বা অন্য','m'],['কৃষি, পশুপালন, মাছ বা জাহাজ','a']]},
+ {id:'sal',q:'E-7-4 হলে নতুন চুক্তিতে বছরে বেতন কত হবে? (মালিকের সাথে কথা বলে)',o:[['২,৬০০ মানওন বা বেশি','hi'],['২,৫০০–২,৬০০ মানওন','mid'],['২,৫০০ মানওনের কম','lo'],['জানি না','u']]},
+ {id:'yr2',q:'নতুন চুক্তি কি এই কোম্পানিতেই অন্তত ২ বছরের হবে?',o:[['হ্যাঁ','y'],['না','n'],['জানি না','u']]},
+ {id:'ko',q:'কোরিয়ান ভাষার কোনো প্রমাণ আছে? (TOPIK, বা 사회통합프로그램)',o:[['আছে','y'],['নেই','n']]},
+ {id:'tax',q:'ট্যাক্স বা স্বাস্থ্যবীমার কোনো টাকা বাকি আছে?',o:[['না','n'],['হ্যাঁ','y'],['জানি না','u']]},
+ {id:'fine',q:'গত ১০ বছরে ১০০ মানওন বা বেশি জরিমানা (벌금) হয়েছে, বা ৩ মাসের বেশি অবৈধভাবে ছিলেন?',o:[['না','n'],['হ্যাঁ','y']]}
+];
+function evalElig(a){
+ const r=[];
+ if(a.y4==='y')r.push(['ok','৪ বছরের শর্ত পূরণ হয়েছে।']);
+ else if(a.y4==='n'&&a.reg==='y')r.push(['mid','রাজধানী অঞ্চলের বাইরে ৩ বছর থাকলে প্রাদেশিক সরকারের (광역지자체) সুপারিশে বিশেষ সুযোগ আছে। আপনার প্রদেশের E-7-4 ঘোষণা দেখুন।']);
+ else if(a.y4==='n')r.push(['no','সাধারণ নিয়মে গত ১০ বছরে E-9/E-10/H-2-তে ৪ বছর লাগে।']);
+ else if(a.y4)r.push(['mid','হাইকোরিয়ার 외국인등록사실증명 থেকে কত বছর হলো মিলিয়ে নিন।']);
+ if(a.y1==='y')r.push(['ok','কোম্পানির সুপারিশ পাওয়া যাবে। এতে পয়েন্টেও ৫০ যোগ হয়।']);else if(a.y1==='n')r.push(['no','এখনকার কোম্পানিতে ১ বছর কাজ আর কোম্পানির সুপারিশ বাধ্যতামূলক।']);else if(a.y1)r.push(['mid','মালিককে জিজ্ঞেস করুন। ধাপ ৬-এ অ্যাপ কোরিয়ান বার্তা লিখে দেবে।']);
+ const need=a.ind==='a'?'২,৫০০':'২,৬০০';
+ if(a.sal==='hi'||(a.sal==='mid'&&a.ind==='a'))r.push(['ok',`নতুন চুক্তির বেতনের শর্ত (বছরে ${need} মানওন বা বেশি) পূরণ হয়েছে।`]);
+ else if(a.sal==='mid'||a.sal==='lo')r.push(['no',`নতুন চুক্তিতে বছরে অন্তত ${need} মানওন লাগবে।`]);else if(a.sal)r.push(['mid',`মালিকের সাথে কথা বলে নিশ্চিত হন: বছরে অন্তত ${need} মানওন লাগবে।`]);
+ if(a.yr2==='y')r.push(['ok','২ বছরের চুক্তির শর্ত ঠিক আছে।']);else if(a.yr2==='n')r.push(['no','এই কোম্পানিতেই অন্তত ২ বছরের চুক্তি লাগবে।']);else if(a.yr2)r.push(['mid','চুক্তি অন্তত ২ বছরের হতে হবে।']);
+ if(a.ko==='y')r.push(['ok','কোরিয়ান ভাষার প্রমাণ আছে। পয়েন্টের ধাপে স্তর বেছে দিন।']);
+ else if(a.ko)r.push(deferOpen()?['mid','এখন ভাষার প্রমাণ না থাকলেও চলবে, যদি ভাষা ছাড়া মোট পয়েন্ট ১৫০ বা বেশি হয়। এই ছাড় ৩১ ডিসেম্বর ২০২৬ পর্যন্ত। তখন প্রথম মেয়াদ বাড়ানোর (২ বছর পর) আগেই TOPIK বা 사회통합프로그램 করতে হবে।']:['no','কোরিয়ান ভাষায় অন্তত ৫০ পয়েন্ট (TOPIK ২ বা 사회통합프로그램 ২ ধাপ) লাগে।']);
+ if(a.tax==='n')r.push(['ok','বকেয়া নেই।']);else if(a.tax==='y')r.push(['no','ট্যাক্স বকেয়া থাকলে আবেদন করা যায় না। পুরো টাকা দিলে তারপর আবেদন করা যায়।']);else if(a.tax)r.push(['mid','홈택스 আর স্বাস্থ্যবীমার (건강보험) অ্যাপে বকেয়া দেখে নিন।']);
+ if(a.fine==='n')r.push(['ok','জরিমানা বা অবৈধ থাকার সমস্যা নেই।']);else if(a.fine==='y')r.push(['no','বড় জরিমানা বা দীর্ঘ অবৈধ থাকা থাকলে সাধারণত আবেদন করা যায় না। 1345-এ জিজ্ঞেস করুন।']);
+ return r;
+}
+
+/* ---------- 2. points (K-point E74) ---------- */
+function incPts(avg,ag){if(!avg)return 0;if(avg>=5000)return 120;if(avg>=4500)return 110;if(avg>=4000)return 95;if(avg>=3500)return 80;if(avg>=3000)return 65;if(avg>=(ag?2400:2500))return 50;return 0}
+const KO=[['0','নেই',0],['2','TOPIK ২ / 사회통합 ২ ধাপ / প্রাথমিক মূল্যায়ন ৪১–৬০',50],['3','TOPIK ৩ / ৩ ধাপ / ৬১–৮০',80],['4','TOPIK ৪ বা বেশি / ৪ ধাপ / ৮১+',120]];
+function ageOf(dob){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dob||'');if(!m)return null;const t=new Date();let a=t.getFullYear()-m[1];if(t.getMonth()+1<+m[2]||(t.getMonth()+1==+m[2]&&t.getDate()<+m[3]))a--;return a}
+function agePts(a){if(a==null)return 0;if(a>=41)return 10;if(a>=34)return 30;if(a>=27)return 60;if(a>=19)return 40;return 0}
+const BONUS=[['emp','এখনকার কোম্পানির সুপারিশ (বাধ্যতামূলকও)',50],['gov','কেন্দ্রীয় মন্ত্রণালয় বা প্রাদেশিক সরকারের সুপারিশ',30],['y3','এখনকার কোম্পানিতে ৩ বছর বা বেশি',20],['rural','জনসংখ্যা-কমা এলাকা বা 읍·면-এ ৩ বছর বা বেশি কাজ',20],['cert','কাজের সাথে মিলে এমন সনদ, বা কোরিয়ার ডিগ্রি',20],['lic','কোরিয়ার ড্রাইভিং লাইসেন্স (২종 보통 বা ওপরে)',10]];
+const MINUS=[['mf','১০০ মানওনের কম জরিমানা (벌금)',[0,5,10,20]],['mt','বকেয়া ট্যাক্সের জন্য ভিসায় বাধা',[0,5,10,15]],['mi','ইমিগ্রেশন আইন ভাঙায় শাস্তি',[0,5,10,15]]];
+function calcPts(){
+ const p=S.pts,ag=S.ans.ind==='a';
+ const i1=+p.i1||0,i2=+p.i2||0;const avg=i1&&i2?Math.round((i1+i2)/2):(i1||i2);
+ const age=ageOf(S.f.dob)??(p.by?new Date().getFullYear()-p.by:null);
+ const inc=incPts(avg,ag),ko=(KO.find(k=>k[0]===(p.ko||'0'))||KO[0])[2],ag_=agePts(age);
+ let bonus=0;for(const b of BONUS)if(p['b_'+b[0]])bonus+=b[2];bonus=Math.min(bonus,150);
+ let minus=0;for(const m of MINUS)minus+=m[2][Math.min(3,+p['m_'+m[0]]||0)];minus=Math.min(minus,50);
+ const total=inc+ko+ag_+bonus-minus;
+ let pass;const why=[];
+ if(inc<50)why.push('আয়ে অন্তত ৫০ পয়েন্ট লাগে (গত ২ বছরের গড় বছরে '+(ag?'২,৪০০':'২,৫০০')+' মানওন বা বেশি)।');
+ if(ko>=50){pass=inc>=50&&total>=200;if(total<200)why.push('মোট অন্তত ২০০ পয়েন্ট লাগে।')}
+ else if(deferOpen()){pass=inc>=50&&total>=150;if(total<150)why.push('ভাষার প্রমাণ ছাড়া মোট অন্তত ১৫০ পয়েন্ট লাগে (৩১ ডিসেম্বর ২০২৬ পর্যন্ত ছাড়)।')}
+ else{pass=false;why.push('কোরিয়ান ভাষায় অন্তত ৫০ পয়েন্ট লাগে।')}
+ return {avg,age,inc,ko,ag:ag_,bonus,minus,total,pass,why,need:ko>=50||!deferOpen()?200:150,edge:!ag&&avg>=2500&&avg<2600};
+}
+
+/* ---------- 3. documents ---------- */
+const DOCS=[
+ {k:'form',n:'통합신청서 (একীভূত আবেদনপত্র)',w:'me',d:'অ্যাপ সরকারি ফর্মটি আপনার তথ্য দিয়ে পূরণ করে দেবে (ধাপ ৫)। সই নিজে করবেন।'},
+ {k:'pass',n:'여권 원본·사본 (পাসপোর্ট আর ছবির পাতার কপি)',w:'me',d:'ফোনে পরিষ্কার ছবি তুলুন।'},
+ {k:'arc',n:'외국인등록증 (ARC)',w:'me',d:'আসল কার্ড আর দুই পাশের কপি।'},
+ {k:'photo',n:'사진 (ছবি ৩.৫×৪.৫ সেমি, ৬ মাসের মধ্যে তোলা)',w:'me',d:'সাদা পেছন, সামনাসামনি মুখ।'},
+ {k:'score',n:'점수제 자체 심사표 (নিজের পয়েন্টের হিসাব)',w:'me',d:'ধাপ ২-এর হিসাব দেখে অফিসের ফর্মে লিখবেন।'},
+ {k:'fee',n:'수수료 (ফি)',w:'me',d:'অনলাইনে কার্ডে, অফিসে গেলে রেভিনিউ স্ট্যাম্প (수입인지)। অঙ্ক সাইটে দেখাবে।'},
+ {k:'income',n:'소득금액증명원 (আয়ের সনদ, গত ২ বছর)',w:'web',d:'홈택스/손택스 থেকে নিজে নামাবেন, বা ট্যাক্স অফিস থেকে।'},
+ {k:'tax',n:'납세증명서 (ট্যাক্স বকেয়া নেই এমন সনদ)',w:'web',d:'홈택스/손택스 বা 정부24 থেকে।'},
+ {k:'ko',n:'TOPIK ফলাফল বা 사회통합프로그램 সনদ',w:'web',d:'TOPIK: topik.go.kr, 사회통합프로그램: socinet.go.kr থেকে নামানো যায়।'},
+ {k:'contract',n:'E-7-4 고용계약서 (নতুন চাকরির চুক্তি)',w:'boss',d:'বছরে ন্যূনতম বেতন আর ২ বছরের মেয়াদসহ।'},
+ {k:'rec',n:'기업 추천서 (কোম্পানির সুপারিশপত্র)',w:'boss',d:'এখনকার কোম্পানি দেবে।'},
+ {k:'biz',n:'사업자등록증 ও কোম্পানির অন্যান্য কাগজ',w:'boss',d:'কোন কোন কাগজ লাগবে, অফিস ঠিক করে। মালিককে তালিকা মিলিয়ে নিতে বলুন।'}
+];
+
+/* ---------- 4. fields (통합신청서) ---------- */
+const FIELDS=[
+ {sec:'ব্যক্তিগত তথ্য',items:[
+  {k:'sur',bn:'পদবি',ko:'성 Surname',ph:'RAHMAN',up:1},
+  {k:'giv',bn:'নামের বাকি অংশ',ko:'명 Given names',ph:'MD KARIM',up:1},
+  {k:'sex',bn:'লিঙ্গ',ko:'성별 Sex',type:'sel',opts:[['','বাছুন'],['M','남 M (পুরুষ)'],['F','여 F (নারী)']]},
+  {k:'dob',bn:'জন্মতারিখ',ko:'생년월일 Date of Birth',type:'date'},
+  {k:'nat',bn:'জাতীয়তা',ko:'국적 Nationality',ph:'BANGLADESH',up:1},
+  {k:'arc',bn:'বিদেশি নিবন্ধন নম্বর',ko:'외국인등록번호',ph:'000000-0000000',re:/^\d{6}-?\d{7}$/,mode:'numeric'}
+ ]},
+ {sec:'পাসপোর্ট',items:[
+  {k:'pno',bn:'পাসপোর্ট নম্বর',ko:'여권 번호 Passport No.',ph:'A00000000',up:1},
+  {k:'piss',bn:'ইস্যুর তারিখ (পাসপোর্টে দেখে লিখুন)',ko:'여권 발급일자',type:'date'},
+  {k:'pexp',bn:'মেয়াদ শেষ',ko:'여권 유효기간',type:'date'}
+ ]},
+ {sec:'ঠিকানা ও যোগাযোগ',items:[
+  {k:'addr',bn:'কোরিয়ার ঠিকানা (ARC-এর পেছনে যেমন)',ko:'대한민국 내 주소',ph:'충청남도 ○○군 ○○면 ○○로 12'},
+  {k:'tel',bn:'বাসার ফোন (না থাকলে খালি)',ko:'전화번호',type:'tel'},
+  {k:'mob',bn:'মোবাইল',ko:'휴대전화',ph:'010-0000-0000',type:'tel',re:/^01\d-?\d{3,4}-?\d{4}$/},
+  {k:'home',bn:'দেশের ঠিকানা',ko:'본국 주소',ph:'Bhola Sadar, Bhola, Bangladesh'},
+  {k:'hometel',bn:'দেশের ফোন (ঐচ্ছিক)',ko:'본국 전화번호',type:'tel',ph:'+880 1XXX-XXXXXX'},
+  {k:'email',bn:'ইমেইল',ko:'전자우편 E-mail',type:'email'}
+ ]},
+ {sec:'কাজ',items:[
+  {k:'comp',bn:'কোম্পানির নাম (কোরিয়ানে)',ko:'원 근무처',ph:'○○식품'},
+  {k:'bizno',bn:'কোম্পানির ব্যবসা নিবন্ধন নম্বর',ko:'사업자등록번호',ph:'000-00-00000',re:/^\d{3}-?\d{2}-?\d{5}$/,mode:'numeric'},
+  {k:'ctel',bn:'কোম্পানির ফোন',ko:'근무처 전화번호',type:'tel',ph:'041-000-0000'},
+  {k:'job',bn:'পেশা',ko:'직업 Occupation',ph:'생산직'},
+  {k:'inc',bn:'বছরে আয় (মানওন)',ko:'연 소득금액 (만원)',ph:'2600',mode:'numeric'},
+  {k:'stay',bn:'আবেদনের ধরন আর নতুন ভিসা',ko:'신청 구분 / 희망 자격',fixed:'체류자격 변경허가 · E-7-4 (숙련기능인력)'}
+ ]}
+];
+const allItems=()=>FIELDS.flatMap(s=>s.items);
+
+/* ---------- OCR (passport MRZ, ARC number) — runs on the phone ---------- */
+function cd(s){const w=[7,3,1];let t=0;for(let i=0;i<s.length;i++){const c=s[i];let v=c==='<'?0:/\d/.test(c)?+c:c.charCodeAt(0)-55;t+=v*w[i%3]}return String(t%10)}
+function ymd(s,future){const y=+s.slice(0,2),m=s.slice(2,4),d=s.slice(4,6);const now=new Date().getFullYear()%100;const full=future?2000+y:(y>now?1900+y:2000+y);return `${full}-${m}-${d}`}
+const NAT={BGD:'BANGLADESH',NPL:'NEPAL',LKA:'SRI LANKA',IND:'INDIA',PAK:'PAKISTAN',VNM:'VIETNAM',IDN:'INDONESIA',PHL:'PHILIPPINES',KHM:'CAMBODIA',MMR:'MYANMAR',UZB:'UZBEKISTAN',THA:'THAILAND',MNG:'MONGOLIA',KGZ:'KYRGYZSTAN',TLS:'TIMOR-LESTE',LAO:'LAOS',CHN:'CHINA'};
+function parseMRZ(text){
+ const lines=text.toUpperCase().replace(/[ «]/g,'<').split(/\n/).map(l=>l.replace(/[^A-Z0-9<]/g,'')).filter(l=>l.length>=40);
+ for(let i=0;i<lines.length-1;i++){
+  let a=lines[i],b=lines[i+1];if(a[0]!=='P')continue;a=a.padEnd(44,'<').slice(0,44);b=b.padEnd(44,'<').slice(0,44);
+  const fixD=s=>s.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
+  b=b.slice(0,9)+fixD(b[9])+b.slice(10,13)+fixD(b.slice(13,20))+b[20]+fixD(b.slice(21,28))+b.slice(28);
+  const no=b.slice(0,9),dob=b.slice(13,19),exp=b.slice(21,27),sex=b[20];
+  const ok={no:cd(no)===b[9],dob:cd(dob)===b[19],exp:cd(exp)===b[27]};
+  const nm=a.slice(5).split('<<');const sur=nm[0].replace(/<+/g,' ').trim(),giv=(nm[1]||'').replace(/<+/g,' ').trim();
+  return {sur,giv,pno:no.replace(/</g,''),dob:ymd(dob,false),pexp:ymd(exp,true),sex:sex==='M'||sex==='F'?sex:'',nat:a.slice(2,5),ok};
+ }
+ return null;
+}
+let tessP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)})}
+async function ocr(canvas,params,onp){
+ if(!window.Tesseract){tessP=tessP||loadScript('lib/tess/tesseract.min.js');await tessP}
+ const base=new URL('lib/tess/',location.href).href;
+ const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'core',langPath:base+'lang',gzip:true,cacheMethod:'none',logger:m=>{if(m.status==='recognizing text'&&onp)onp(m.progress)}});
+ try{await w.setParameters(params);const {data}=await w.recognize(canvas);return data.text}finally{w.terminate()}
+}
+function prep(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,(max||2000)/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+async function readPass(e){
+ const file=e.target.files[0];if(!file)return;const o=$('ocr');e.target.value='';
+ o.textContent='ছবি পড়া হচ্ছে… (প্রথমবার ১০–৩০ সেকেন্ড লাগতে পারে)';
+ try{
+  const img=await prep(file,2000);
+  const r=parseMRZ(await ocr(img,{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'},p=>o.textContent=`পড়া হচ্ছে… ${bn(Math.round(p*100))}%`));
+  if(!r){o.textContent='পাসপোর্টের নিচের দুই লাইন পড়া গেল না। আরও কাছ থেকে, আলোতে, সোজা করে ছবি তুলুন। অথবা হাতে লিখুন।';return}
+  const bad=Object.entries(r.ok).filter(x=>!x[1]).map(x=>({no:'পাসপোর্ট নম্বর',dob:'জন্মতারিখ',exp:'মেয়াদ'}[x[0]]));
+  S.f.sur=r.sur;S.f.giv=r.giv;if(r.ok.no)S.f.pno=r.pno;if(r.ok.dob)S.f.dob=r.dob;if(r.ok.exp)S.f.pexp=r.pexp;if(r.sex)S.f.sex=r.sex;if(NAT[r.nat]&&!S.f.nat)S.f.nat=NAT[r.nat];
+  S.ver={};save();draw();
+  $('ocr').textContent=bad.length?`পড়া হয়েছে। তবে ${bad.join(', ')} নিশ্চিত না হওয়ায় বসানো হয়নি। হাতে লিখে দিন।`:'✓ পাসপোর্ট থেকে নাম, নম্বর আর তারিখ বসানো হয়েছে। ইস্যুর তারিখ নিজে লিখুন, তারপর মিলিয়ে দেখুন।';
+ }catch(err){o.textContent='পড়তে সমস্যা হলো। হাতে লিখে দিন।'}
+}
+async function readArc(e){
+ const file=e.target.files[0];if(!file)return;const o=$('ocr2');e.target.value='';
+ o.textContent='কার্ড পড়া হচ্ছে…';
+ try{
+  const img=await prep(file,1800);
+  const t=await ocr(img,{tessedit_char_whitelist:'0123456789-'},p=>o.textContent=`পড়া হচ্ছে… ${bn(Math.round(p*100))}%`);
+  const m=t.replace(/[–—]/g,'-').match(/(\d{6})\s*-\s*(\d{7})/);
+  if(!m){o.textContent='নম্বর পড়া গেল না। কার্ড সমান জায়গায় রেখে, আলো ফেলে, ঝলক ছাড়া ছবি তুলুন। অথবা হাতে লিখুন।';return}
+  S.f.arc=m[1]+'-'+m[2];delete S.ver[0];save();draw();$('ocr2').textContent='✓ ARC নম্বর বসানো হয়েছে: '+S.f.arc+'। কার্ডের সাথে মিলিয়ে নিন।';
+ }catch(err){o.textContent='পড়তে সমস্যা হলো। হাতে লিখে দিন।'}
+}
+
+/* ---------- PDF ---------- */
+let libsP=null;
+async function makeFormPdf(){
+ libsP=libsP||Promise.all([loadScript('lib/pdf-lib.min.js'),loadScript('lib/fontkit.umd.min.js')]);await libsP;
+ const [pdf,font]=await Promise.all([fetch('assets/form34.pdf').then(r=>r.arrayBuffer()),fetch('assets/NotoKR.ttf').then(r=>r.arrayBuffer())]);
+ return await Form34.makePdf(S.f,pdf,font,PDFLib,fontkit,{});
+}
+let bgImg=null;
+function preview(cv){const run=()=>Form34.drawPreview(cv,bgImg,S.f,{});if(bgImg&&bgImg.complete&&bgImg.naturalWidth)return run();bgImg=new Image();bgImg.onload=run;bgImg.src='assets/form34.png'}
+
+/* ---------- render ---------- */
+function steps(){$('steps').innerHTML=STEPS.map((s,k)=>`<button aria-label="ধাপ ${bn(k+1)}: ${s}" class="${k<S.st?'ok':k===S.st?'on':''}" data-go="${k}"></button>`).join('');$('stname').textContent=`ধাপ ${bn(S.st+1)} / ${bn(STEPS.length)}: ${STEPS[S.st]}`;
+ $('steps').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=+b.dataset.go;if(k<=(S.maxSt||0))go(k)})}
+function go(n){S.st=n;S.maxSt=Math.max(S.maxSt||0,n);save();draw();window.scrollTo(0,0)}
+const SRC=`<p class="src">নিয়মের উৎস: বিচার মন্ত্রণালয়ের ২০২৬ K-point E74 পরিকল্পনা আর মন্ত্রণালয়গুলোর ২০২৬ E-7-4 ঘোষণা। সর্বশেষ তথ্য হাইকোরিয়া বা ☎ 1345-এ নিশ্চিত হোন। এটা আইনি পরামর্শ নয়।</p>`;
+const resRow=x=>`<div class="res ${x[0]}"><i>${x[0]==='ok'?'✓':x[0]==='no'?'✕':'!'}</i><span>${x[1]}</span></div>`;
+
+function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
+ /* 0 eligibility */
+ if(S.st===0){
+  const vis=QS.filter(q=>!q.show||q.show(S.ans));
+  const done=vis.every(q=>S.ans[q.id]);const r=done?evalElig(S.ans):[];const hard=r.some(x=>x[0]==='no');
+  v.innerHTML=`<h1>আপনি কি E-7-4-এর জন্য উপযুক্ত?</h1><p class="lead">কয়েকটা প্রশ্নের উত্তর দিন। সব তথ্য শুধু আপনার ফোনে থাকে।</p>
+  <div class="info">২০২৬ সালের আবেদন চলবে <b>৩১ ডিসেম্বর ২০২৬</b> পর্যন্ত, অথবা কোটা আগে শেষ হলে তার আগেই বন্ধ। ২০২৭-এর নিয়ম নতুন করে ঘোষণা হবে।</div>
+  ${vis.map(q=>`<div class="card q"><h2>${q.q}</h2><div class="opts">${q.o.map(o=>`<button class="${S.ans[q.id]===o[1]?'sel':''}" data-q="${q.id}" data-v="${o[1]}" aria-pressed="${S.ans[q.id]===o[1]}">${o[0]}</button>`).join('')}</div></div>`).join('')}
+  ${done?`<div class="card"><h2>ফলাফল</h2>${r.map(resRow).join('')}${hard?'<div class="warn">লাল চিহ্নের শর্তগুলো ঠিক না হলে আবেদন সাধারণত বাতিল হয়। তবু চাইলে পরের ধাপে পয়েন্ট দেখে নিতে পারেন।</div>':''}</div>`:''}${SRC}`;
+  v.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.ans[b.dataset.q]=b.dataset.v;if(b.dataset.q==='y1')S.pts.b_emp=b.dataset.v==='y';save();draw()});
+  f.innerHTML=`<button class="go full" id="nx" ${done?'':'disabled'}>${done?'পয়েন্ট হিসাব করুন':'সব প্রশ্নের উত্তর দিন'}</button>`;$('nx').onclick=()=>go(1);return}
+ /* 1 points */
+ if(S.st===1){
+  const c=calcPts(),p=S.pts;
+  v.innerHTML=`<h1>পয়েন্ট হিসাব</h1><p class="lead">সরকারি K-point E74 তালিকা অনুযায়ী। আয়ের অঙ্ক 소득금액증명원 (আয়ের সনদ) দেখে লিখুন।</p>
+  <div class="sec"><h2>আয় (সর্বোচ্চ ১২০)</h2><div class="grid2"><label class="f"><span>গত বছর (মানওন)</span><input type="number" inputmode="numeric" data-p="i1" value="${esc(p.i1||'')}" placeholder="2700"></label><label class="f"><span>তার আগের বছর</span><input type="number" inputmode="numeric" data-p="i2" value="${esc(p.i2||'')}" placeholder="2500"></label></div>
+   <p class="lead" style="font-size:14px">গড়: ${c.avg?bn(c.avg)+' মানওন':'—'} → <b>${bn(c.inc)} পয়েন্ট</b></p>${c.edge?'<div class="info" style="font-size:14px">কিছু সূত্রে ২০২৬-এ কারখানা খাতে ৫০ পয়েন্টের সীমা ২,৫৮৯ মানওন বলা হয়েছে। আপনার গড় এর কাছাকাছি, অফিসে নিশ্চিত হোন।</div>':''}</div>
+  <div class="sec"><h2>কোরিয়ান ভাষা (সর্বোচ্চ ১২০)</h2><select data-p="ko" aria-label="কোরিয়ান ভাষার স্তর">${KO.map(k=>`<option value="${k[0]}" ${(p.ko||'0')===k[0]?'selected':''}>${k[1]} · ${bn(k[2])}</option>`).join('')}</select></div>
+  <div class="sec"><h2>বয়স (সর্বোচ্চ ৬০)</h2>${S.f.dob?`<p>পাসপোর্টের জন্মতারিখ থেকে: ${bn(c.age)} বছর → <b>${bn(c.ag)} পয়েন্ট</b></p>`:`<label class="f"><span>জন্মসাল</span><input type="number" inputmode="numeric" data-p="by" value="${esc(p.by||'')}" placeholder="1995"></label><p class="lead" style="font-size:14px">${c.age!=null?bn(c.age)+' বছর → '+bn(c.ag)+' পয়েন্ট':''}</p>`}</div>
+  <div class="sec"><h2>বাড়তি পয়েন্ট</h2>${BONUS.map(b=>`<label class="chk"><input type="checkbox" data-b="${b[0]}" ${p['b_'+b[0]]?'checked':''}> ${b[1]} (+${bn(b[2])})</label>`).join('')}<p class="src">সুপারিশ: মন্ত্রণালয় আর প্রদেশ দুটো থাকলেও একটাই ধরা হয়।</p></div>
+  <div class="sec"><h2>কাটা পয়েন্ট (গত ১০ বছর)</h2>${MINUS.map(m=>`<label class="f"><span>${m[1]}</span><select data-m="${m[0]}">${['কখনো না','১ বার','২ বার','৩ বার বা বেশি'].map((t,i)=>`<option value="${i}" ${(+p['m_'+m[0]]||0)===i?'selected':''}>${t}${i?' (−'+bn(m[2][i])+')':''}</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="card" aria-live="polite"><div class="bar"><div><p class="lead">মোট পয়েন্ট</p><div class="total" id="total">${bn(c.total)}</div></div><span class="pill ${c.pass?'ok':''}" id="passPill">${c.pass?'✓ যোগ্য':'এখনো হয়নি'}</span></div>
+   <div class="score"><span>আয়</span><b>${bn(c.inc)}</b><span>কোরিয়ান ভাষা</span><b>${bn(c.ko)}</b><span>বয়স</span><b>${bn(c.ag)}</b><span>বাড়তি</span><b>+${bn(c.bonus)}</b><span>কাটা</span><b>−${bn(c.minus)}</b></div>
+   <p style="font-size:15px">দরকার: ${bn(c.need)} বা বেশি${c.need===150?' (ভাষার প্রমাণ ছাড়া, ৩১ ডিসেম্বর ২০২৬ পর্যন্ত)':''}।</p>${c.why.map(w=>resRow(['no',w])).join('')}${c.pass&&c.ko<50?resRow(['mid','যোগ্য, তবে প্রথম মেয়াদ বাড়ানোর আগেই TOPIK ২ বা 사회통합프로그램 ২ ধাপ লাগবে।']):''}</div>${SRC}`;
+  v.querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{S.pts[i.dataset.p]=i.value;save();draw()});
+  v.querySelectorAll('[data-b]').forEach(i=>i.onchange=()=>{S.pts['b_'+i.dataset.b]=i.checked;save();draw()});
+  v.querySelectorAll('[data-m]').forEach(i=>i.onchange=()=>{S.pts['m_'+i.dataset.m]=i.value;save();draw()});
+  f.innerHTML=`<button class="go full" id="nx">কাগজের তালিকা দেখুন</button>`;$('nx').onclick=()=>go(2);return}
+ /* 2 documents */
+ if(S.st===2){
+  const have=DOCS.filter(d=>S.docs[d.k]).length;
+  v.innerHTML=`<h1>কোন কাগজ কে দেবে</h1><p class="lead">যেটা হাতে পেয়েছেন, টিক দিন। সব একসাথে না হলেও চলবে, অ্যাপ মনে রাখবে।</p>
+  <div class="prog" aria-hidden="true"><i style="width:${Math.round(have/DOCS.length*100)}%"></i></div><p class="lead">${bn(have)} / ${bn(DOCS.length)} টা হাতে আছে</p>
+  ${['me','web','boss'].map(w=>`<div class="card"><h2>${w==='me'?'আপনার নিজের কাগজ':w==='web'?'অনলাইন থেকে নিজে নামাবেন':'মালিক বা কোম্পানি দেবে'}</h2>${DOCS.filter(d=>d.w===w).map(d=>`<div class="doc"><b>${d.n}</b><label class="chk"><input type="checkbox" data-d="${d.k}" ${S.docs[d.k]?'checked':''}> আছে</label><small>${d.d}</small></div>`).join('')}</div>`).join('')}
+  <div class="card"><h2>মনে করিয়ে দিই?</h2><p class="lead" style="font-size:14px">মালিকের কাগজ আসতে দেরি হলে ৩ দিন পর অ্যাপ মনে করিয়ে দেবে।</p><button class="ghost full" id="rm1">⏰ ৩ দিন পর মনে করান</button></div>
+  <p class="src">কাগজের তালিকা সরকারি ঘোষণা আর নিবন্ধিত 행정사-দের প্রকাশিত তালিকা থেকে সাজানো। আপনার অফিস বাড়তি কাগজ চাইতে পারে।</p>`;
+  v.querySelectorAll('[data-d]').forEach(c=>c.onchange=()=>{S.docs[c.dataset.d]=c.checked;save();draw()});
+  $('rm1').onclick=()=>remind(101,'ভিসা সহায়ক: কাগজের খোঁজ নিন','মালিকের কাছ থেকে সুপারিশপত্র, চুক্তি আর কোম্পানির কাগজ এসেছে কিনা দেখুন।',inDays(3));
+  f.innerHTML=`<button class="go full" id="nx">আবেদনপত্রের তথ্য দিন</button>`;$('nx').onclick=()=>go(3);return}
+ /* 3 fields */
+ if(S.st===3){
+  v.innerHTML=`<h1>আবেদনপত্রের তথ্য</h1><p class="lead">ছবি দিলে অ্যাপ নিজে পড়বে। ছবি পড়া হয় আপনার ফোনের ভেতরেই, কোথাও পাঠানো হয় না।</p>
+  <div class="card"><h2>পাসপোর্টের ছবি থেকে পড়ুন</h2><p class="lead" style="font-size:14px">ছবির পাতার নিচের দুই লাইন (&lt;&lt;&lt; চিহ্নওয়ালা) যেন পরিষ্কার দেখা যায়।</p>
+   <label class="btn go full">📷 পাসপোর্টের ছবি দিন<input type="file" accept="image/*" capture="environment" id="pimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><div class="ocr" id="ocr" role="status"></div></div>
+  <div class="card"><h2>ARC কার্ড থেকে নম্বর পড়ুন</h2><p class="lead" style="font-size:14px">কার্ডের সামনের দিক। নম্বরের ওপর আলোর ঝলক যেন না থাকে।</p>
+   <label class="btn ghost full">🪪 ARC কার্ডের ছবি দিন<input type="file" accept="image/*" capture="environment" id="aimg" style="position:absolute;width:1px;height:1px;opacity:0"></label><div class="ocr" id="ocr2" role="status"></div></div>
+  ${FIELDS.map(s=>`<div class="sec"><h2>${s.sec}</h2>${s.items.map(it=>it.fixed?`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><input type="text" value="${esc(it.fixed)}" readonly></label>`:it.type==='sel'?`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><select data-k="${it.k}">${it.opts.map(o=>`<option value="${o[0]}" ${S.f[it.k]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`:`<label class="f"><span>${it.bn}<small>${it.ko}</small></span><input type="${it.type||'text'}" ${it.mode?`inputmode="${it.mode}"`:''} data-k="${it.k}" value="${esc(S.f[it.k]||'')}" placeholder="${esc(it.ph||'')}" autocomplete="off"></label>`).join('')}</div>`).join('')}`;
+  v.querySelectorAll('[data-k]').forEach(i=>i.oninput=i.onchange=()=>{const it=allItems().find(x=>x.k===i.dataset.k);let val=i.value;if(it&&it.up){val=val.toUpperCase();if(i.value!==val)i.value=val}S.f[i.dataset.k]=val;delete S.ver[secOf(i.dataset.k)];save();if(it&&it.re)i.classList.toggle('bad',!!val&&!it.re.test(val))});
+  $('pimg').onchange=readPass;$('aimg').onchange=readArc;
+  f.innerHTML=`<button class="go full" id="nx">মিলিয়ে দেখুন</button>`;$('nx').onclick=()=>go(4);return}
+ /* 4 verify + PDF */
+ if(S.st===4){
+  const left=FIELDS.filter((s,k)=>!S.ver[k]).length;
+  v.innerHTML=`<h1>মিলিয়ে যাচাই করুন</h1><p class="lead">প্রতিটা অংশ পাসপোর্ট আর ARC-এর সাথে মিলিয়ে দেখুন। ঠিক থাকলে "✓ যাচাই" চাপুন।</p>
+  ${FIELDS.map((s,k)=>`<div class="sec ${S.ver[k]?'done':''}"><div class="bar"><h2>${s.sec}</h2><span class="pill ${S.ver[k]?'ok':''}">${S.ver[k]?'✓ যাচাই হয়েছে':'দেখুন'}</span></div><dl style="margin:0">${s.items.map(it=>{const val=it.fixed||(it.opts?(it.opts.find(o=>o[0]===S.f[it.k])||['',''])[1]:S.f[it.k])||'';return `<div class="kv"><dt>${it.bn}<small>${it.ko}</small></dt><dd>${val?esc(val):'<span style="color:var(--soft)">খালি</span>'}</dd><button class="ghost small cp" data-cp="${esc(it.fixed||S.f[it.k]||'')}" aria-label="${it.bn} কপি করুন">কপি</button></div>`}).join('')}</dl>
+  ${S.ver[k]?'':`<div class="grid2"><button class="ghost" data-fix>ঠিক করুন</button><button class="go" data-v="${k}">✓ যাচাই</button></div>`}</div>`).join('')}
+  <div class="card ${left?'':'good'}" id="pdfCard"><h2>সরকারি ফর্ম: 통합신청서</h2>${left?`<p class="lead" style="font-size:14px">সব অংশ যাচাই হলে অ্যাপ সরকারি ফর্মটি আপনার তথ্য দিয়ে পূরণ করে দেবে।</p>`:`<p style="font-size:14px">নিচে দেখুন ফর্মে কোথায় কী বসেছে। <b>সই আর ছবির ঘর খালি</b>, প্রিন্ট করে নিজে সই করবেন। অফিসের ঘর (공용란) অফিস পূরণ করবে।</p>
+   <canvas class="form" id="cv" width="992" aria-label="পূরণ করা ফর্মের ছবি"></canvas>
+   <button class="go full" id="mkpdf">📄 ফর্মের PDF রাখুন বা পাঠান</button><p class="ocr" id="pdfst" role="status"></p>`}</div>`;
+  v.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.ver[b.dataset.v]=1;save();draw();if(FIELDS.every((s,k)=>S.ver[k]))setTimeout(()=>$('pdfCard').scrollIntoView({behavior:'smooth'}),50)});
+  v.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>go(3));
+  v.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp));
+  if(!left){preview($('cv'));$('mkpdf').onclick=async()=>{const st=$('pdfst'),b=$('mkpdf');b.disabled=true;st.textContent='ফর্ম তৈরি হচ্ছে…';try{const bytes=await makeFormPdf();const nm=`1_통합신청서_${(S.f.sur||'form').replace(/\s+/g,'_')}.pdf`;await saveFile(nm,bytes,'application/pdf','통합신청서');S.docs.form=true;save();st.textContent='✓ PDF তৈরি হয়েছে: '+nm}catch(e){st.textContent='PDF বানানো গেল না: '+(e.message||e)}b.disabled=false}}
+  f.innerHTML=`<button class="go full" id="nx" ${left?'disabled':''}>${left?`আরও ${bn(left)}টা অংশ যাচাই বাকি`:'✓ সব ঠিক, পরের ধাপ'}</button>`;$('nx').onclick=()=>go(5);return}
+ /* 5 employer message */
+ if(S.st===5){
+  const nm=[S.f.sur,S.f.giv].filter(Boolean).join(' ')||'(নাম)';const ag=S.ans.ind==='a';
+  const msg=`사장님, 안녕하세요. ${nm}입니다.\n저는 숙련기능인력(E-7-4) 비자로 체류자격 변경을 신청하고 싶습니다.\n신청을 위해 회사에서 다음 서류를 준비해 주실 수 있을까요?\n\n1. 기업 추천서\n2. E-7-4 고용계약서 (계약기간 2년 이상, 연봉 ${ag?'2,500':'2,600'}만원 이상)\n3. 사업자등록증 사본 및 출입국에서 요구하는 회사 서류\n\n필요한 서류 목록은 하이코리아 E-7-4 공고에서 확인하실 수 있습니다.\n도와주셔서 감사합니다.`;
+  v.innerHTML=`<h1>মালিকের কাছে বার্তা</h1><p class="lead">কোম্পানির কাগজ ছাড়া আবেদন হয় না। নিচের কোরিয়ান বার্তা মালিককে কাকাওতে পাঠান।</p>
+  <div class="card"><h2>কোরিয়ান বার্তা</h2><pre class="msg" id="msg">${esc(msg)}</pre><div class="grid2"><button class="ghost" id="cpm">📋 কপি</button><button class="go" id="shm">📤 পাঠান</button></div></div>
+  <div class="card"><h2>বাংলায় অর্থ</h2><p style="font-size:15px;color:var(--soft)">মালিক সাহেব, আসসালামু আলাইকুম। আমি ${esc(nm)}। আমি দক্ষ কর্মী (E-7-4) ভিসায় বদলের আবেদন করতে চাই। এর জন্য কোম্পানি থেকে এই কাগজগুলো দিতে পারবেন? ১) কোম্পানির সুপারিশপত্র ২) E-7-4 চাকরির চুক্তি (অন্তত ২ বছর, বছরে ${ag?'২,৫০০':'২,৬০০'} মানওন বা বেশি) ৩) ব্যবসা নিবন্ধনের কপি আর ইমিগ্রেশন যে কাগজ চায়। হাইকোরিয়ার E-7-4 ঘোষণায় পুরো তালিকা আছে। সাহায্যের জন্য ধন্যবাদ।</p></div>`;
+  $('cpm').onclick=()=>copy(msg);$('shm').onclick=()=>shareText(msg);
+  f.innerHTML=`<button class="go full" id="nx">হাইকোরিয়ায় জমার ধাপ</button>`;$('nx').onclick=()=>go(6);return}
+ /* 6 submit guide */
+ if(S.st===6){
+  v.innerHTML=`<h1>হাইকোরিয়ায় নিজে জমা দিন</h1><p class="lead">সব কাগজ স্ক্যান করে রাখুন। ফাইলের নাম কোরিয়ান বা ইংরেজিতে দিন, যেমন <b>1_통합신청서.pdf</b>, <b>2_passport.jpg</b>।</p>
+  <div class="card"><h2>ধাপগুলো</h2><ol class="guide">
+   <li>হাইকোরিয়ায় সদস্য না হলে <b>회원가입 → 등록외국인</b> বাছুন। ARC নম্বর আর নাম দিন, ঠিক ARC-এ যেভাবে লেখা।</li>
+   <li>লগইন করে <b>전자민원</b> খুলুন, তারপর <b>체류자격 변경허가</b> বাছুন।</li>
+   <li><b>행정정보 공동이용에 동의합니다</b> ঘরে টিক দিয়ে <b>다음</b> চাপুন।</li>
+   <li>তথ্যের ঘরগুলো ধাপ ৫-এর "কপি" বোতাম দিয়ে পূরণ করুন।</li>
+   <li>অ্যাপের বানানো 통합신청서 PDF সহ কাগজের ফাইলগুলো যোগ করুন, তারপর <b>신청하기</b>।</li>
+   <li>ফি নিজে দিন: কার্ড বা মোবাইল। ঠিক অঙ্ক সাইটেই দেখাবে।</li>
+   <li>পরে <b>마이페이지 → 전자민원 신청 현황</b>-এ ফলাফল আর বাড়তি কাগজের অনুরোধ (보완 요청) দেখুন।</li>
+  </ol><button class="dark full" id="hk">হাইকোরিয়া খুলুন</button>
+  <p class="src">লগইন, পরিচয় যাচাই (본인인증), ফি আর শেষ "신청하기" সবসময় আপনি নিজে করবেন। অ্যাপ কোনো পাসওয়ার্ড দেখে না, রাখে না।</p></div>
+  <div class="card"><h2>অনলাইনে না হলে</h2><p style="font-size:15px">হাইকোরিয়ায় <b>방문예약</b> (অফিসের অ্যাপয়েন্টমেন্ট) নিন। আসল কাগজ, কপি আর প্রিন্ট করে সই করা 통합신청서 নিয়ে নিজের এলাকার ইমিগ্রেশন অফিসে যান। অফিসে ফি দিতে হয় রেভিনিউ স্ট্যাম্পে (수입인지), ফর্মের পেছনে লাগাতে হয়।</p><div class="grid2"><button class="ghost" id="bk">방문예약 খুলুন</button><a class="btn ghost" href="tel:1345">☎ 1345</a></div></div>`;
+  $('hk').onclick=()=>openUrl('https://www.hikorea.go.kr');$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
+  f.innerHTML=`<button class="go full" id="nx">✓ আমি জমা দিয়েছি</button><button class="ghost full" id="later">এখনো দিইনি, ২ দিন পর মনে করান</button>`;
+  $('nx').onclick=()=>{S.submitted=new Date().toISOString().slice(0,10);save();go(7)};$('later').onclick=()=>remind(102,'ভিসা সহায়ক: আবেদন বাকি','E-7-4 আবেদন এখনো জমা হয়নি। কোটা শেষ হওয়ার আগে জমা দিন।',inDays(2));return}
+ /* 7 finish */
+ if(S.st===7){
+  v.innerHTML=`<h1>${S.submitted?'অভিনন্দন! আবেদন জমা হয়েছে':'প্রায় শেষ'}</h1>${S.submitted?`<p class="lead">জমার তারিখ: ${bn(S.submitted)}। ফলাফল আসতে সাধারণত কয়েক সপ্তাহ লাগে।</p>`:''}
+  <div class="card"><h2>এরপর যা করবেন</h2><ol class="guide"><li>প্রতি সপ্তাহে হাইকোরিয়ার <b>신청 현황</b> দেখুন। বাড়তি কাগজ চাইলে (보완 요청) সময়মতো দিন।</li><li>অনুমতি এলে নতুন ARC নিতে অফিস যে তারিখ দেয়, সেদিন যান।</li><li>ঠিকানা বদলালে ১৫ দিনের মধ্যে জানাতে হয়।</li></ol>
+   <button class="ghost full" id="rm2">⏰ ৭ দিন পর ফলাফল দেখতে মনে করান</button></div>
+  <div class="card" id="fb"><h2>আপনি কি সন্তুষ্ট?</h2><div class="grid2"><button class="go" id="yes">😊 হ্যাঁ</button><button class="ghost" id="no">😕 না</button></div>
+   <div id="fbBox" class="hide" style="display:flex;flex-direction:column;gap:8px"><label class="f"><span>কোথায় সমস্যা হলো?</span><textarea id="fbText" rows="3"></textarea></label><button class="dark full" id="fbSend">📤 মতামত পাঠান</button></div><p class="ocr" id="fbt" role="status"></p></div>
+  <div class="card"><h2>আমাদের সাথে থাকলে যা পাবেন</h2>
+   <div class="benefit"><i>🔔</i><span>ভিসা আর পাসপোর্টের মেয়াদ শেষ হওয়ার আগে মনে করিয়ে দেওয়া।</span></div>
+   <div class="benefit"><i>🗂</i><span>একবার দেওয়া তথ্য আবার লিখতে হবে না। পরের আবেদনে নিজে বসে যাবে।</span></div>
+   <div class="benefit"><i>🇧🇩</i><span>শীঘ্রই: কোরিয়া থেকে বাংলাদেশি পাসপোর্ট নবায়ন, TOPIK আর অন্য পরীক্ষার আবেদন।</span></div>
+   <div class="benefit"><i>💬</i><span>সব কিছু বাংলায়, কোরিয়ান লেখার অর্থসহ।</span></div>
+   <button class="ghost full" id="bkp">💾 তথ্যের ব্যাকআপ রাখুন</button></div>`;
+  $('rm2').onclick=()=>remind(103,'ভিসা সহায়ক: ফলাফল দেখুন','হাইকোরিয়া → 마이페이지 → 전자민원 신청 현황-এ E-7-4 আবেদনের অবস্থা দেখুন।',inDays(7));
+  $('yes').onclick=()=>{S.happy=true;save();$('fbBox').classList.add('hide');$('fbt').textContent='ধন্যবাদ! বন্ধুদেরও অ্যাপটি দিন, তাদেরও কাজে লাগবে।';shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/')};
+  $('no').onclick=()=>{S.happy=false;save();$('fbBox').classList.remove('hide');$('fbText').focus()};
+  $('fbSend').onclick=()=>{const t=$('fbText').value.trim();if(!t){toast('আগে সমস্যাটা লিখুন');return}shareText('ভিসা সহায়ক অ্যাপের মতামত:\n'+t);$('fbt').textContent='ধন্যবাদ। আমরা ঠিক করার চেষ্টা করব।'};
+  $('bkp').onclick=backup;
+  f.innerHTML=`<button class="ghost full" id="bk">শুরুতে ফিরুন</button>`;$('bk').onclick=()=>go(0);return}
+}
+function secOf(k){return FIELDS.findIndex(s=>s.items.some(i=>i.k===k))}
+function copy(t){if(!t){toast('ঘরটা খালি');return}(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে: '+t.slice(0,30))).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('কপি হয়েছে')}catch(e){toast('কপি হলো না, হাতে লিখুন')}a.remove()})}
+
+/* ---------- backup / restore / wipe ---------- */
+async function backup(){const d=new Date().toISOString().slice(0,10);await saveFile(`visa-backup-${d}.json`,JSON.stringify({app:'visa-e74',v:VERSION,at:new Date().toISOString(),data:S}),'application/json','ভিসা সহায়ক ব্যাকআপ');toast('ব্যাকআপ ফাইলটি নিরাপদ জায়গায় রাখুন। এতে আপনার ব্যক্তিগত তথ্য আছে।')}
+$('restoreFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='visa-e74'||!j.data)throw 0;S=Object.assign(blank(),j.data);save();closeSheet();draw();toast('✓ ব্যাকআপ থেকে তথ্য ফেরত এসেছে')}catch(err){toast('এটা ভিসা সহায়কের ব্যাকআপ ফাইল নয়')}};
+function wipe(){if(!confirm('সব তথ্য মুছে যাবে। নিশ্চিত?'))return;S=blank();save();closeSheet();go(0);toast('সব তথ্য মুছে ফেলা হয়েছে')}
+function closeSheet(){$('sheet').classList.add('hide')}
+$('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
+ <button class="ghost full" id="m_bk">💾 তথ্যের ব্যাকআপ রাখুন</button>
+ <button class="ghost full" id="m_rs">📂 ব্যাকআপ থেকে ফেরত আনুন</button>
+ <button class="ghost full" id="m_sh">📤 বন্ধুকে অ্যাপ দিন</button>
+ ${NATIVE?'':'<a class="btn dark full" href="app/VisaSohayok.apk" download>📱 Android অ্যাপ নামান (APK)</a><p class="src">নামানোর পর ফাইলটি খুলুন। ফোন "অজানা উৎস" জিজ্ঞেস করলে এই একবারের জন্য অনুমতি দিন।</p>'}
+ <button class="ghost full" id="m_wp" style="color:var(--red);border-color:var(--red)">🗑 আমার সব তথ্য মুছুন</button>
+ <div class="card"><h2>আপনার তথ্যের নিরাপত্তা</h2><p class="lead" style="font-size:14px">সব তথ্য শুধু এই ফোনে থাকে, কোনো সার্ভারে যায় না। ফোন বদলালে আগে ব্যাকআপ রাখুন। অ্যাপ কোনো পাসওয়ার্ড, 본인인증 বা কার্ডের তথ্য দেখে না।</p><p class="src">সংস্করণ ${VERSION}${NATIVE?' · Android':' · ওয়েব'} · লাবণ্য গ্রুপ</p></div>
+ <button class="go full" id="m_x">বন্ধ করুন</button>`;
+ $('sheet').classList.remove('hide');$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_x').onclick=closeSheet;$('m_x').focus()};
+$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.st>0)go(S.st-1);else P.App.exitApp()})}
+
+draw();
+if('serviceWorker' in navigator&&!NATIVE&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

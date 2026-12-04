@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ভিসা সহায়ক</string>
+    <string name="title_activity_main">ভিসা সহায়ক</string>
+    <string name="package_name">com.labonnogroup.visa</string>
+    <string name="custom_url_scheme">com.labonnogroup.visa</string>
+</resources>

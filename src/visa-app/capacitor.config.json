@@ -1,0 +1,7 @@
+{
+  "appId": "com.labonnogroup.visa",
+  "appName": "ভিসা সহায়ক",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0f3b36" },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#0f3b36" } }
+}
