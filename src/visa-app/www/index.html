@@ -557,13 +557,9 @@ async function drawExp(){
   <details><summary style="font-size:13px;color:var(--soft);cursor:pointer">তথ্য নিজে লিখতে চাইলে</summary>
    <div class="grid2"><label class="f"><span>পাসপোর্ট নম্বর</span><input type="text" id="vcP" value="${esc(S.f.pno||'')}" autocapitalize="characters"></label><label class="f"><span>জন্মতারিখ</span><input type="date" id="vcD" value="${esc(S.f.dob||'')}"></label></div>
    <label class="f"><span>জাতীয়তা</span><input type="text" id="vcN" value="${esc(S.f.nat||'BANGLADESH')}"></label><button class="ghost small full" id="vcSave">রাখুন</button></details></div>
- <details class="card"${(S.ai&&(S.ai.arc||S.ai.pass))?' open':''}><summary style="font-weight:700;cursor:pointer;min-height:32px">📷 অথবা কাগজের ছবি থেকে (পাসপোর্ট, TOPIK-এর মেয়াদও)</summary>
-  ${SLOTS.map((sl,i)=>{const have=(cnt[sl.k]||0)>sl.n;return `<label class="btn ${have?'go':'ghost'} small" style="justify-content:space-between">${sl.lab}<span>${have?'✓':'＋'}</span><input type="file" accept="image/*,application/pdf" data-slot="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}).join('')}
-  ${(cnt.arc||0)===1?'<div class="info" style="font-size:14px">ভিসার মেয়াদ সাধারণত ARC-এর <b>পেছনে</b> লেখা থাকে। পেছনের ছবিও দিন।</div>':''}
-  <button class="dark full" id="eRead">🔍 ছবি থেকে চেক করুন</button><p class="ocr" id="eSt" role="status"></p></details>
  ${checked||res.some(r=>r.x)?`<div class="card" id="vcRes"><h2>ফলাফল</h2>
   ${status?`<div class="bar"><span>এখনকার ভিসা</span><span class="pill ok" style="font-size:16px">${esc(status)}</span></div>`:''}
-  ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পড়া যায়নি। ARC-এর পেছনের দিকের পরিষ্কার ছবি দিয়ে আবার চেক করুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
+  ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পাওয়া যায়নি। ওপরের "ভিসা চেক করুন" আবার চাপুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
    const col=r.n<0||r.n<=30?'#b3261e':r.n<=120?'#b8860b':'#1e7a5f',tot=r.x.start?daysLeft(r.x.date)-daysLeft(r.x.start):Math.max(365,r.n);const ad=advice(r.e,r.n,r.x);
    return `<div style="display:flex;gap:14px;align-items:center">${ring(r.n,tot,col)}<div><p style="font-size:14px;color:var(--soft)">ভিসার মেয়াদ শেষ</p><p style="font-size:20px;font-weight:700;color:${col}">${dBn(r.x.date)}</p><p style="font-size:15px">${r.n<0?spanBn(r.n)+' আগে শেষ':'আর '+spanBn(r.n)}</p></div></div>${timeline(r.e,r.x,r.n,col)}${resRow(ad)}<p class="src">${r.x.src}</p>`})()}
  </div>`:''}
@@ -572,7 +568,7 @@ async function drawExp(){
  ${res.some(r=>r.x)?`<div class="card"><h2>মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসা: শেষের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে। পাসপোর্ট: ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>`:''}
  <details class="card"><summary style="font-weight:700;cursor:pointer;min-height:32px">✏️ তারিখ নিজে ঠিক করুন</summary>
   ${EXP.map(e=>{const x=expDate(e);return `<label class="f"><span>${e.bn} (${e.ko})${e.plusYears?' — ফল প্রকাশের তারিখ নয়, শেষ তারিখ দিন':''}</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label>`}).join('')}</details>
- <p class="src">তারিখ সবসময় আসল কার্ড বা হাইকোরিয়ার 체류만료일조회-তে মিলিয়ে নিন। AI ভুল পড়তে পারে।</p>`;
+ <p class="src">তারিখ একবার আসল ARC কার্ডের সাথে মিলিয়ে নিন।</p>`;
  async function runVisaCheck(){const st=$('vcSt');
   if(!(NATIVE&&P.HiKorea&&P.HiKorea.visaCheck)){st.innerHTML='এই সুবিধা Android অ্যাপে চলে (মেনু → Android অ্যাপ নামান)।';return}
   st.textContent='ভিসা চেক হচ্ছে…';
@@ -594,7 +590,7 @@ async function drawExp(){
  v.querySelectorAll('[data-slot]').forEach(i=>i.onchange=async()=>{const sl=SLOTS[+i.dataset.slot],d=DOCS.find(x=>x.k===sl.k);const fl=i.files[0];i.value='';if(!fl)return;
   try{await putDoc(sl.k,fl,sl.n)}catch(e){toast('রাখা গেল না')}
   if(S.ai)delete S.ai[sl.k];if(S.exp&&sl.k==='arc')delete S.exp.visa;save();drawExp()});
- $('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const fail=[];let any=false;
+ if($('eRead'))$('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const fail=[];let any=false;
   if(!(cnt.arc||cnt.pass)){st.textContent='আগে ARC বা পাসপোর্টের ছবি দিন।';b.disabled=false;return}
   for(const k of ['arc','pass','ko']){if(!(cnt[k]))continue;st.textContent=`AI পড়ছে: ${k==='arc'?'ARC কার্ড':k==='pass'?'পাসপোর্ট':'TOPIK'}…`;
    try{const r=await aiCheck(k,true,VC_ASK[k]);if(r)any=true}catch(e){fail.push(k)}}
