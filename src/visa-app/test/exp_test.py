@@ -1,0 +1,20 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch();ctx=b.new_context(viewport={'width':360,'height':780},accept_downloads=True);pg=ctx.new_page();errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:d.accept());pg.on('response',lambda r: '8787' in r.url and print('RES',r.status,r.url));pg.on('requestfailed',lambda r: print('FAIL',r.url,r.failure))
+    pg.goto('http://localhost:8765/');pg.evaluate("indexedDB.deleteDatabase('visa-vault');localStorage.clear();localStorage.setItem('visa_ai_url','http://localhost:8787')");pg.reload(wait_until='networkidle')
+    pg.click('#expBtn');pg.wait_for_timeout(300)
+    print('empty visa card:',pg.locator('.sec').first.inner_text()[:80].replace('\n',' | '))
+    pg.set_input_files('input[data-eadd="arc"]','arc_fake.jpg');pg.wait_for_timeout(700)
+    pg.set_input_files('input[data-eadd="pass"]','passport_fake.jpg');pg.wait_for_timeout(700)
+    print(pg.text_content('#ecount'))
+    pg.click('#eRead');pg.wait_for_function("document.getElementById('eSt').textContent.includes('✓')||document.getElementById('eSt').textContent.includes('গেল না')",timeout=30000)
+    print(pg.text_content('#eSt'))
+    for c in pg.locator('.sec').all(): print('  ',c.inner_text()[:120].replace('\n',' | '))
+    pg.screenshot(path='exp.png',full_page=True)
+    pg.fill('[data-exp="topik"]','2027-08-01');pg.locator('[data-exp="topik"]').dispatch_event('change');pg.wait_for_timeout(300)
+    print('topik manual:',pg.locator('.sec').nth(2).inner_text()[:60].replace('\n',' | '))
+    with pg.expect_download() as dl: pg.click('#eRem')
+    dl.value.save_as('rem.ics');t=open('rem.ics').read();print('ics events:',t.count('BEGIN:VEVENT'))
+    pg.click('#expBack');print('back to step:',pg.text_content('#stname'))
+    print('errs',errs);b.close()

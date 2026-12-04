@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>로그인 | 하이코리아</title></head><body>
+<h2>로그인</h2><div id="err" style="color:red"></div>
+<form onsubmit="return go()"><table><tr><th>아이디</th><td><input type="text" id="uid" name="userId"></td></tr><tr><th>비밀번호</th><td><input type="password" id="upw" name="userPw"></td></tr></table>
+<button type="submit">로그인</button></form><a href="#">인증서 로그인</a>
+<script>function go(){if(uid.value==='sohel01'&&upw.value==='Pw!2345'){sessionStorage.setItem('hk_login','1');location.href='index.html';}else{document.getElementById('err').textContent='아이디 또는 비밀번호가 일치하지 않습니다.';}return false}</script>
+</body></html>

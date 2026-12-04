@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>동의 | 하이코리아</title><script src="common.js"></script><script>need()</script></head><body>
+<h3>행정정보 공동이용 동의</h3><p>민원 처리를 위하여 담당 공무원이 행정정보 공동이용을 통하여 확인하는 것에 동의합니다.</p>
+<label><input type="radio" name="agr" value="Y"> 동의함</label> <label><input type="radio" name="agr" value="N"> 동의하지 않음</label>
+<label><input type="checkbox" id="c2"> 개인정보 수집·이용에 동의합니다</label>
+<button onclick="if(document.querySelector('[name=agr]:checked')&&document.querySelector('[name=agr]:checked').value==='Y'&&c2.checked){location.href='verify.html'}else alert('동의가 필요합니다')">다음</button>
+</body></html>

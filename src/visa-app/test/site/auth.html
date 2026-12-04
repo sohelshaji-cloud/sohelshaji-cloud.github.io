@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>휴대폰 본인확인</title></head><body>
+<h3>휴대폰 본인확인</h3>
+<div>통신사 <label><input type="radio" name="tel" value="S">SKT</label><label><input type="radio" name="tel" value="K">KT</label><label><input type="radio" name="tel" value="L">LG U+</label><label><input type="radio" name="tel" value="A">알뜰폰</label></div>
+<table><tr><th>이름</th><td><input id="nm"></td></tr><tr><th>생년월일</th><td><input id="bd" maxlength="8"></td></tr>
+<tr><th>내/외국인</th><td><label><input type="radio" name="fg" value="1">내국인</label><label><input type="radio" name="fg" value="2">외국인</label></td></tr>
+<tr><th>휴대폰번호</th><td><input id="ph"></td></tr></table>
+<label><input type="checkbox" id="ag"> 전체 동의</label>
+<button onclick="if(document.querySelector('[name=tel]:checked')&&nm.value&&bd.value&&ph.value&&ag.checked){document.getElementById('ob').style.display='block'}else alert('입력 확인')">인증번호 요청</button>
+<div id="ob" style="display:none"><table><tr><th>인증번호</th><td><input id="otp"></td></tr></table><button onclick="if(otp.value==='123456'){opener.postMessage('ok','*');window.close()}else alert('인증번호 불일치')">확인</button></div>
+</body></html>

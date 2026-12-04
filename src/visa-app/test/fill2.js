@@ -1,0 +1,4 @@
+const fs=require('fs');const PDFLib=require('pdf-lib');const fontkit=require('@pdf-lib/fontkit');const F=require('../www/js/form34.js');
+const f={sur:'RAHMAN',giv:'MD KARIM',sex:'M',dob:'1995-03-12',nat:'BANGLADESH',arc:'950312-5123456',pno:'A01234567',piss:'2021-05-21',pexp:'2031-05-20',addr:'충청남도 청양군 비봉면 용천신원로 29',mob:'010-1234-5678',home:'Bhola Sadar, Bhola, Bangladesh',comp:'청양식품 주식회사',bizno:'123-45-67890',ctel:'041-940-1234',inc:'2800',job:'생산직',email:'karim@example.com'};
+(async()=>{for(const [n,font,sub] of [['a','/home/claude/font/NotoKR-sub.ttf',false],['b','/home/claude/font/kr-sub.otf',true],['c','/home/claude/font/kr-sub.otf',false]]){
+const out=await F.makePdf(f,fs.readFileSync('www/assets/form34.pdf'),fs.readFileSync(font),PDFLib,fontkit,{date:'2026.12.04',subset:sub});fs.writeFileSync('/tmp/f'+n+'.pdf',out);console.log(n,out.length)}})();

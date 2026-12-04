@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>하이코리아</title><script src="common.js"></script></head><body>
+<div id="hd"><a href="index.html">HiKorea</a> <a href="login.html" id="lg">로그인</a> <a href="javascript:void(0)" onclick="sessionStorage.clear();location.reload()">로그아웃</a>
+<button onclick="document.getElementById('m').style.display='block'">전체메뉴</button></div>
+<div id="m" style="display:none"><ul><li><a href="javascript:fnMove('ecivil')">전자민원</a></li><li><a href="#">방문예약</a></li><li><a href="https://www.moj.go.kr">법무부</a></li><li><a href="#">회원정보 수정</a></li></ul></div>
+<h2>공지사항</h2><p>체류자격 변경허가 안내 (공지)</p>
+<script>function fnMove(x){location.href=logged()?'ecivil.html':'login.html'}</script>
+</body></html>
