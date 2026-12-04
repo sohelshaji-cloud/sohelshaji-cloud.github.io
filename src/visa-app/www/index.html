@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.6.0';
+const VERSION='2.7.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -491,6 +491,7 @@ function expDate(e){
  const f=(S.ai||{})[e.from]&&S.ai[e.from].found;
  let start=pickFound(f,e.startField||'issue_date');
  if(m&&m.manual&&isDate(m.date))return {date:m.date,start:null,src:'আপনি নিজে লিখেছেন'};
+ if(m&&m.hk&&isDate(m.date))return {date:m.date,start:start&&start<m.date?start:null,src:'হাইকোরিয়ার সরকারি তথ্য, আনা হয়েছে '+bn((m.at||'').split('-').reverse().join('.'))};
  let d=pickFound(f,e.field);
  if(!d&&e.k==='pass'&&isDate(S.f.pexp))return {date:S.f.pexp,start:isDate(S.f.piss)?S.f.piss:null,src:'পাসপোর্টের ছবি থেকে (ফোনে পড়া)'};
  if(d&&e.plusYears){start=d;d=addYears(d,e.plusYears)}
@@ -537,12 +538,17 @@ async function drawExp(){
  const status=((S.ai||{}).arc&&S.ai.arc.found&&S.ai.arc.found.visa_status)||'';
  const res=EXP.map(e=>{const x=expDate(e);return {e,x,n:x?daysLeft(x.date):null}});
  const checked=!!(S.ai&&(S.ai.arc||S.ai.pass));
- v.innerHTML=`<h1>অটো ভিসা চেক</h1><p class="lead">কাগজের ছবি দিন, তারপর এক চাপে চেক। অ্যাপ মেয়াদ বের করে হিসাব রাখবে আর সময়মতো মনে করিয়ে দেবে।</p>
- <div class="card"><h2>১. কাগজ দিন</h2>
+ v.innerHTML=`<h1>অটো ভিসা চেক</h1><p class="lead">হাইকোরিয়ার সরকারি তথ্য থেকে আপনার ভিসার মেয়াদ এনে অ্যাপ হিসাব রাখবে, চার্টে দেখাবে আর সময়মতো মনে করিয়ে দেবে।</p>
+ <div class="card" style="outline:2px solid var(--sun)"><h2>🌐 হাইকোরিয়া থেকে আনুন</h2>
+  <p style="font-size:14px">হাইকোরিয়ার সরকারি "체류만료일조회" পাতা খুলবে। পাসপোর্ট নম্বর, জাতীয়তা আর জন্মতারিখ অ্যাপ নিজে বসাবে। আপনি শুধু ছবির <b>৪টা সংখ্যা</b> লিখে "확인" চাপবেন, বাকিটা অ্যাপ করবে।</p>
+  <div class="grid2"><label class="f"><span>পাসপোর্ট নম্বর</span><input type="text" id="vcP" value="${esc(S.f.pno||'')}" autocapitalize="characters"></label><label class="f"><span>জন্মতারিখ</span><input type="date" id="vcD" value="${esc(S.f.dob||'')}"></label></div>
+  <label class="f"><span>জাতীয়তা</span><input type="text" id="vcN" value="${esc(S.f.nat||'BANGLADESH')}"></label>
+  <button class="go full" id="vcGo">🌐 হাইকোরিয়া থেকে মেয়াদ আনুন</button><p class="ocr" id="vcSt" role="status"></p></div>
+ <details class="card"${(S.ai&&(S.ai.arc||S.ai.pass))?' open':''}><summary style="font-weight:700;cursor:pointer;min-height:32px">📷 অথবা কাগজের ছবি থেকে (পাসপোর্ট, TOPIK-এর মেয়াদও)</summary>
   ${SLOTS.map((sl,i)=>{const have=(cnt[sl.k]||0)>sl.n;return `<label class="btn ${have?'go':'ghost'} small" style="justify-content:space-between">${sl.lab}<span>${have?'✓':'＋'}</span><input type="file" accept="image/*,application/pdf" data-slot="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}).join('')}
   ${(cnt.arc||0)===1?'<div class="info" style="font-size:14px">ভিসার মেয়াদ সাধারণত ARC-এর <b>পেছনে</b> লেখা থাকে। পেছনের ছবিও দিন।</div>':''}
-  <button class="dark full" id="eRead">🔍 অটো ভিসা চেক করুন</button><p class="ocr" id="eSt" role="status"></p></div>
- ${checked||res.some(r=>r.x)?`<div class="card"><h2>২. ফলাফল</h2>
+  <button class="dark full" id="eRead">🔍 ছবি থেকে চেক করুন</button><p class="ocr" id="eSt" role="status"></p></details>
+ ${checked||res.some(r=>r.x)?`<div class="card" id="vcRes"><h2>ফলাফল</h2>
   ${status?`<div class="bar"><span>এখনকার ভিসা</span><span class="pill ok" style="font-size:16px">${esc(status)}</span></div>`:''}
   ${(()=>{const r=res[0];if(!r.x)return `<div class="warn">ভিসার মেয়াদের তারিখ পড়া যায়নি। ARC-এর পেছনের দিকের পরিষ্কার ছবি দিয়ে আবার চেক করুন, অথবা নিচে নিজে তারিখ লিখুন।</div>`;
    const col=r.n<0||r.n<=30?'#b3261e':r.n<=120?'#b8860b':'#1e7a5f',tot=r.x.start?daysLeft(r.x.date)-daysLeft(r.x.start):Math.max(365,r.n);const ad=advice(r.e,r.n,r.x);
@@ -550,10 +556,18 @@ async function drawExp(){
  </div>`:''}
  ${res.slice(1).filter(r=>r.x).map(r=>{const col=r.n<0||r.n<=30?'#b3261e':r.n<=r.e.window?'#b8860b':'#1e7a5f';const ad=advice(r.e,r.n,r.x);
   return `<div class="sec"><div class="bar"><h2>${r.e.bn}</h2><span class="pill" style="background:${col}1a;color:${col}">${r.n<0?'মেয়াদ শেষ':'আর '+bn(r.n)+' দিন'}</span></div><p style="font-size:17px;font-weight:700;color:${col}">${dBn(r.x.date)}</p>${timeline(r.e,r.x,r.n,col)}${resRow(ad)}<p class="src">${r.x.src}</p></div>`}).join('')}
- ${res.some(r=>r.x)?`<div class="card"><h2>৩. মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসা: শেষের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে। পাসপোর্ট: ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>`:''}
+ ${res.some(r=>r.x)?`<div class="card"><h2>মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসা: শেষের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে। পাসপোর্ট: ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>`:''}
  <details class="card"><summary style="font-weight:700;cursor:pointer;min-height:32px">✏️ তারিখ নিজে ঠিক করুন</summary>
   ${EXP.map(e=>{const x=expDate(e);return `<label class="f"><span>${e.bn} (${e.ko})${e.plusYears?' — ফল প্রকাশের তারিখ নয়, শেষ তারিখ দিন':''}</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label>`}).join('')}</details>
  <p class="src">তারিখ সবসময় আসল কার্ড বা হাইকোরিয়ার 체류만료일조회-তে মিলিয়ে নিন। AI ভুল পড়তে পারে।</p>`;
+ $('vcGo').onclick=async()=>{const st=$('vcSt');const pno=$('vcP').value.trim().toUpperCase(),dob=$('vcD').value,nat=$('vcN').value.trim().toUpperCase();
+  if(!pno||!isDate(dob)){st.textContent='পাসপোর্ট নম্বর আর জন্মতারিখ দিন।';return}
+  S.f.pno=pno;S.f.dob=dob;S.f.nat=nat;save();
+  if(!(NATIVE&&P.HiKorea&&P.HiKorea.visaCheck)){st.innerHTML='এই সুবিধা Android অ্যাপে চলে (মেনু → Android অ্যাপ নামান)। ওয়েবে: হাইকোরিয়া → 정보조회 → 기타 조회 서비스 → 체류만료일조회-তে নিজে দেখে নিচে "তারিখ নিজে ঠিক করুন"-এ লিখুন।';openUrl('https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt');return}
+  st.textContent='হাইকোরিয়া খুলছে…';
+  try{const r=await P.HiKorea.visaCheck({data:{pno,dob,nat}});
+   if(r&&r.ok&&isDate(r.date)){S.exp=S.exp||{};S.exp.visa={hk:true,date:r.date,at:todayISO()};save();await drawExp();$('vcSt').textContent='✓ হাইকোরিয়া থেকে মেয়াদ পাওয়া গেছে।';const el=$('vcRes');if(el)el.scrollIntoView({behavior:'smooth'})}
+   else st.textContent='মেয়াদ আনা হয়নি (পাতা বন্ধ করা হয়েছে বা তথ্য মেলেনি)। আবার চেষ্টা করুন।'}catch(e){st.textContent='হাইকোরিয়া খোলা গেল না: '+(e.message||e)}};
  v.querySelectorAll('[data-exp]').forEach(i=>i.onchange=()=>{S.exp[i.dataset.exp]=isDate(i.value)?{manual:true,date:i.value}:{};save();drawExp()});
  v.querySelectorAll('[data-slot]').forEach(i=>i.onchange=async()=>{const sl=SLOTS[+i.dataset.slot],d=DOCS.find(x=>x.k===sl.k);const fl=i.files[0];i.value='';if(!fl)return;
   try{const ex=await Vault.list(sl.k);if(ex.length>sl.n&&ex[sl.n])await Vault.del(ex[sl.n].id);await Vault.add(sl.k,fl,d.ko,DOCS.indexOf(d)+1)}catch(e){toast('রাখা গেল না')}

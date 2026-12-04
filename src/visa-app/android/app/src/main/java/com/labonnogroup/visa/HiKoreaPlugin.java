@@ -6,6 +6,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.ActivityCallback;
+import androidx.activity.result.ActivityResult;
+import android.app.Activity;
 
 @CapacitorPlugin(name = "HiKorea")
 public class HiKoreaPlugin extends Plugin {
@@ -47,5 +50,28 @@ public class HiKoreaPlugin extends Plugin {
     public void clearLogin(PluginCall call) {
         CredStore.clear(getContext());
         call.resolve();
+    }
+
+    /** opens HiKorea's official stay-expiry lookup, fills it, and returns the expiry date the site shows */
+    @PluginMethod
+    public void visaCheck(PluginCall call) {
+        Intent i = new Intent(getContext(), HiKoreaActivity.class);
+        i.putExtra("mode", "visacheck");
+        i.putExtra("url", "https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
+        i.putExtra("data", call.getObject("data", new JSObject()).toString());
+        startActivityForResult(call, i, "vcResult");
+    }
+
+    @ActivityCallback
+    private void vcResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        if (result.getResultCode() == Activity.RESULT_OK && d != null && d.getStringExtra("date") != null) {
+            r.put("ok", true);
+            r.put("date", d.getStringExtra("date"));
+            r.put("excerpt", d.getStringExtra("excerpt"));
+        } else r.put("ok", false);
+        call.resolve(r);
     }
 }

@@ -22,6 +22,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JsResult;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -90,6 +91,9 @@ public class HiKoreaActivity extends AppCompatActivity {
     private final JSONArray history = new JSONArray();
     private String pendingAck = null;
     private String startUrlOverride = null;
+    private boolean vcMode = false;
+    private String vcJs = "";
+    private int vcPolls = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int stepToken = 0;
     private LinearLayout banner;
@@ -145,6 +149,9 @@ public class HiKoreaActivity extends AppCompatActivity {
         fillJs = asset("hk/fill.js");
         reportJs = asset("hk/report.js");
         pilotJs = asset("hk/pilot.js");
+        vcJs = asset("hk/vc.js");
+        vcMode = "visacheck".equals(getIntent().getStringExtra("mode"));
+        if (vcMode) desktop = true;
         auto = getIntent().getBooleanExtra("auto", false);
         aiUrl = getIntent().getStringExtra("aiUrl"); if (aiUrl == null) aiUrl = "";
         appKey = getIntent().getStringExtra("appKey"); if (appKey == null) appKey = "";
@@ -216,7 +223,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(46), 1); sp.leftMargin = dp(8);
         brow.addView(stopBtn, sp);
         banner.addView(brow);
-        banner.setVisibility(auto ? View.VISIBLE : View.GONE);
+        banner.setVisibility(auto || vcMode ? View.VISIBLE : View.GONE);
         root.addView(banner);
 
         LinearLayout bottom = new LinearLayout(this);
@@ -252,7 +259,11 @@ public class HiKoreaActivity extends AppCompatActivity {
         if (desktop) pcBtn.setText("📱 মোবাইল");
         web.loadUrl(url != null ? url : "https://www.hikorea.go.kr");
 
-        if (saved == null && auto) {
+        if (vcMode) {
+            bannerText.setText("হাইকোরিয়ার সরকারি পাতা খুলছি। পাসপোর্ট নম্বর, জাতীয়তা আর জন্মতারিখ অ্যাপ নিজে বসাবে…");
+            goBtn.setVisibility(View.GONE); stopBtn.setVisibility(View.GONE);
+            fillBtn.setVisibility(View.GONE);
+        } else if (saved == null && auto) {
             autoRunning = true;
             showBanner("🤖 অটো-পাইলট চালু। অ্যাপ নিজে লগইন করে আবেদনের পাতায় যাবে। পরিচয় যাচাই, ছবির অক্ষর আর ফি-র সময় আপনাকে ডাকবে। জমার আগে আপনার \"হ্যাঁ\" লাগবে।", false);
         } else if (saved == null) {
@@ -281,6 +292,50 @@ public class HiKoreaActivity extends AppCompatActivity {
 
     private static String unquote(String v) {
         try { return new JSONArray("[" + v + "]").getString(0); } catch (Exception e) { return v; }
+    }
+
+    /* ================= visa check (체류만료일조회) ================= */
+    private static String isoDate(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("((?:19|20)\\d{2})\\s*[.\\-/년]\\s*(\\d{1,2})\\s*[.\\-/월]\\s*(\\d{1,2})").matcher(s == null ? "" : s);
+        if (!m.find()) return null;
+        return m.group(1) + "-" + (m.group(2).length() < 2 ? "0" : "") + m.group(2) + "-" + (m.group(3).length() < 2 ? "0" : "") + m.group(3);
+    }
+
+    private void vcSchedule(long ms) {
+        final int t = ++stepToken;
+        ui.postDelayed(() -> { if (t == stepToken && vcMode) vcStep(); }, ms);
+    }
+
+    private void vcStep() {
+        if (!onHiKorea(web.getUrl())) return;
+        web.evaluateJavascript("window.__HK_DATA=" + data + ";" + vcJs, v -> {
+            JSONObject r;
+            try { r = new JSONObject(unquote(v)); } catch (Exception e) { vcSchedule(2000); return; }
+            String type = r.optString("type");
+            if (type.equals("result")) { vcDone(r.optString("date"), r.optString("excerpt")); return; }
+            if (type.equals("filled")) {
+                String miss = (!r.optBoolean("pno") ? " পাসপোর্ট নম্বর" : "") + (!r.optBoolean("nat") ? " জাতীয়তা" : "") + (!r.optBoolean("dob") ? " জন্মতারিখ" : "");
+                bannerText.setText((miss.isEmpty() ? "✓ তথ্য বসানো হয়েছে। " : "⚠ অ্যাপে নেই:" + miss + " — পাতায় নিজে দিন। ") + "এখন লাল ঘরে ছবির ৪টা সংখ্যা লিখে নীল \"확인\" বোতাম চাপুন।");
+            } else if (type.equals("notfound")) {
+                bannerText.setText("হাইকোরিয়া তথ্য মেলাতে পারেনি। পাসপোর্ট নম্বর, জাতীয়তা আর জন্মতারিখ ঠিক আছে কিনা দেখে আবার \"확인\" চাপুন।");
+            } else if (type.equals("other") && vcPolls == 0) {
+                web.loadUrl("https://www.hikorea.go.kr/info/CheckExprYmdByPassNoR.pt");
+                vcPolls++;
+                return;
+            }
+            if (++vcPolls < 300) vcSchedule(2000);
+        });
+    }
+
+    private void vcDone(String date, String excerpt) {
+        if (date == null || date.isEmpty()) return;
+        vcMode = false; stepToken++;
+        Intent out = new Intent();
+        out.putExtra("date", date);
+        out.putExtra("excerpt", excerpt == null ? "" : excerpt);
+        setResult(RESULT_OK, out);
+        Toast.makeText(this, "✓ হাইকোরিয়া থেকে মেয়াদ পাওয়া গেছে: " + date, Toast.LENGTH_LONG).show();
+        ui.postDelayed(this::finish, 600);
     }
 
     /* ================= autopilot ================= */
@@ -592,12 +647,23 @@ public class HiKoreaActivity extends AppCompatActivity {
         }
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { if (view == web) updateHost(url); }
         @Override public void onPageFinished(WebView view, String url) {
-            if (view == web) { updateHost(url); if (autoRunning && pendingAck == null) schedule(1200); }
+            if (view == web) { updateHost(url); if (autoRunning && pendingAck == null) schedule(1200); if (vcMode) { vcPolls = 0; vcSchedule(900); } }
             CookieManager.getInstance().flush();
         }
     }
 
     private class Chrome extends WebChromeClient {
+        @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            if (vcMode) {
+                String d = isoDate(message);
+                if (d != null && message.contains("만료")) { result.confirm(); vcDone(d, message); return true; }
+                new AlertDialog.Builder(HiKoreaActivity.this).setMessage(message + (message.contains("입력") ? "\n\n(ছবির সংখ্যা ভুল হলে নতুন ছবির সংখ্যা আবার লিখুন।)" : ""))
+                        .setPositiveButton("ঠিক আছে", (x, y) -> result.confirm()).setOnCancelListener(x -> result.confirm()).show();
+                return true;
+            }
+            return super.onJsAlert(view, url, message, result);
+        }
+
         @Override public void onProgressChanged(WebView view, int p) {
             bar.setProgress(p);
             bar.setVisibility(p >= 100 ? View.INVISIBLE : View.VISIBLE);
