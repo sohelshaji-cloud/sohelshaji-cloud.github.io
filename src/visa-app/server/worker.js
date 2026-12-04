@@ -89,14 +89,54 @@ async function check(req, env) {
   return json(req, { status: out.status, summary_bn: String(out.summary_bn || ''), problems_bn: (out.problems_bn || []).map(String).slice(0, 8), found: out.found || {} });
 }
 
+/* /act: which button should be pressed next? Receives only the page outline (button texts and field labels, no personal values). */
+async function act(req, env) {
+  let p;
+  try { p = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
+  const o = p && p.outline;
+  if (!o || !Array.isArray(o.links)) return json(req, { error: 'no outline' }, 400);
+  const links = o.links.slice(0, 120).map(l => `${l.i}: [${String(l.tag).slice(0, 8)}] ${String(l.t).slice(0, 80)}`).join('\n');
+  const inputs = (o.inputs || []).slice(0, 60).map(x => `- ${x.tag}/${x.type}: ${String(x.label).slice(0, 60)}`).join('\n');
+  const text = `You guide an app that is operating the Korean immigration website HiKorea (www.hikorea.go.kr) for a foreign worker who is already logged in.
+GOAL: ${String(p.goal || 'Open the e-civil (전자민원) application form for 체류자격 변경허가 (change of status of stay).').slice(0, 300)}
+Steps already taken: ${(p.history || []).slice(-8).map(String).join(' > ').slice(0, 600) || 'none'}
+Current page path: ${String(o.path || '').slice(0, 120)}
+Title: ${String(o.title || '').slice(0, 120)}
+Headings: ${(o.headings || []).slice(0, 15).map(String).join(' | ').slice(0, 600)}
+Clickable items (index: [tag] text):
+${links}
+Form fields on page:
+${inputs || '(none)'}
+
+Choose the single next step toward the GOAL.
+Rules:
+- Only choose an index from the list. Prefer menu items such as 전자민원, 민원신청, 체류자격 변경허가.
+- Never choose logout, delete, cancel, payment, submit/신청하기, identity verification, password, download or print items, or links to other websites.
+- If the page needs the person to do something themselves (identity verification, captcha, payment, reading an error), or the form for the GOAL is already open, answer wait_user and explain in simple Bengali.
+- If nothing fits, answer unknown.
+Reply with JSON only: {"do":"click","i":<index>,"why":"short English"} or {"do":"wait_user","reason_bn":"..."} or {"do":"unknown"}`;
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://sohelshaji-cloud.github.io/visa/', 'X-Title': 'Labonno Visa Helper' },
+    body: JSON.stringify({ model: env.ACT_MODEL || env.MODEL || DEFAULT_MODEL, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: text }] })
+  });
+  if (!r.ok) return json(req, { error: 'AI server error ' + r.status }, 502);
+  const j = await r.json();
+  const outp = parseJson(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || {};
+  if (outp.do === 'click' && Number.isInteger(outp.i) && outp.i >= 0 && outp.i < o.links.length) return json(req, { do: 'click', i: outp.i, why: String(outp.why || '').slice(0, 200) });
+  if (outp.do === 'wait_user') return json(req, { do: 'wait_user', reason_bn: String(outp.reason_bn || '').slice(0, 300) });
+  return json(req, { do: 'unknown' });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, version: 2, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get('X-App-Key') !== (env.APP_KEY || 'labonno-visa-v1')) return json(req, { error: 'not allowed' }, 403);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: 'OPENROUTER_API_KEY is not set' }, 500);
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env);
+    if (req.method === 'POST' && url.pathname === '/act') return act(req, env);
     return json(req, { error: 'not found' }, 404);
   }
 };

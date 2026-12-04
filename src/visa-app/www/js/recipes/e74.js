@@ -5,6 +5,19 @@
 window.RECIPE_E74 = {
   id: 'e74',
   title: 'E-9 → E-7-4 (숙련기능인력)',
+  /* how the autopilot finds the application on HiKorea: menu texts tried in order (closest to the goal first) */
+  flow: {
+    goal: 'Open the 전자민원 (e-civil) application form for 체류자격 변경허가 (change of status of stay) to E-7-4 숙련기능인력.',
+    nav: ['체류자격\\s*변경\\s*허가', '전자\\s*민원', '민원\\s*신청'],
+    /* checked on the real site (Dec 2026): E-7-4 change works only on the PC version of HiKorea */
+    desktop: true,
+    loginUrl: 'https://www.hikorea.go.kr/memb/MembLoginR.pt',
+    startUrl: 'https://www.hikorea.go.kr/cvlappl/CvlapplStep1.pt',
+    reach: '^/cvlappl/',
+    /* HiKorea: E-7-4 applications only on the weekday set by the last digit of the birth year */
+    days: { 1: [1, 6], 2: [2, 7], 3: [3, 8], 4: [4, 9], 5: [5, 0] },
+    hours: [7, 22]
+  },
   docs: [
     { k: 'form', ko: '통합신청서', bn: 'একীভূত আবেদনপত্র', w: 'auto', need: 'required', d: 'ধাপ ৫-এ অ্যাপ সরকারি ফর্ম পূরণ করে নিজেই এখানে রাখবে।' },
     { k: 'pass', ko: '여권 사본', bn: 'পাসপোর্টের ছবির পাতা', w: 'me', need: 'required', d: 'ছবির পাতার পরিষ্কার ছবি, চার কোণা দেখা যায় এমন।', ai: 'passport' },

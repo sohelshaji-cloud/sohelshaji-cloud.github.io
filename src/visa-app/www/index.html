@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.3.0';
+const VERSION='2.4.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -118,8 +118,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- native (Android app) helpers, with web fallbacks ---------- */
 const Cap=window.Capacitor;const NATIVE=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());const P={};if(NATIVE){for(const n of ['Browser','Filesystem','Share','LocalNotifications','App','HiKorea']){try{P[n]=(Cap.Plugins&&Cap.Plugins[n])||(Cap.registerPlugin&&Cap.registerPlugin(n))||null}catch(e){P[n]=null}}}
-async function openHiKorea(){
- if(NATIVE&&P.HiKorea){try{await P.HiKorea.open({url:'https://www.hikorea.go.kr',data:Object.assign({},S.f)});return}catch(e){toast('হাইকোরিয়া খোলা গেল না: '+(e.message||e))}}
+async function openHiKorea(auto){
+ if(NATIVE&&P.HiKorea){try{await P.HiKorea.open({url:'https://www.hikorea.go.kr',data:Object.assign({},S.f),auto:!!auto,aiUrl:aiUrl(),appKey:APP_KEY,flow:RECIPE.flow});return}catch(e){toast('হাইকোরিয়া খোলা গেল না: '+(e.message||e))}}
  openUrl('https://www.hikorea.go.kr');
 }
 async function openUrl(u){
@@ -404,7 +404,11 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
  /* 6 submit guide */
  if(S.st===6){
   v.innerHTML=`<h1>হাইকোরিয়ায় নিজে জমা দিন</h1><p class="lead">সব কাগজ স্ক্যান করে রাখুন। ফাইলের নাম কোরিয়ান বা ইংরেজিতে দিন, যেমন <b>1_통합신청서.pdf</b>, <b>2_passport.jpg</b>।</p>
-  ${NATIVE?`<div class="card good"><h2>অ্যাপ নিজে ঘর পূরণ করবে</h2><p style="font-size:15px">হাইকোরিয়া এই অ্যাপের ভেতরেই খুলবে। আবেদনের তথ্যের পাতায় এসে নিচের হলুদ <b>"✓ আমার তথ্য দিয়ে ঘর পূরণ করুন"</b> বোতাম চাপুন। নাম, জন্মতারিখ, ARC, পাসপোর্ট, ফোন, ইমেইল, কোম্পানি, আয় আর নতুন ভিসা নিজে বসে যাবে। পূরণ হওয়া ঘর হলুদ দেখাবে।</p></div>`:`<div class="info">হাইকোরিয়ার ঘর নিজে পূরণ শুধু <b>Android অ্যাপে</b> হয় (মেনু → Android অ্যাপ নামান)। ওয়েবে ধাপ ৫-এর "কপি" বোতাম ব্যবহার করুন।</div>`}
+  ${NATIVE?`<div class="card" id="autoCard"><h2>🤖 অটো আবেদন</h2><p style="font-size:15px">অ্যাপ নিজে লগইন করবে, আবেদনের পাতা খুঁজবে, ঘর পূরণ করবে। আপনাকে শুধু ডাকবে পরিচয় যাচাই (OTP/PASS), ছবির অক্ষর আর ফি-র সময়। শেষে সারাংশ দেখে আপনি "হ্যাঁ" বললে তবেই জমা হবে।</p>
+   ${(()=>{const d=applyDay();return d?`<div class="${d.todayOk&&d.hoursOk?'good':'info'}" style="border-radius:12px;padding:10px 12px;font-size:15px">📅 জন্মসাল ${bn(d.year)} → আপনি E-7-4 আবেদন করতে পারবেন শুধু <b>${d.dayBn}</b>, সকাল ৭টা থেকে রাত ১০টা (সরকারি ছুটি বাদে)।${d.todayOk&&d.hoursOk?' আজ আপনার দিন ✓':''}</div>`:'<div class="info" style="font-size:14px">জন্মতারিখ দিলে (ধাপ ৪) অ্যাপ বলে দেবে কোন বারে আবেদন করতে পারবেন।</div>'})()}
+   <div id="loginBox"></div>
+   <button class="go full" id="autoGo">🤖 অটো আবেদন শুরু করুন</button><p class="src">এখন পরীক্ষামূলক, বিনামূল্যে।</p></div>
+  <div class="card good"><h2>অ্যাপ নিজে ঘর পূরণ করবে</h2><p style="font-size:15px">হাইকোরিয়া এই অ্যাপের ভেতরেই খুলবে। আবেদনের তথ্যের পাতায় এসে নিচের হলুদ <b>"✓ আমার তথ্য দিয়ে ঘর পূরণ করুন"</b> বোতাম চাপুন। নাম, জন্মতারিখ, ARC, পাসপোর্ট, ফোন, ইমেইল, কোম্পানি, আয় আর নতুন ভিসা নিজে বসে যাবে। পূরণ হওয়া ঘর হলুদ দেখাবে।</p></div>`:`<div class="info">হাইকোরিয়ার ঘর নিজে পূরণ শুধু <b>Android অ্যাপে</b> হয় (মেনু → Android অ্যাপ নামান)। ওয়েবে ধাপ ৫-এর "কপি" বোতাম ব্যবহার করুন।</div>`}
   <div class="card"><h2>ধাপগুলো</h2><ol class="guide">
    <li>হাইকোরিয়ায় সদস্য না হলে <b>회원가입 → 등록외국인</b> বাছুন। ARC নম্বর আর নাম দিন, ঠিক ARC-এ যেভাবে লেখা।</li>
    <li>লগইন করে <b>전자민원</b> খুলুন, তারপর <b>체류자격 변경허가</b> বাছুন।</li>
@@ -416,7 +420,10 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   </ol><button class="dark full" id="hk">${NATIVE?'হাইকোরিয়া খুলুন (অ্যাপের ভেতরে)':'হাইকোরিয়া খুলুন'}</button>
   <p class="src">লগইন, পরিচয় যাচাই (본인인증), ফি আর শেষ "신청하기" সবসময় আপনি নিজে করবেন। অ্যাপ কোনো পাসওয়ার্ড দেখে না, রাখে না।</p></div>
   <div class="card"><h2>অনলাইনে না হলে</h2><p style="font-size:15px">হাইকোরিয়ায় <b>방문예약</b> (অফিসের অ্যাপয়েন্টমেন্ট) নিন। আসল কাগজ, কপি আর প্রিন্ট করে সই করা 통합신청서 নিয়ে নিজের এলাকার ইমিগ্রেশন অফিসে যান। অফিসে ফি দিতে হয় রেভিনিউ স্ট্যাম্পে (수입인지), ফর্মের পেছনে লাগাতে হয়।</p><div class="grid2"><button class="ghost" id="bk">방문예약 খুলুন</button><a class="btn ghost" href="tel:1345">☎ 1345</a></div></div>`;
-  $('hk').onclick=openHiKorea;$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
+  $('hk').onclick=()=>openHiKorea(false);
+  if(NATIVE&&P.HiKorea){$('autoGo').onclick=()=>{const miss=FIELDS.filter((x,k)=>!S.ver[k]).length;if(miss&&!confirm('আপনার তথ্যের '+bn(miss)+'টা অংশ এখনো যাচাই হয়নি (ধাপ ৫)। তবু শুরু করবেন?'))return;
+   const d=applyDay();if(d&&!(d.todayOk&&d.hoursOk)&&!confirm(`আজ আবেদন জমা হবে না: আপনার দিন ${d.dayBn}, সকাল ৭টা–রাত ১০টা। শুধু দেখার জন্য খুলবেন?`))return;
+   openHiKorea(true)};loginBox()}$('bk').onclick=()=>openUrl('https://www.hikorea.go.kr');
   f.innerHTML=`<button class="go full" id="nx">✓ আমি জমা দিয়েছি</button><button class="ghost full" id="later">এখনো দিইনি, ২ দিন পর মনে করান</button>`;
   $('nx').onclick=()=>{S.submitted=new Date().toISOString().slice(0,10);save();go(7)};$('later').onclick=()=>remind(102,'ভিসা সহায়ক: আবেদন বাকি','E-7-4 আবেদন এখনো জমা হয়নি। কোটা শেষ হওয়ার আগে জমা দিন।',inDays(2));return}
  /* 7 finish */
@@ -438,6 +445,23 @@ function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
   $('fbSend').onclick=()=>{const t=$('fbText').value.trim();if(!t){toast('আগে সমস্যাটা লিখুন');return}shareText('ভিসা সহায়ক অ্যাপের মতামত:\n'+t);$('fbt').textContent='ধন্যবাদ। আমরা ঠিক করার চেষ্টা করব।'};
   $('bkp').onclick=backup;
   f.innerHTML=`<button class="ghost full" id="bk">শুরুতে ফিরুন</button>`;$('bk').onclick=()=>go(0);return}
+}
+const DAY_BN=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+function applyDay(){
+ const y=(/^(\d{4})/.exec(S.f.dob||'')||[])[1]||S.pts.by;if(!y)return null;
+ const last=+String(y).slice(-1),days=RECIPE.flow.days||{};let wd=null;for(const k in days)if(days[k].includes(last))wd=+k;
+ const now=new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000),h=RECIPE.flow.hours||[7,22];
+ return {year:y,wd,dayBn:wd!=null?DAY_BN[wd]:'',todayOk:now.getDay()===wd,hoursOk:now.getHours()>=h[0]&&now.getHours()<h[1]};
+}
+async function loginBox(){
+ const box=$('loginBox');if(!box||!P.HiKorea)return;
+ let st={has:false};try{st=await P.HiKorea.loginStatus()}catch(e){}
+ if(st.has){box.innerHTML=`<div class="kv"><dt>হাইকোরিয়ার আইডি<small>ফোনে তালাবদ্ধ করে রাখা</small></dt><dd>${esc(st.hint)}</dd><button class="ghost small cp" id="lgClr">মুছুন</button></div>`;$('lgClr').onclick=async()=>{if(!confirm('রাখা আইডি-পাসওয়ার্ড মুছবেন?'))return;await P.HiKorea.clearLogin();loginBox()};return}
+ box.innerHTML=`<label class="f"><span>হাইকোরিয়ার আইডি</span><input type="text" id="lgId" autocomplete="off" autocapitalize="none"></label>
+  <label class="f"><span>পাসওয়ার্ড</span><input type="password" id="lgPw" autocomplete="off"></label>
+  <button class="dark full" id="lgSave">🔒 ফোনে তালাবদ্ধ করে রাখুন</button>
+  <p class="src">পাসওয়ার্ড শুধু এই ফোনের সুরক্ষিত জায়গায় এনক্রিপ্ট করে থাকে। অ্যাপ এটা শুধু হাইকোরিয়ার লগইন পাতায় বসায়, কোথাও পাঠায় না। আইডি না থাকলে হাইকোরিয়ায় আগে 회원가입 করুন।</p>`;
+ $('lgSave').onclick=async()=>{const id=$('lgId').value.trim(),pw=$('lgPw').value;if(!id||!pw){toast('আইডি আর পাসওয়ার্ড দুটোই দিন');return}try{await P.HiKorea.saveLogin({id,pw});$('lgPw').value='';toast('✓ রাখা হয়েছে');loginBox()}catch(e){toast('রাখা গেল না: '+(e.message||e))}};
 }
 async function renderBag(){
  let cnt={};try{cnt=await Vault.counts()}catch(e){}

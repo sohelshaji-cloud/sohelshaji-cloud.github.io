@@ -14,6 +14,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,6 +49,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -77,6 +82,19 @@ public class HiKoreaActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> fileCb;
     private WebChromeClient.FileChooserParams fileParams;
     private final List<Dialog> popups = new ArrayList<>();
+
+    /* ---- autopilot ---- */
+    private boolean auto = false, autoRunning = false, busy = false;
+    private String pilotJs = "", cfgJson = "{}", aiUrl = "", appKey = "";
+    private JSONObject pstate = new JSONObject();
+    private final JSONArray history = new JSONArray();
+    private String pendingAck = null;
+    private String startUrlOverride = null;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private int stepToken = 0;
+    private LinearLayout banner;
+    private TextView bannerText;
+    private Button goBtn, stopBtn;
 
     private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
 
@@ -126,6 +144,22 @@ public class HiKoreaActivity extends AppCompatActivity {
         if (d != null) data = d;
         fillJs = asset("hk/fill.js");
         reportJs = asset("hk/report.js");
+        pilotJs = asset("hk/pilot.js");
+        auto = getIntent().getBooleanExtra("auto", false);
+        aiUrl = getIntent().getStringExtra("aiUrl"); if (aiUrl == null) aiUrl = "";
+        appKey = getIntent().getStringExtra("appKey"); if (appKey == null) appKey = "";
+        try {
+            JSONObject flow = new JSONObject(getIntent().getStringExtra("flow") == null ? "{}" : getIntent().getStringExtra("flow"));
+            JSONObject cfg = new JSONObject();
+            cfg.put("nav", flow.optJSONArray("nav") != null ? flow.optJSONArray("nav") : new JSONArray("[\"체류자격\\\\s*변경\\\\s*허가\",\"전자\\\\s*민원\",\"민원\\\\s*신청\"]"));
+            cfg.put("goal", flow.optString("goal", "Open the 전자민원 application form for 체류자격 변경허가 (E-7-4)."));
+            cfg.put("desktop", flow.optBoolean("desktop", false));
+            if (flow.has("startUrl")) cfg.put("startUrl", flow.optString("startUrl"));
+            if (flow.has("reach")) cfg.put("reach", flow.optString("reach"));
+            cfgJson = cfg.toString();
+            if (auto && flow.optBoolean("desktop", false)) desktop = true;
+            if (auto) startUrlOverride = CredStore.has(this) && flow.has("loginUrl") ? flow.optString("loginUrl") : null;
+        } catch (Exception e) { cfgJson = "{\"nav\":[\"체류자격\\\\s*변경\\\\s*허가\",\"전자\\\\s*민원\"]}"; }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -164,6 +198,27 @@ public class HiKoreaActivity extends AppCompatActivity {
         holder.addView(web);
         root.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
+        banner = new LinearLayout(this);
+        banner.setOrientation(LinearLayout.VERTICAL);
+        banner.setPadding(dp(12), dp(10), dp(12), dp(10));
+        banner.setBackgroundColor(Color.parseColor("#FFF8DB"));
+        bannerText = new TextView(this);
+        bannerText.setTextColor(INK); bannerText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        banner.addView(bannerText);
+        LinearLayout brow = new LinearLayout(this);
+        brow.setPadding(0, dp(8), 0, 0);
+        goBtn = button("▶ চালিয়ে যাও", PINE, Color.WHITE, 12);
+        goBtn.setOnClickListener(v -> continueAuto());
+        stopBtn = button("■ থামুন", Color.WHITE, PINE, 12);
+        stopBtn.setOnClickListener(v -> stopAuto("অটো-পাইলট থামানো হয়েছে। চাইলে আবার চালু করুন।"));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(0, dp(46), 1);
+        brow.addView(goBtn, gp);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(46), 1); sp.leftMargin = dp(8);
+        brow.addView(stopBtn, sp);
+        banner.addView(brow);
+        banner.setVisibility(auto ? View.VISIBLE : View.GONE);
+        root.addView(banner);
+
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -193,13 +248,17 @@ public class HiKoreaActivity extends AppCompatActivity {
             }
         });
 
-        String url = getIntent().getStringExtra("url");
+        String url = startUrlOverride != null ? startUrlOverride : getIntent().getStringExtra("url");
+        if (desktop) pcBtn.setText("📱 মোবাইল");
         web.loadUrl(url != null ? url : "https://www.hikorea.go.kr");
 
-        if (saved == null) {
+        if (saved == null && auto) {
+            autoRunning = true;
+            showBanner("🤖 অটো-পাইলট চালু। অ্যাপ নিজে লগইন করে আবেদনের পাতায় যাবে। পরিচয় যাচাই, ছবির অক্ষর আর ফি-র সময় আপনাকে ডাকবে। জমার আগে আপনার \"হ্যাঁ\" লাগবে।", false);
+        } else if (saved == null) {
             new AlertDialog.Builder(this)
                     .setTitle("কীভাবে কাজ করে")
-                    .setMessage("১. হাইকোরিয়ায় নিজে লগইন করুন।\n২. 전자민원 → 체류자격 변경허가 খুলুন, 동의 দিয়ে 다음 চাপুন।\n৩. তথ্যের পাতায় এসে নিচের হলুদ বোতাম চাপুন। অ্যাপ ঘরগুলো পূরণ করবে, পূরণ হওয়া ঘর হলুদ দেখাবে।\n৪. সব মিলিয়ে দেখুন। ফাইল যোগ করতে 파일첨부 চাপলে অ্যাপের বানানো PDF তালিকায় পাবেন।\n\nপাসওয়ার্ড, 본인인증, কার্ড আর শেষ \"신청하기\" সবসময় আপনি নিজে করবেন। অ্যাপ এগুলো দেখে না, ছোঁয় না।")
+                    .setMessage("১. হাইকোরিয়ায় নিজে লগইন করুন।\n২. 전자민원 → 체류자격 변경허가 খুলুন, 동의 দিয়ে 다음 চাপুন।\n৩. তথ্যের পাতায় এসে নিচের হলুদ বোতাম চাপুন। অ্যাপ ঘরগুলো পূরণ করবে, পূরণ হওয়া ঘর হলুদ দেখাবে।\n৪. সব মিলিয়ে দেখুন। ফাইল যোগ করতে 파일첨부 চাপলে অ্যাপের কাগজের তালিকা পাবেন।\n\nপাসওয়ার্ড, 본인인증, কার্ড আর শেষ \"신청하기\" সবসময় আপনি নিজে করবেন।")
                     .setPositiveButton("বুঝেছি", null).show();
         }
     }
@@ -222,6 +281,160 @@ public class HiKoreaActivity extends AppCompatActivity {
 
     private static String unquote(String v) {
         try { return new JSONArray("[" + v + "]").getString(0); } catch (Exception e) { return v; }
+    }
+
+    /* ================= autopilot ================= */
+    private void showBanner(String msg, boolean needUser) {
+        banner.setVisibility(View.VISIBLE);
+        bannerText.setText(msg);
+        goBtn.setVisibility(needUser || !autoRunning ? View.VISIBLE : View.GONE);
+        goBtn.setText(autoRunning ? "▶ শেষ করেছি, চালিয়ে যাও" : "▶ অটো-পাইলট আবার চালু");
+        stopBtn.setVisibility(autoRunning ? View.VISIBLE : View.GONE);
+    }
+
+    private void schedule(long ms) {
+        final int t = ++stepToken;
+        ui.postDelayed(() -> { if (t == stepToken) step(); }, ms);
+    }
+
+    private void continueAuto() {
+        if (!autoRunning) { autoRunning = true; pendingAck = null; try { pstate.put("steps", 0); } catch (Exception ignored) { } }
+        if (pendingAck != null) {
+            try { JSONObject ack = pstate.optJSONObject("ack"); if (ack == null) { ack = new JSONObject(); pstate.put("ack", ack); } ack.put(pendingAck, true); } catch (Exception ignored) { }
+            pendingAck = null;
+        }
+        showBanner("চালিয়ে যাচ্ছি…", false);
+        schedule(300);
+    }
+
+    private void stopAuto(String msg) {
+        autoRunning = false; busy = false; stepToken++; pendingAck = null;
+        showBanner(msg, false);
+    }
+
+    private String pilotCall(Object cmd) {
+        return "window.__PILOT_IN={state:" + pstate.toString() + ",cmd:" + (cmd instanceof String ? JSONObject.quote((String) cmd) : cmd.toString()) + "};"
+                + "window.__PILOT_CFG=" + cfgWithCreds() + ";window.__HK_DATA=" + data + ";" + pilotJs;
+    }
+
+    private String cfgWithCreds() {
+        try { JSONObject c = new JSONObject(cfgJson); c.put("hasCreds", CredStore.has(this)); return c.toString(); } catch (Exception e) { return cfgJson; }
+    }
+
+    private void step() { run("step"); }
+
+    private void run(Object cmd) {
+        if (!autoRunning || busy) return;
+        if (!onHiKorea(web.getUrl())) { pendingAck = null; showBanner("এই পাতাটা হাইকোরিয়ার বাইরের। এখানে যা করার নিজে করুন, তারপর \"চালিয়ে যাও\" চাপুন।", true); return; }
+        busy = true;
+        web.evaluateJavascript(pilotCall(cmd), v -> { busy = false; handle(unquote(v)); });
+    }
+
+    private void handle(String res) {
+        JSONObject r;
+        try { r = new JSONObject(res); } catch (Exception e) { schedule(1500); return; }
+        JSONObject st = r.optJSONObject("state"); if (st != null) pstate = st;
+        String type = r.optString("type"), msg = r.optString("msg_bn");
+        if (!msg.isEmpty() && !type.equals("wait")) history.put(msg.length() > 40 ? msg.substring(0, 40) : msg);
+        switch (type) {
+            case "need_login": {
+                String[] c = CredStore.load(this);
+                if (c == null) { pendingAck = null; showBanner("অ্যাপে আইডি রাখা নেই। নিজে লগইন করে \"চালিয়ে যাও\" চাপুন।", true); return; }
+                showBanner(msg, false);
+                try { JSONObject cmd = new JSONObject(); cmd.put("type", "login"); cmd.put("id", c[0]); cmd.put("pw", c[1]); run(cmd); } catch (Exception ignored) { }
+                return;
+            }
+            case "run_fill":
+                showBanner(msg, false);
+                web.evaluateJavascript("window.__HK_DATA=" + data + ";" + fillJs, v -> schedule(900));
+                return;
+            case "clicked": case "acted": case "wait": case "noop":
+                showBanner(msg, false); schedule(type.equals("acted") ? 700 : 2200); return;
+            case "attach_hint": case "wait_user":
+                pendingAck = r.optString("ack", null);
+                if (pendingAck != null && pendingAck.isEmpty()) pendingAck = null;
+                showBanner(msg, true); return;
+            case "need_ai": showBanner(msg, false); askAi(); return;
+            case "need_desktop":
+                showBanner(msg, false);
+                if (!desktop) { desktop = true; web.getSettings().setUserAgentString(DESKTOP_UA); pcBtn.setText("📱 মোবাইল"); }
+                try { String su = new JSONObject(cfgJson).optString("startUrl", "https://www.hikorea.go.kr/Main.pt"); web.loadUrl(su); } catch (Exception e) { web.loadUrl("https://www.hikorea.go.kr/Main.pt"); }
+                return;
+            case "review": review(r.optString("label", "신청하기")); return;
+            case "done": autoRunning = false; showBanner(msg, false); goBtn.setVisibility(View.GONE); return;
+            case "stop": stopAuto(msg); return;
+            default: schedule(2000);
+        }
+    }
+
+    private void askAi() {
+        if (aiUrl.isEmpty()) { showBanner("পরের ধাপ বুঝতে পারছি না, আর AI সংযোগ নেই। নিজে এগিয়ে \"চালিয়ে যাও\" চাপুন।", true); return; }
+        busy = true;
+        web.evaluateJavascript(pilotCall(new JSONObject() {{ try { put("type", "outline"); } catch (Exception ignored) { } }}), v -> {
+            busy = false;
+            final String outline;
+            try { outline = new JSONObject(unquote(v)).getJSONObject("outline").toString(); }
+            catch (Exception e) { showBanner("পাতা পড়া গেল না। নিজে এগিয়ে \"চালিয়ে যাও\" চাপুন।", true); return; }
+            new Thread(() -> {
+                String ans;
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("goal", new JSONObject(cfgJson).optString("goal"));
+                    body.put("history", history);
+                    body.put("outline", new JSONObject(outline));
+                    HttpURLConnection c = (HttpURLConnection) new URL(aiUrl.replaceAll("/$", "") + "/act").openConnection();
+                    c.setRequestMethod("POST"); c.setConnectTimeout(15000); c.setReadTimeout(45000); c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setRequestProperty("X-App-Key", appKey);
+                    c.setRequestProperty("User-Agent", web.getSettings().getUserAgentString());
+                    try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+                    InputStream in = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                    ans = bo.toString("UTF-8");
+                } catch (Exception e) { ans = null; }
+                final String a = ans;
+                ui.post(() -> {
+                    if (!autoRunning) return;
+                    try {
+                        JSONObject act = new JSONObject(a);
+                        if (act.has("error")) throw new Exception();
+                        JSONObject cmd = new JSONObject(); cmd.put("type", "ai"); cmd.put("action", act);
+                        run(cmd);
+                    } catch (Exception e) { pendingAck = null; showBanner("AI-এর সাথে যোগাযোগ হলো না। নিজে এগিয়ে \"চালিয়ে যাও\" চাপুন।", true); }
+                });
+            }).start();
+        });
+    }
+
+    private void review(String label) {
+        StringBuilder sb = new StringBuilder("জমার আগে মিলিয়ে নিন:\n\n");
+        try {
+            JSONObject d = new JSONObject(data);
+            for (String[] n : NAMES) {
+                if (n[0].equals("sur") || n[0].equals("giv")) continue;
+                String v = n[0].equals("name") ? (d.optString("sur") + " " + d.optString("giv")).trim() : n[0].equals("want") ? "E-7-4" : d.optString(n[0]);
+                if (!v.isEmpty()) sb.append("• ").append(n[1]).append(": ").append(v).append('\n');
+            }
+        } catch (Exception ignored) { }
+        sb.append("\nহাইকোরিয়ার পাতায় হলুদ ঘর আর যোগ করা ফাইলগুলোও একবার দেখে নিন।\n\n\"হ্যাঁ, জমা দিন\" চাপলে অ্যাপ \"").append(label).append("\" চাপবে।");
+        new AlertDialog.Builder(this)
+                .setTitle("আবেদন জমা দেবেন?")
+                .setMessage(sb.toString())
+                .setCancelable(false)
+                .setPositiveButton("হ্যাঁ, জমা দিন", (x, y) -> {
+                    try { JSONObject cmd = new JSONObject(); cmd.put("type", "submit"); run(cmd); } catch (Exception ignored) { }
+                })
+                .setNegativeButton("না, আগে দেখি", (x, y) -> { pendingAck = null; autoRunning = false; showBanner("ঠিক আছে, জমা দেওয়া হয়নি। দেখে নিয়ে \"অটো-পাইলট আবার চালু\" চাপুন, অথবা নিজে \"" + label + "\" চাপুন।", true); })
+                .show();
+    }
+
+    /** pick the bag file whose Korean name best matches the label next to the 파일첨부 button */
+    private static int score(String a, String b) {
+        int s = 0;
+        a = a.replaceAll("\\s+", ""); b = b.replaceAll("\\s+", "");
+        for (int i = 0; i + 1 < a.length(); i++) if (b.contains(a.substring(i, i + 2))) s++;
+        return s;
     }
 
     private static final String[][] NAMES = {
@@ -379,7 +592,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         }
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { if (view == web) updateHost(url); }
         @Override public void onPageFinished(WebView view, String url) {
-            if (view == web) updateHost(url);
+            if (view == web) { updateHost(url); if (autoRunning && pendingAck == null) schedule(1200); }
             CookieManager.getInstance().flush();
         }
     }
@@ -422,6 +635,30 @@ public class HiKoreaActivity extends AppCompatActivity {
                 if (files != null) for (File f : files) if (f.isFile()) list.add(f);
             }
             list.sort((a, b) -> a.getName().compareTo(b.getName()));
+            if (autoRunning && !list.isEmpty()) {
+                web.evaluateJavascript("(function(){var d=document,e=d.activeElement;while(e&&(e.tagName==='IFRAME'||e.tagName==='FRAME')){try{d=e.contentDocument;e=d.activeElement}catch(x){break}}if(!e)return '';var t=[];var tr=e.closest('tr');if(tr)t.push(tr.textContent);var td=e.closest('td,li,div');if(td){var p=td.previousElementSibling;if(p)t.push(p.textContent)}t.push(e.title||'',e.name||'');return t.join(' ').replace(/\\s+/g,' ').slice(0,200)})()", v -> {
+                    String lab = unquote(v);
+                    File best = null; int bs = 0, second = 0;
+                    for (File f : list) {
+                        String nm = f.getName().replaceAll("^\\d+_", "").replaceAll("\\.[a-z]+$", "").replace('_', ' ');
+                        int sc = score(nm, lab);
+                        if (sc > bs) { second = bs; bs = sc; best = f; } else if (sc > second) second = sc;
+                    }
+                    if (best != null && bs >= 2 && bs > second && fileCb != null) {
+                        Uri u = FileProvider.getUriForFile(HiKoreaActivity.this, getPackageName() + ".fileprovider", best);
+                        fileCb.onReceiveValue(new Uri[]{u}); fileCb = null;
+                        Toast.makeText(HiKoreaActivity.this, "যোগ হলো: " + best.getName(), Toast.LENGTH_LONG).show();
+                    } else showChooser(list);
+                });
+                return true;
+            }
+            showChooser(list);
+            return true;
+        }
+    }
+
+    private void showChooser(List<File> list) {
+        {
             List<String> labels = new ArrayList<>();
             for (File f : list) labels.add("📄 " + f.getName());
             labels.add("📁 ফোনের অন্য ফাইল বা ছবি");
@@ -430,13 +667,12 @@ public class HiKoreaActivity extends AppCompatActivity {
                     .setItems(labels.toArray(new String[0]), (dlg, which) -> {
                         if (which < list.size()) {
                             Uri u = FileProvider.getUriForFile(HiKoreaActivity.this, getPackageName() + ".fileprovider", list.get(which));
-                            fileCb.onReceiveValue(new Uri[]{u});
+                            if (fileCb != null) fileCb.onReceiveValue(new Uri[]{u});
                             fileCb = null;
                         } else pickFromPhone();
                     })
                     .setOnCancelListener(x -> { if (fileCb != null) { fileCb.onReceiveValue(null); fileCb = null; } })
                     .show();
-            return true;
         }
     }
 
