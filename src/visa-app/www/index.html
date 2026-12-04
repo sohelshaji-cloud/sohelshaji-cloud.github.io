@@ -89,7 +89,7 @@ canvas.form{width:100%;height:auto;border-radius:8px;background:#fff;border:1px 
 <body>
 <div class="app">
 <header>
-  <div class="bar"><b>ভিসা সহায়ক</b><button class="menu" id="menuBtn" aria-haspopup="dialog">☰ মেনু</button></div>
+  <div class="bar"><b>ভিসা সহায়ক</b><span style="display:flex;gap:8px"><button class="menu" id="expBtn">📅 মেয়াদ</button><button class="menu" id="menuBtn" aria-haspopup="dialog">☰ মেনু</button></span></div>
   <div class="steps" id="steps"></div>
   <div class="stname" id="stname"></div>
 </header>
@@ -109,7 +109,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='2.4.0';
+const VERSION='2.5.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -312,11 +312,12 @@ function preview(cv){const run=()=>Form34.drawPreview(cv,bgImg,S.f,{});if(bgImg&
 /* ---------- render ---------- */
 function steps(){$('steps').innerHTML=STEPS.map((s,k)=>`<button aria-label="ধাপ ${bn(k+1)}: ${s}" class="${k<S.st?'ok':k===S.st?'on':''}" data-go="${k}"></button>`).join('');$('stname').textContent=`ধাপ ${bn(S.st+1)} / ${bn(STEPS.length)}: ${STEPS[S.st]}`;
  $('steps').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=+b.dataset.go;if(k<=(S.maxSt||0))go(k)})}
-function go(n){S.st=n;S.maxSt=Math.max(S.maxSt||0,n);save();draw();window.scrollTo(0,0)}
+function go(n){S.view='';S.st=n;S.maxSt=Math.max(S.maxSt||0,n);save();draw();window.scrollTo(0,0)}
 const SRC=`<p class="src">নিয়মের উৎস: বিচার মন্ত্রণালয়ের ২০২৬ K-point E74 পরিকল্পনা আর মন্ত্রণালয়গুলোর ২০২৬ E-7-4 ঘোষণা। সর্বশেষ তথ্য হাইকোরিয়া বা ☎ 1345-এ নিশ্চিত হোন। এটা আইনি পরামর্শ নয়।</p>`;
 const resRow=x=>`<div class="res ${x[0]}"><i>${x[0]==='ok'?'✓':x[0]==='no'?'✕':'!'}</i><span>${x[1]}</span></div>`;
 
 function draw(){steps();const v=$('view'),f=$('foot');f.innerHTML='';
+ if(S.view==='exp'){$('stname').textContent='আমার মেয়াদ';return drawExp()}
  /* 0 eligibility */
  if(S.st===0){
   const vis=QS.filter(q=>!q.show||q.show(S.ans));
@@ -453,6 +454,70 @@ function applyDay(){
  const now=new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000),h=RECIPE.flow.hours||[7,22];
  return {year:y,wd,dayBn:wd!=null?DAY_BN[wd]:'',todayOk:now.getDay()===wd,hoursOk:now.getHours()>=h[0]&&now.getHours()<h[1]};
 }
+/* ---------- expiry tracker: আমার মেয়াদ ---------- */
+const EXP=[
+ {k:'visa',bn:'ভিসার মেয়াদ (체류기간)',from:'arc',field:'stay_expiry',warn:[120,60,30,14],tip:'মেয়াদ শেষের ৪ মাস আগে থেকে মেয়াদ বাড়ানোর আবেদন করা যায়। শেষ দিন পেরিয়ে গেলে জরিমানা হয়।'},
+ {k:'pass',bn:'পাসপোর্টের মেয়াদ',from:'pass',field:'expiry_date',warn:[180,90,30],tip:'ভিসার কাজের জন্য সাধারণত পাসপোর্টে অন্তত ৬ মাস মেয়াদ থাকা দরকার। নবায়ন করতে বাংলাদেশ দূতাবাসে সময় লাগে।'},
+ {k:'topik',bn:'TOPIK ফলের মেয়াদ',from:'ko',field:'issue_date',plusYears:2,warn:[60,30],tip:'TOPIK ফল ২ বছর পর্যন্ত গ্রহণযোগ্য। এর আগে আবেদনে ব্যবহার করুন বা নতুন পরীক্ষা দিন।'}
+];
+const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
+function pickFound(f,field){
+ if(!f)return null;if(isDate(f[field]))return f[field];
+ const re=field==='stay_expiry'?/stay|체류|period|until/i:field==='issue_date'?/issue|발급|test|시험/i:/expir|만료|valid/i;
+ for(const k in f){if(re.test(k)&&isDate(f[k]))return f[k]}return null;
+}
+function addYears(d,n){const x=new Date(d+'T00:00:00');x.setFullYear(x.getFullYear()+n);return x.toISOString().slice(0,10)}
+function daysLeft(d){const t=new Date(new Date(Date.now()+(new Date().getTimezoneOffset()+540)*60000).toDateString());return Math.round((new Date(d+'T00:00:00')-t)/86400000)}
+function expDate(e){
+ S.exp=S.exp||{};const m=S.exp[e.k];if(m&&m.manual&&isDate(m.date))return {date:m.date,src:'নিজে লেখা'};
+ let d=pickFound((S.ai||{})[e.from]&&S.ai[e.from].found,e.field);
+ if(!d&&e.k==='pass'&&isDate(S.f.pexp))return {date:S.f.pexp,src:'পাসপোর্টের ছবি থেকে'};
+ if(d&&e.plusYears)d=addYears(d,e.plusYears);
+ return d?{date:d,src:'AI কাগজ থেকে পড়েছে'}:null;
+}
+function drawExp(){
+ const v=$('view'),f=$('foot');S.exp=S.exp||{};
+ const status=((S.ai||{}).arc&&S.ai.arc.found&&S.ai.arc.found.visa_status)||'';
+ v.innerHTML=`<h1>আমার মেয়াদ</h1><p class="lead">কাগজের ছবি দিলে AI মেয়াদ পড়ে নেবে। অ্যাপ সেই তারিখ ধরে হিসাব রাখবে আর সময়মতো মনে করিয়ে দেবে।</p>
+ ${status?`<div class="card"><div class="bar"><h2>এখনকার ভিসা</h2><span class="pill ok" style="font-size:15px">${esc(status)}</span></div>${/E-?9|E-?10|H-?2/i.test(status)?'<p style="font-size:14px">এই ভিসা থেকে E-7-4-এ যাওয়া যায়। যোগ্যতা দেখতে মূল ধাপ ১-এ যান।</p>':''}</div>`:''}
+ ${EXP.map(e=>{const x=expDate(e);const n=x?daysLeft(x.date):null;const col=n==null?'var(--soft)':n<0?'var(--red)':n<=30?'var(--red)':n<=120?'#7a5b00':'#145c47';
+  return `<div class="sec"><div class="bar"><h2>${e.bn}</h2>${x?`<span class="pill" style="background:${n<0||n<=30?'var(--redbg)':n<=120?'#fff3c4':'var(--mint)'};color:${col}">${n<0?'মেয়াদ শেষ':'আর '+bn(n)+' দিন'}</span>`:'<span class="pill">জানা নেই</span>'}</div>
+  ${x?`<p style="font-size:20px;font-weight:700;color:${col}">${bn(x.date.split('-').reverse().join('.'))}</p><p class="src">${x.src}</p>`:`<p class="lead" style="font-size:14px">${e.from==='arc'?'ARC কার্ডের দুই পাশের ছবি':e.from==='pass'?'পাসপোর্টের ছবির পাতা':'TOPIK ফলাফলের ছবি'} কাগজের ব্যাগে রাখুন, তারপর নিচের AI বোতাম চাপুন। অথবা নিজে তারিখ লিখুন।</p>`}
+  <p style="font-size:14px;color:var(--soft)">${e.tip}</p>
+  <label class="f"><span>তারিখ নিজে ঠিক করুন</span><input type="date" data-exp="${e.k}" value="${esc(x?x.date:'')}"></label></div>`}).join('')}
+ <div class="card"><h2>কাগজ থেকে পড়ুন</h2><p class="lead" style="font-size:14px">ARC, পাসপোর্ট আর TOPIK-এর ছবি এখানে দিন বা কাগজের ব্যাগ থেকে নিন। তারপর AI মেয়াদ পড়বে।</p>
+  <div class="grid2"><label class="btn ghost small">🪪 ARC (দুই পাশ)<input type="file" accept="image/*,application/pdf" multiple data-eadd="arc" style="position:absolute;width:1px;height:1px;opacity:0"></label><label class="btn ghost small">🛂 পাসপোর্ট<input type="file" accept="image/*,application/pdf" data-eadd="pass" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+  <label class="btn ghost small">📄 TOPIK ফল<input type="file" accept="image/*,application/pdf" data-eadd="ko" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  <p class="ocr" id="ecount"></p>
+  <button class="dark full" id="eRead">🤖 AI দিয়ে মেয়াদ পড়ুন</button><p class="ocr" id="eSt" role="status"></p></div>
+ <div class="card"><h2>মনে করিয়ে দেওয়া</h2><p class="lead" style="font-size:14px">ভিসার মেয়াদের ৪ মাস, ২ মাস, ১ মাস আর ২ সপ্তাহ আগে; পাসপোর্টের ৬, ৩ আর ১ মাস আগে।</p><button class="go full" id="eRem">⏰ মনে করানো চালু করুন</button></div>
+ <p class="src">তারিখ সবসময় আসল কার্ড বা হাইকোরিয়ার 체류만료일조회-তে মিলিয়ে নিন। AI ভুল পড়তে পারে।</p>`;
+ v.querySelectorAll('[data-exp]').forEach(i=>i.onchange=()=>{S.exp[i.dataset.exp]=isDate(i.value)?{manual:true,date:i.value}:{};save();drawExp()});
+ v.querySelectorAll('[data-eadd]').forEach(i=>i.onchange=async()=>{const k=i.dataset.eadd,d=DOCS.find(x=>x.k===k);const files=[...i.files];i.value='';for(const fl of files){try{await Vault.add(k,fl,d.ko,DOCS.indexOf(d)+1)}catch(e){}}if(S.ai)delete S.ai[k];save();toast('✓ রাখা হয়েছে');expCount()});
+ $('eRead').onclick=async()=>{const st=$('eSt'),b=$('eRead');b.disabled=true;const done=[],fail=[];
+  for(const k of ['arc','pass','ko']){const have=(await Vault.list(k)).length;if(!have)continue;st.textContent=`AI পড়ছে: ${DOCS.find(x=>x.k===k).bn}…`;try{const r=await aiCheck(k,true);if(r)done.push(k)}catch(e){fail.push(k)}}
+  b.disabled=false;
+  if(!done.length&&!fail.length){st.textContent='আগে ARC বা পাসপোর্টের ছবি দিন।';return}
+  drawExp();$('eSt').textContent=(done.length?'✓ পড়া হয়েছে। তারিখগুলো কার্ডের সাথে মিলিয়ে নিন।':'')+(fail.length?' কিছু কাগজ পড়া গেল না, ইন্টারনেট দেখে আবার চেষ্টা করুন।':'')};
+ $('eRem').onclick=async()=>{const list=[];let id=300;
+  for(const e of EXP){const x=expDate(e);if(!x){id+=10;continue}for(const w of e.warn){const at=new Date(x.date+'T09:00:00');at.setDate(at.getDate()-w);if(at>new Date())list.push({id:id++,title:`ভিসা সহায়ক: ${e.bn}`,body:`${e.bn} শেষ হবে ${x.date.split('-').reverse().join('.')} — আর ${w} দিন বাকি।`,at})}id=Math.ceil((id+1)/10)*10}
+  if(!list.length){toast('মনে করানোর মতো কোনো ভবিষ্যৎ তারিখ নেই');return}
+  await remindMany(list)};
+ expCount();
+ f.innerHTML=`<button class="ghost full" id="expBack">← আবেদনের ধাপে ফিরুন</button>`;$('expBack').onclick=()=>{S.view='';save();draw()};
+}
+async function expCount(){try{const c=await Vault.counts();const e=$('ecount');if(e)e.textContent=`ব্যাগে আছে: ARC ${bn(c.arc||0)}টা, পাসপোর্ট ${bn(c.pass||0)}টা, TOPIK ${bn(c.ko||0)}টা ফাইল`}catch(e){}}
+async function remindMany(list){
+ if(NATIVE&&P.LocalNotifications){
+  try{const p=await P.LocalNotifications.requestPermissions();if(p.display!=='granted'){toast('নোটিফিকেশনের অনুমতি দেওয়া হয়নি');return}
+   await P.LocalNotifications.schedule({notifications:list.map(x=>({id:x.id,title:x.title,body:x.body,schedule:{at:x.at,allowWhileIdle:true}}))});toast(`✓ ${bn(list.length)}টা মনে করানো সেট হয়েছে`)}catch(e){toast('রিমাইন্ডার সেট হলো না')}
+  return}
+ const z=n=>String(n).padStart(2,'0');const d=x=>`${x.getUTCFullYear()}${z(x.getUTCMonth()+1)}${z(x.getUTCDate())}T${z(x.getUTCHours())}${z(x.getUTCMinutes())}00Z`;
+ let ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Labonno//Visa Helper//BN\r\n';
+ for(const x of list)ics+=`BEGIN:VEVENT\r\nUID:visa-${x.id}-${Date.now()}@labonnogroup\r\nDTSTAMP:${d(new Date())}\r\nDTSTART:${d(x.at)}\r\nDTEND:${d(new Date(x.at.getTime()+1800000))}\r\nSUMMARY:${x.title}\r\nDESCRIPTION:${x.body}\r\nBEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:${x.title}\r\nEND:VALARM\r\nEND:VEVENT\r\n`;
+ ics+='END:VCALENDAR\r\n';await saveFile('visa-reminders.ics',ics,'text/calendar','মেয়াদের রিমাইন্ডার');toast('ক্যালেন্ডারে যোগ করতে ফাইলটি খুলুন');
+}
+
 async function loginBox(){
  const box=$('loginBox');if(!box||!P.HiKorea)return;
  let st={has:false};try{st=await P.HiKorea.loginStatus()}catch(e){}
@@ -477,18 +542,18 @@ async function renderBag(){
   const ar=document.querySelector(`[data-air="${d.k}"]`);if(ar&&a){ar.innerHTML=`<b>${esc(a.summary||'')}</b>${(a.problems||[]).length?'<ul style="margin:4px 0 0;padding-left:18px">'+a.problems.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>':''}`;ar.style.color=a.status==='ok'?'#145c47':a.status==='problem'?'var(--red)':'var(--soft)'}}
  save();
 }
-async function aiCheck(k){
- const d=DOCS.find(x=>x.k===k),out=document.querySelector(`[data-air="${k}"]`);
+async function aiCheck(k,silent){
+ const d=DOCS.find(x=>x.k===k),out=document.querySelector(`[data-air="${k}"]`)||{style:{},set textContent(v){},set innerHTML(v){}};
  if(!S.aiConsent){if(!confirm('AI যাচাইয়ের জন্য এই কাগজের ছবি আমাদের সার্ভার হয়ে AI-এর কাছে যাবে। কোথাও জমা রাখা হবে না, যাচাই শেষে মুছে যাবে। রাজি?'))return;S.aiConsent=true;save()}
- const files=(await Vault.list(k)).slice(0,4);if(!files.length){toast('আগে কাগজের ছবি দিন');return}
+ const files=(await Vault.list(k)).slice(0,4);if(!files.length){if(!silent)toast('আগে কাগজের ছবি দিন');return null}
  out.style.color='var(--soft)';out.textContent='AI দেখছে… (১০–৩০ সেকেন্ড)';
  try{
   const payload={recipe:RECIPE.id,doc:k,kind:d.ai,ko:d.ko,ctx:{name:[S.f.sur,S.f.giv].filter(Boolean).join(' '),industry:S.ans.ind==='a'?'agriculture/fishery':'manufacturing/other',today:new Date().toISOString().slice(0,10)},files:[]};
   for(const r of files)payload.files.push({mime:r.type,data:await Vault.dataUrl(r)});
   const res=await fetch(aiUrl().replace(/\/$/,'')+'/check',{method:'POST',headers:{'Content-Type':'application/json','X-App-Key':APP_KEY},body:JSON.stringify(payload)});
   const j=await res.json();if(!res.ok)throw new Error(j.error||res.status);
-  S.ai[k]={status:j.status,summary:j.summary_bn,problems:j.problems_bn||[],at:Date.now()};save();renderBag();
- }catch(e){out.style.color='var(--red)';out.textContent='AI যাচাই করা গেল না: '+(e.message||e)+'। ইন্টারনেট দেখে আবার চেষ্টা করুন।'}
+  S.ai=S.ai||{};const fd={};for(const [a,b] of Object.entries(j.found||{})){if(/number|번호|no$|arc|passport_?no/i.test(a)&&a!=='number_last4')continue;fd[a]=typeof b==='string'?b.slice(0,80):b}S.ai[k]={status:j.status,summary:j.summary_bn,problems:j.problems_bn||[],found:fd,at:Date.now()};save();if(S.view!=='exp')renderBag();return S.ai[k];
+ }catch(e){out.style.color='var(--red)';out.textContent='AI যাচাই করা গেল না: '+(e.message||e)+'। ইন্টারনেট দেখে আবার চেষ্টা করুন।';if(silent)throw e;return null}
 }
 function secOf(k){return FIELDS.findIndex(s=>s.items.some(i=>i.k===k))}
 function copy(t){if(!t){toast('ঘরটা খালি');return}(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('কপি হয়েছে: '+t.slice(0,30))).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('কপি হয়েছে')}catch(e){toast('কপি হলো না, হাতে লিখুন')}a.remove()})}
@@ -498,6 +563,7 @@ async function backup(){const d=new Date().toISOString().slice(0,10);await saveF
 $('restoreFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='visa-e74'||!j.data)throw 0;S=Object.assign(blank(),j.data);save();closeSheet();draw();toast('✓ ব্যাকআপ থেকে তথ্য ফেরত এসেছে')}catch(err){toast('এটা ভিসা সহায়কের ব্যাকআপ ফাইল নয়')}};
 function wipe(){if(!confirm('সব তথ্য আর কাগজ মুছে যাবে। নিশ্চিত?'))return;try{Vault.clear()}catch(e){}S=blank();save();closeSheet();go(0);toast('সব তথ্য মুছে ফেলা হয়েছে')}
 function closeSheet(){$('sheet').classList.add('hide')}
+$('expBtn').onclick=()=>{S.view=S.view==='exp'?'':'exp';save();draw();window.scrollTo(0,0)};
 $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  <button class="ghost full" id="m_bk">💾 তথ্যের ব্যাকআপ রাখুন</button>
  <button class="ghost full" id="m_rs">📂 ব্যাকআপ থেকে ফেরত আনুন</button>

@@ -45,10 +45,15 @@ ${rule}
 Rules:
 - Look only at what is in the files. Never guess or invent values. If something cannot be read, say so.
 - If the file is a different document from the expected one, status is "problem".
-- Write summary_bn and problems_bn in simple Bengali (বাংলা) for a factory worker. Keep Korean document names in Korean.
+- Write summary_bn and EVERY item of problems_bn in simple Bengali (বাংলা script) for a factory worker — never in Korean or English sentences. Only Korean document names may stay in Korean.
 - summary_bn: one or two short sentences. problems_bn: short list of what must be fixed, empty if none.
 - status: "ok" (usable), "problem" (must fix), or "unclear" (cannot tell from the image).
-Reply with JSON only: {"status":"ok|problem|unclear","summary_bn":"...","problems_bn":["..."],"found":{"key":"value"}}`;
+- "found" must always contain these keys (use YYYY-MM-DD for dates, null when not visible on the document):
+  "doc_type" (what the document really is), "name", "visa_status" (stay status code such as E-9, E-7-4, H-2; only from a residence card or visa),
+  "issue_date", "expiry_date" (the document's own validity end, e.g. passport date of expiry),
+  "stay_expiry" (Korean residence card: the latest permitted period of stay end date, 체류기간 / 체류만료일 — look at the back side, the newest extension stamp or sticker wins),
+  "number_last4" (last 4 characters of the document number only, never the full number).
+Reply with JSON only: {"status":"ok|problem|unclear","summary_bn":"...","problems_bn":["..."],"found":{"doc_type":null,"name":null,"visa_status":null,"issue_date":null,"expiry_date":null,"stay_expiry":null,"number_last4":null}}`;
 }
 
 function parseJson(text) {
@@ -86,7 +91,14 @@ async function check(req, env) {
   const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
   const out = parseJson(text);
   if (!out || !/^(ok|problem|unclear)$/.test(out.status)) return json(req, { status: 'unclear', summary_bn: 'AI উত্তরটা বোঝা যায়নি। আবার চেষ্টা করুন।', problems_bn: [] });
-  return json(req, { status: out.status, summary_bn: String(out.summary_bn || ''), problems_bn: (out.problems_bn || []).map(String).slice(0, 8), found: out.found || {} });
+  const f = out.found || {}, found = {};
+  const dateOk = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  found.doc_type = f.doc_type ? String(f.doc_type).slice(0, 60) : null;
+  found.name = f.name ? String(f.name).slice(0, 80) : null;
+  found.visa_status = f.visa_status ? String(f.visa_status).slice(0, 12) : null;
+  for (const k of ['issue_date', 'expiry_date', 'stay_expiry']) found[k] = dateOk(f[k]);
+  found.number_last4 = f.number_last4 ? String(f.number_last4).replace(/[^0-9A-Za-z]/g, '').slice(-4) : null;
+  return json(req, { status: out.status, summary_bn: String(out.summary_bn || ''), problems_bn: (out.problems_bn || []).map(String).slice(0, 8), found });
 }
 
 /* /act: which button should be pressed next? Receives only the page outline (button texts and field labels, no personal values). */
@@ -132,7 +144,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, version: 2, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, version: 3, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get('X-App-Key') !== (env.APP_KEY || 'labonno-visa-v1')) return json(req, { error: 'not allowed' }, 403);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: 'OPENROUTER_API_KEY is not set' }, 500);
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env);
