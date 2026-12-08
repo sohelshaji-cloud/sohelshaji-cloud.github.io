@@ -155,6 +155,62 @@ public class HiKoreaPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /* ---------- 🔑 লগইন ও নাম্বার — the person's own list of logins, encrypted in the Keystore ---------- */
+
+    @PluginMethod
+    public void credSave(PluginCall call) {
+        JSObject e = call.getObject("entry", new JSObject());
+        try {
+            String id = CredStore.saveEntry(getContext(), e);
+            JSObject r = new JSObject(); r.put("ok", true); r.put("id", id);
+            call.resolve(r);
+        } catch (Exception ex) { call.reject("save failed: " + ex.getMessage()); }
+    }
+
+    @PluginMethod
+    public void credList(PluginCall call) {
+        try {
+            JSObject r = new JSObject(); r.put("ok", true);
+            r.put("items", CredStore.listEntries(getContext()));
+            call.resolve(r);
+        } catch (Exception ex) { call.reject("list failed: " + ex.getMessage()); }
+    }
+
+    @PluginMethod
+    public void credReveal(PluginCall call) {
+        try {
+            org.json.JSONObject o = CredStore.reveal(getContext(), call.getString("id", ""));
+            if (o == null) { call.reject("not found"); return; }
+            JSObject r = new JSObject(); r.put("ok", true);
+            r.put("user", o.optString("user", "")); r.put("secret", o.optString("secret", ""));
+            call.resolve(r);
+        } catch (Exception ex) { call.reject("reveal failed: " + ex.getMessage()); }
+    }
+
+    @PluginMethod
+    public void credDel(PluginCall call) {
+        try {
+            CredStore.delEntry(getContext(), call.getString("id", ""));
+            JSObject r = new JSObject(); r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception ex) { call.reject("delete failed: " + ex.getMessage()); }
+    }
+
+    @PluginMethod
+    public void credClear(PluginCall call) {
+        try {
+            CredStore.clearEntries(getContext());
+            JSObject r = new JSObject(); r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception ex) { call.reject("clear failed: " + ex.getMessage()); }
+    }
+
+    @PluginMethod
+    public void credCount(PluginCall call) {
+        JSObject r = new JSObject(); r.put("ok", true); r.put("count", CredStore.entryCount(getContext()));
+        call.resolve(r);
+    }
+
     private TextRecognizer reader;
 
     /** Reads text from a photo on the phone itself (no internet). Tries turned photos too, until MRZ lines (<<<) show up. */

@@ -133,13 +133,14 @@ ul.ck li em{font-style:normal;display:inline-block;white-space:nowrap;font-size:
 <script src="js/recipes/epassport.js"></script>
 <script src="js/vault.js"></script>
 <script src="js/bag.js"></script>
+<script src="js/cred.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.2.0';
+const VERSION='4.3.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -616,17 +617,23 @@ function drawHub(){
  f.innerHTML=`<button class="go full" id="hStart">${S.maxSt?`আবেদন চালিয়ে যান (ধাপ ${bn((PAGE_STEP[S.st]||0)+1)} / ৫)`:'▶ আবেদন শুরু করুন'}</button>`;$('hStart').onclick=()=>go(S.st||0);
 }
 /* ---------- 📁 আমার প্রয়োজনীয় কাগজপত্র (own papers folder — AI reads each paper once) ---------- */
+/* ---------- 📁 আমার প্রয়োজনীয় কাগজপত্র + 🔑 লগইন ও নাম্বার ---------- */
+function bagTab(){return S.bagTab==='cred'?'cred':'docs'}
+function catName(k){const c=window.Bag.CATS.filter(x=>x.k===(k||'etc'))[0];return c?c.t:'📄 অন্যান্য'}
+function kindName(k){const c=window.Cred.KINDS.filter(x=>x.k===(k||'other'))[0];return c?c.t:'🔖 অন্যান্য'}
+
 function bagRowHTML(m){
  const ai=m.ai,fl=(ai&&ai.fields)||null;
  const keys=fl?window.Bag.ORDER.filter(k=>fl[k]):[];
  return `<div class="card">
-  <div class="row" style="border:0;min-height:auto;padding:0"><i>${ai?'📄':'🕓'}</i><span>${esc((ai&&ai.type_bn)||m.label||'কাগজ')}</span><em ${ai?'':'style="background:#eef2f1;color:var(--soft)"'}>${ai?'✅ পড়া হয়েছে':'পড়া হয়নি'}</em></div>
+  <div class="row" style="border:0;min-height:auto;padding:0"><i>${ai?'📄':'🕓'}</i><span>${esc((ai&&ai.type_bn)||m.label||'কাগজ')}</span><em style="font-size:11px">${esc(catName(m.cat))} · ${ai?'✅':'⏳'}</em></div>
   ${ai&&ai.summary_bn?`<p class="lead">${esc(ai.summary_bn)}</p>`:''}
   ${keys.length?`<dl class="kv">${keys.map(k=>`<dt>${esc(window.Bag.FIELD_BN[k]||k)}</dt><dd>${esc(fl[k])}</dd>`).join('')}</dl>`:''}
   ${ai&&ai.number_last4?`<p class="ocr">নম্বরের শেষ ৪: ••••${esc(ai.number_last4)} — পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`:''}
   <div class="grid2">
    ${ai?'':`<button class="go small" data-bread="${m.id}">🤖 পড়ে রাখুন</button>`}
    <button class="ghost small" data-bsee="${m.id}">👁 কাগজ</button>
+   <button class="ghost small" data-bcat="${m.id}">📂 ফোল্ডার</button>
    <button class="ghost small" data-bdel="${m.id}">🗑 মুছুন</button>
   </div></div>`;
 }
@@ -637,34 +644,121 @@ async function bagSee(id){
  $('sheetBody').innerHTML=`<h2>${esc((m&&m.label)||'কাগজ')}</h2>${isImg?`<img src="${u}" style="width:100%;border-radius:12px" alt="">`:`<p class="lead">PDF ফাইল। ফোনের ফাইল ম্যানেজার থেকে খুলতে হবে।</p>`}<button class="ghost full" id="bagSeeX">বন্ধ করুন</button>`;
  $('sheet').classList.remove('hide');$('bagSeeX').onclick=()=>$('sheet').classList.add('hide');
 }
+function bagPickCat(id){
+ const m=window.Bag.get(id)||{};
+ $('sheetBody').innerHTML=`<h2>📂 কোন ফোল্ডারে রাখবেন?</h2>
+  ${window.Bag.CATS.map(c=>`<button class="${((m.cat||'etc')===c.k)?'go':'ghost'} full small" data-setcat="${c.k}" style="margin:4px 0">${c.t}${((m.cat||'etc')===c.k)?' ✓':''}<small style="display:block;opacity:.75;font-weight:400">${esc(c.bn)}</small></button>`).join('')}
+  <button class="ghost full" id="catX">বাতিল</button>`;
+ $('sheet').classList.remove('hide');
+ $('catX').onclick=()=>$('sheet').classList.add('hide');
+ $('sheetBody').querySelectorAll('[data-setcat]').forEach(b=>b.onclick=()=>{window.Bag.setCat(id,b.dataset.setcat);$('sheet').classList.add('hide');toast('✓ '+catName(b.dataset.setcat)+' ফোল্ডারে রাখা হলো');drawBag()});
+}
 async function bagAdd(files){
  for(const file of files){
   const id=await window.Bag.addFile(file,'','');
   if(!id){toast('ফাইলটা রাখা গেল না');continue}
   toast('রাখা হয়েছে — AI পড়ছে…');
-  try{await window.Bag.read(id);toast('✅ AI পড়ে মনে রেখেছে')}
+  try{const j=await window.Bag.read(id);toast('✅ পড়া হলো → '+catName(j.cat||window.Bag.guessCat(j))+' ফোল্ডারে রাখা হলো')}
   catch(e){toast('AI পড়তে পারল না: '+(e.message||e)+' — "🤖 পড়ে রাখুন" দিয়ে আবার চেষ্টা করুন')}
  }
  drawBag();
 }
-function drawBag(){
- const v=$('view'),f=$('foot');
- const all=window.Bag.list(),st=window.Bag.stats();
- v.innerHTML=`<h1>📁 আমার প্রয়োজনীয় কাগজপত্র</h1>
- <p class="lead">আপনার সব কাগজ এখানে জমা রাখুন। অ্যাপ একবার পড়ে মনে রাখবে — এরপর কোনো আবেদনে আর ছবি/PDF থেকে আবার পড়তে হবে না, শুধু তথ্য নিয়ে নেবে।</p>
+function bagDocsTab(){
+ const all=window.Bag.list(),cnt=window.Bag.counts(),st=window.Bag.stats(),cat=S.bagCat||'';
+ const shown=cat?all.filter(x=>(x.cat||'etc')===cat):all;
+ return `<p class="lead">আপনার সব কাগজ এখানে জমা রাখুন। অ্যাপ একবার পড়ে মনে রাখবে — এরপর কোনো আবেদনে আর ছবি/PDF থেকে আবার পড়তে হবে না।</p>
  <div class="card"><div class="row" style="border:0;min-height:auto;padding:0"><i>📦</i><span>মোট ${bn(st.total)}টা কাগজ</span><em>${bn(st.done)}টা পড়া হয়েছে</em></div>
   ${st.pending?`<p class="ocr">${bn(st.pending)}টা এখনো পড়া হয়নি — "🤖 পড়ে রাখুন" চাপুন।</p>`:''}</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+  <button class="${cat?'ghost':'dark'} small" data-bc="">সব ${bn(all.length)}</button>
+  ${window.Bag.CATS.filter(c=>cnt[c.k]).map(c=>`<button class="${cat===c.k?'dark':'ghost'} small" data-bc="${c.k}">${c.t} ${bn(cnt[c.k])}</button>`).join('')}
+ </div>
  <div class="grid2">
   <label class="btn go small">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" id="bagCam" style="position:absolute;width:1px;height:1px;opacity:0"></label>
   <label class="btn ghost small">📁 ছবি / PDF দিন<input type="file" accept="image/*,application/pdf" multiple id="bagFile" style="position:absolute;width:1px;height:1px;opacity:0"></label>
  </div>
- ${all.length?all.map(bagRowHTML).join(''):`<div class="card"><h2>এখনো খালি</h2><p class="lead">উপরের বাটন দিয়ে আপনার কাগজ রাখুন — পাসপোর্ট, রেজিস্ট্রেশন কার্ড, সার্টিফিকেট, চুক্তি, যেকোনো কিছু। ছবি বা PDF দুটোই চলবে।</p></div>`}
- <p class="ocr">🔒 আপনার কাগজগুলো শুধু এই ফোনেই থাকে। AI শুধু একবার পড়ে তথ্য বের করে — কাগজের পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`;
- $('bagCam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
- $('bagFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
- v.querySelectorAll('[data-bread]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='🤖 পড়ছে…';try{await window.Bag.read(b.dataset.bread);toast('✅ পড়া হয়েছে')}catch(e){toast('পারল না: '+(e.message||e))}drawBag()});
- v.querySelectorAll('[data-bsee]').forEach(b=>b.onclick=()=>bagSee(b.dataset.bsee));
- v.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async()=>{if(!confirm('এই কাগজটা মুছে ফেলবেন?'))return;await window.Bag.remove(b.dataset.bdel);toast('মুছে ফেলা হয়েছে');drawBag()});
+ ${shown.length?shown.map(bagRowHTML).join(''):`<div class="card"><h2>${cat?'এই ফোল্ডারে কিছু নেই':'এখনো খালি'}</h2><p class="lead">উপরের বাটন দিয়ে আপনার কাগজ রাখুন — পাসপোর্ট, আইডি কার্ড, সার্টিফিকেট, চুক্তি, যেকোনো কিছু। ছবি বা PDF দুটোই চলবে। অ্যাপ নিজেই ঠিক ফোল্ডারে রেখে দেবে।</p></div>`}
+ <p class="ocr">🔒 আপনার কাগজগুলো শুধু এই ফোনেই থাকে। AI একবার পড়ে তথ্য বের করে — কাগজের পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`;
+}
+function credRowHTML(c){
+ return `<div class="card">
+  <div class="row" style="border:0;min-height:auto;padding:0"><i>🔑</i><span>${esc(c.label||kindName(c.kind))}</span><em style="font-size:11px">${esc(kindName(c.kind))}</em></div>
+  <dl class="kv">
+   <dt>ইউজার / নম্বর</dt><dd><b>${esc(c.userMask||'—')}</b></dd>
+   ${c.hasSecret?`<dt>পাসওয়ার্ড</dt><dd><b>${esc(c.secretMask)}</b></dd>`:''}
+   ${c.note?`<dt>নোট</dt><dd>${esc(c.note)}</dd>`:''}
+  </dl>
+  <div class="grid2">
+   <button class="ghost small" data-crev="${c.id}">👁 দেখুন</button>
+   <button class="ghost small" data-cp="${c.id}">📋 কপি</button>
+   <button class="ghost small" data-cedit="${c.id}">✏️ বদলান</button>
+   <button class="ghost small" data-cdel="${c.id}">🗑 মুছুন</button>
+  </div></div>`;
+}
+async function credTab(){
+ let items=[];try{items=await window.Cred.list()}catch(e){}
+ return `<p class="lead">আপনার ফোন নম্বর, ইমেইল, ওয়েবসাইটের আইডি-পাসওয়ার্ড — সব এখানে রাখুন। যেকোনো আবেদনের সময় এখান থেকেই নিতে পারবেন, বারবার লিখতে হবে না।</p>
+ <div class="card" style="background:${window.Cred.secure?'#eef7f2':'#fdf6e3'}"><p class="lead" style="margin:0">${window.Cred.secure?'🔒 <b>ফোনের Android Keystore-এ তালাবদ্ধ।</b> পাসওয়ার্ড কোথাও যায় না — এমনকি AI-তেও না।':'⚠️ <b>ব্রাউজারে চলছে,</b> তাই সত্যিকারের এনক্রিপশন নেই। ফোনের অ্যাপে রাখলে Keystore-এ তালাবদ্ধ হবে।'}</p></div>
+ <button class="go full" id="credAdd">➕ নতুন লগইন / নাম্বার যোগ করুন</button>
+ ${items.length?items.map(credRowHTML).join(''):`<div class="card"><h2>এখনো খালি</h2><p class="lead">উপরের বাটনে চাপ দিয়ে আপনার ফোন নম্বর বা কোনো অ্যাকাউন্টের আইডি-পাসওয়ার্ড রাখুন। ফোনেই তালাবদ্ধ থাকবে।</p></div>`}`;
+}
+async function credForm(id){
+ const items=await window.Cred.list();
+ const c=id?(items.filter(x=>x.id===id)[0]||null):null;
+ const real=id?((await window.Cred.reveal(id))||{user:'',secret:''}):{user:'',secret:''};
+ $('sheetBody').innerHTML=`<h2>${id?'✏️ বদলান':'➕ নতুন লগইন / নাম্বার'}</h2>
+  <label class="f"><span>ধরন</span><select id="crKind">${window.Cred.KINDS.map(k=>`<option value="${k.k}"${c&&c.kind===k.k?' selected':''}>${k.t}</option>`).join('')}</select></label>
+  <label class="f"><span>নাম / শিরোনাম</span><input type="text" id="crLabel" value="${esc((c&&c.label)||'')}" placeholder="যেমন: আমার ইমেইল, KB ব্যাংক" autocomplete="off"></label>
+  <label class="f"><span>ইউজার / নম্বর / আইডি</span><input type="text" id="crUser" value="${esc(real.user||'')}" autocomplete="off"></label>
+  <label class="f"><span>পাসওয়ার্ড</span><input type="text" id="crSecret" value="${esc(real.secret||'')}" autocomplete="off"></label>
+  <button class="ghost small full" id="crGen">🎲 শক্ত পাসওয়ার্ড বানান</button>
+  <label class="f"><span>নোট (না দিলেও চলবে)</span><input type="text" id="crNote" value="${esc((c&&c.note)||'')}" autocomplete="off"></label>
+  <div class="grid2"><button class="go" id="crSave">✓ রাখুন</button><button class="ghost" id="crX">বাতিল</button></div>
+  <p class="ocr">🔒 ${window.Cred.secure?'ফোনের Android Keystore-এ তালাবদ্ধ থাকবে।':'ব্রাউজারে — সত্যিকারের এনক্রিপশন নেই।'}</p>`;
+ $('sheet').classList.remove('hide');
+ $('crGen').onclick=()=>{$('crSecret').value=window.Cred.genPw(16);toast('🎲 নতুন পাসওয়ার্ড বসানো হলো')};
+ $('crX').onclick=()=>$('sheet').classList.add('hide');
+ $('crSave').onclick=async()=>{
+  const e={id:id||'',kind:$('crKind').value,label:$('crLabel').value.trim(),user:$('crUser').value.trim(),secret:$('crSecret').value,note:$('crNote').value.trim()};
+  if(!e.label)e.label=kindName(e.kind).replace(/^[^ ]+ /,'');
+  if(!e.user&&!e.secret)return toast('ইউজার বা পাসওয়ার্ড অন্তত একটা দিন');
+  try{await window.Cred.save(e);$('sheet').classList.add('hide');toast('✓ রাখা হয়েছে');drawBag()}
+  catch(err){toast('রাখা গেল না: '+(err.message||err))}
+ };
+}
+async function drawBag(){
+ const v=$('view'),f=$('foot'),tab=bagTab();
+ v.innerHTML=`<h1>📁 আমার প্রয়োজনীয় কাগজপত্র</h1>
+ <div style="display:flex;gap:8px;margin:6px 0 10px">
+  <button class="${tab==='docs'?'dark':'ghost'}" id="tabDocs" style="flex:1">📄 কাগজপত্র</button>
+  <button class="${tab==='cred'?'dark':'ghost'}" id="tabCred" style="flex:1">🔑 লগইন ও নাম্বার</button>
+ </div>
+ ${tab==='docs'?bagDocsTab():await credTab()}`;
+ $('tabDocs').onclick=()=>{S.bagTab='docs';save();drawBag()};
+ $('tabCred').onclick=()=>{S.bagTab='cred';save();drawBag()};
+ if(tab==='docs'){
+  $('bagCam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
+  $('bagFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
+  v.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{S.bagCat=b.dataset.bc;save();drawBag()});
+  v.querySelectorAll('[data-bread]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='🤖 পড়ছে…';try{const j=await window.Bag.read(b.dataset.bread);toast('✅ '+catName(j.cat||window.Bag.guessCat(j))+' ফোল্ডারে রাখা হলো')}catch(e){toast('পারল না: '+(e.message||e))}drawBag()});
+  v.querySelectorAll('[data-bsee]').forEach(b=>b.onclick=()=>bagSee(b.dataset.bsee));
+  v.querySelectorAll('[data-bcat]').forEach(b=>b.onclick=()=>bagPickCat(b.dataset.bcat));
+  v.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async()=>{if(!confirm('এই কাগজটা মুছে ফেলবেন?'))return;await window.Bag.remove(b.dataset.bdel);toast('মুছে ফেলা হয়েছে');drawBag()});
+ }else{
+  $('credAdd').onclick=()=>credForm('');
+  v.querySelectorAll('[data-crev]').forEach(b=>b.onclick=async()=>{
+   const r=await window.Cred.reveal(b.dataset.crev);if(!r)return toast('খোলা গেল না');
+   $('sheetBody').innerHTML=`<h2>👁 দেখুন</h2><dl class="kv"><dt>ইউজার / নম্বর</dt><dd>${esc(r.user||'—')}</dd>${r.secret?`<dt>পাসওয়ার্ড</dt><dd>${esc(r.secret)}</dd>`:''}</dl>
+    <button class="ghost full small" id="crvCopy">📋 কপি করুন</button><button class="ghost full" id="crvX">বন্ধ করুন</button>
+    <p class="ocr">এটা শুধু এখনই দেখানো হলো — কোথাও সেভ হয়নি।</p>`;
+   $('sheet').classList.remove('hide');
+   $('crvCopy').onclick=()=>copy((r.user?'ইউজার: '+r.user+'\n':'')+(r.secret?'পাসওয়ার্ড: '+r.secret:''));
+   $('crvX').onclick=()=>$('sheet').classList.add('hide');
+  });
+  v.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const r=await window.Cred.reveal(b.dataset.cp);if(!r)return toast('কপি করা গেল না');copy((r.user?'ইউজার: '+r.user+'\n':'')+(r.secret?'পাসওয়ার্ড: '+r.secret:''))});
+  v.querySelectorAll('[data-cedit]').forEach(b=>b.onclick=()=>credForm(b.dataset.cedit));
+  v.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!confirm('এই লগইনটা মুছে ফেলবেন?'))return;await window.Cred.del(b.dataset.cdel);toast('মুছে ফেলা হয়েছে');drawBag()});
+ }
  f.innerHTML=`<button class="ghost full" id="bagBack">🏠 হোমে ফিরুন</button>`;
  $('bagBack').onclick=()=>open_('home');
 }
@@ -704,39 +798,64 @@ async function startEpass(){
 function drawBpass(){
  const v=$('view'),f=$('foot'),R=window.RECIPE_EPASS;if(!R)return open_('home');
  if(!S.ef)S.ef={};
- const esc2=esc;
+ const esc2=esc,st=window.Bag.stats(),cv=window.Bag.coverage(['name','father','mother','dob','address_bd','phone','email']);
  v.innerHTML=`<h1>🛂 বাংলাদেশ ই-পাসপোর্ট</h1>
  <p class="lead">${esc2(R.sub)} · পোর্টাল: epassport.gov.bd</p>
  <div class="info">${R.notice.map(x=>'• '+esc2(x)).join('<br>')}</div>
- <div class="card"><h2>১. যোগ্যতা</h2><ul class="big">
+ <div class="card" style="border:2px solid var(--go)">
+  <h2>১. আগে আপনার কাগজ দিন — AI নিজেই পড়ে নেবে</h2>
+  <p class="lead">ফরম পূরণের আগে কাগজ পড়িয়ে নিন। একবার পড়লে আর কখনো ছবি/PDF থেকে পড়তে হবে না — তথ্য এখান থেকেই বসে যাবে।</p>
+  <div class="row" style="border:0;min-height:auto;padding:0"><i>📦</i><span>${bn(st.total)}টা কাগজ রাখা আছে</span><em>${bn(st.done)}টা পড়া · ${bn(st.pending)}টা বাকি</em></div>
+  <div class="grid2">
+   <button class="go small" id="epReadAll">🤖 এক চাপে কাগজ পড়ে ফরম ভরে দাও</button>
+   <button class="ghost small" id="epBag">📁 আমার কাগজপত্র</button>
+  </div>
+  ${cv.have?`<p class="ocr">এখনই ${bn(cv.have)}/${bn(cv.of)}টা তথ্য কাগজ থেকে নেওয়া যাবে।</p>`:'<p class="ocr">এখনো কাগজ দেওয়া হয়নি — "📁 আমার কাগজপত্র" দিয়ে পাসপোর্ট/NID রাখুন।</p>'}
+ </div>
+ <div class="card"><h2>২. আমার তথ্য (ফরম)</h2>
+  <p class="lead" style="font-size:14px">পাসপোর্ট/NID মিলিয়ে হুবহু লিখুন (একবার)। ফোনেই থাকে — সাইটে বসাতে সাহায্য করবে।</p>
+  ${EFIELDS.map(([k,t])=>`<label class="f"><span>${t}</span><input type="text" data-ef="${k}" value="${esc2(S.ef[k]||'')}" autocomplete="off"></label>`).join('')}
+  <div class="grid2">
+   <button class="dark small" id="efFromBag">📁 কাগজ থেকে নিন</button>
+   <button class="ghost small" id="efFromCred">🔑 লগইন থেকে নিন</button>
+  </div>
+  <button class="ghost small full" id="efCopy">📋 সব তথ্য একসাথে কপি করুন</button></div>
+ <div class="card"><h2>৩. যোগ্যতা</h2><ul class="big">
   <li>NID আছে, অথবা ১৭-ডিজিট অনলাইন-ভেরিফায়েবল জন্ম নিবন্ধন (ইংরেজি)।</li>
   <li>নবায়ন (Re-Issue) করলে পুরনো পাসপোর্টের মেয়াদ ১ বছরের কম হলে সহজে হয়।</li>
   <li>আপনি থাকেন দক্ষিণ কোরিয়ায় — মিশন নির্বাচন <b>Seoul</b>।</li></ul></div>
- <div class="card"><h2>২. কাগজের তালিকা</h2>${R.docs.map(d=>`<div class="doc" style="grid-template-columns:minmax(0,1fr)">
+ <div class="card"><h2>৪. কাগজের তালিকা</h2>${R.docs.map(d=>`<div class="doc" style="grid-template-columns:minmax(0,1fr)">
   <div class="bar"><b>${esc2(d.bn)}</b><span class="pill">${d.need==='cond'?'দরকার হলে':d.need==='auto'?'দূতাবাসে':''}</span></div><small>${esc2(d.d)}</small></div>`).join('')}</div>
- <div class="card"><h2>৩. আমার তথ্য</h2>
-  <p class="lead" style="font-size:14px">পাসপোর্ট/NID মিলিয়ে হুবহু লিখুন (একবার)। ফোনেই থাকে — সাইটে বসাতে সাহায্য করবে।</p>
-  ${EFIELDS.map(([k,t])=>`<label class="f"><span>${t}</span><input type="text" data-ef="${k}" value="${esc2(S.ef[k]||'')}" autocomplete="off"></label>`).join('')}
-  <button class="dark small full" id="efFromBag">📁 আমার কাগজপত্র থেকে নিন</button>
-  <button class="ghost small full" id="efCopy">📋 সব তথ্য একসাথে কপি করুন</button></div>
- ${(R.signin&&R.signin.steps&&R.signin.steps.length)?`<div class="card"><h2>৪. পোর্টালে অ্যাকাউন্ট ও সাইন ইন</h2>
+ ${(R.signin&&R.signin.steps&&R.signin.steps.length)?`<div class="card"><h2>৫. পোর্টালে অ্যাকাউন্ট ও সাইন ইন</h2>
   <p class="lead">${esc2(R.signin.ready||'')}</p>
   <ul class="big">${R.signin.steps.map((s,i)=>`<li>${bn(i+1)}. ${String(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</li>`).join('')}</ul></div>`:''}
- <div class="card"><h2>৫. ধাপে ধাপে কী হবে</h2><ul class="big">${R.steps.map((s,i)=>`<li>${bn(i+1)}. ${esc2(s)}</li>`).join('')}</ul></div>
- <div class="card"><h2>৬. দূতাবাস ও পোর্টাল</h2>
+ <div class="card"><h2>৬. ধাপে ধাপে কী হবে</h2><ul class="big">${R.steps.map((s,i)=>`<li>${bn(i+1)}. ${esc2(s)}</li>`).join('')}</ul></div>
+ <div class="card"><h2>৭. দূতাবাস ও পোর্টাল</h2>
   <p class="lead">${esc2(R.contact.t)}</p>
   <button class="ghost small full" id="epEmb">🏛️ দূতাবাসের সাইট খুলুন</button>
   <button class="ghost small full" id="epPor">🌐 পোর্টাল নিজে খুলুন</button></div>`;
  v.querySelectorAll('[data-ef]').forEach(i=>{const h=()=>{S.ef[i.dataset.ef]=i.value;save()};i.oninput=h;i.onchange=h});
- $('efCopy').onclick=()=>copy(EFIELDS.map(([k,t])=>t+': '+(S.ef[k]||'')).join('\n'));
- $('efFromBag').onclick=()=>{
-  const v=window.Bag.values();let n=0;
-  if(v.name){const p=String(v.name).trim().split(/\s+/);if(p.length>1){S.ef.giv=p.slice(0,-1).join(' ');S.ef.sur=p.slice(-1)[0]}else S.ef.sur=v.name;n+=2}
+ function fillFromBag(vv){
+  let n=0;
+  if(vv.name){const p=String(vv.name).trim().split(/\s+/);if(p.length>1){S.ef.giv=p.slice(0,-1).join(' ');S.ef.sur=p.slice(-1)[0]}else S.ef.sur=vv.name;n+=2}
   const put=(k,val)=>{if(val){S.ef[k]=val;n++}};
-  put('father',v.father);put('mother',v.mother);put('dob',v.dob);put('addr_bd',v.address_bd);put('addr_kr',v.address_kr);put('phone',v.phone);put('email',v.email);
-  save();
-  if(!n)return toast('কাগজপত্রে এখনো কিছু পড়া হয়নি — আগে 📁 আমার কাগজপত্র থেকে "পড়ে রাখুন" চাপুন');
-  toast('✓ '+bn(n)+'টা তথ্য কাগজ থেকে বসানো হয়েছে');drawBpass();
+  put('father',vv.father);put('mother',vv.mother);put('dob',vv.dob);put('addr_bd',vv.address_bd);put('addr_kr',vv.address_kr);put('phone',vv.phone);put('email',vv.email);
+  save();return n;
+ }
+ $('efCopy').onclick=()=>copy(EFIELDS.map(([k,t])=>t+': '+(S.ef[k]||'')).join('\n'));
+ $('efFromBag').onclick=()=>{const n=fillFromBag(window.Bag.values());if(!n)return toast('কাগজপত্রে এখনো কিছু পড়া হয়নি — উপরে ১ নম্বরে "🤖 এক চাপে কাগজ পড়ে ফরম ভরে দাও" চাপুন');toast('✓ '+bn(n)+'টা তথ্য কাগজ থেকে বসানো হয়েছে');drawBpass()};
+ $('efFromCred').onclick=async()=>{const q=await window.Cred.values();let n=0;if(q.phone){S.ef.phone=q.phone;n++}if(q.email){S.ef.email=q.email;n++}save();toast(n?'✓ '+bn(n)+'টা যোগাযোগের তথ্য বসানো হয়েছে':'🔑 "লগইন ও নাম্বার"-এ ফোন বা ইমেইল রাখা নেই');drawBpass()};
+ $('epBag').onclick=()=>open_('bag');
+ $('epReadAll').onclick=async()=>{
+  const b=$('epReadAll');
+  if(!window.Bag.stats().pending){const n=fillFromBag(window.Bag.values());toast(n?'✓ সব কাগজ পড়া আছে — '+bn(n)+'টা তথ্য ফরমে বসানো হলো':'কাগজপত্রে কিছু নেই — আগে কাগজ দিন');return drawBpass()}
+  b.disabled=true;b.textContent='🤖 পড়ছে…';
+  try{
+   const r=await window.Bag.readAll((i,t)=>{b.textContent='🤖 পড়ছে '+bn(i)+'/'+bn(t)+'…'});
+   const n=fillFromBag(window.Bag.values());
+   toast('✅ '+bn(r.read)+'টা কাগজ পড়া হলো'+(r.failed?', '+bn(r.failed)+'টা পারল না':'')+' — '+bn(n)+'টা তথ্য ফরমে বসানো হলো');
+  }catch(e){toast('পড়তে পারল না: '+(e.message||e))}
+  drawBpass();
  };
  $('epEmb').onclick=()=>openUrl(R.contact.site);
  $('epPor').onclick=()=>openUrl(R.contact.portal);
