@@ -47,14 +47,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add visa && git commit -m "Publish visa app build ${GITHUB_SHA::7}" || exit 0
           git push
-      - name: Publish debug APK to GitHub Pages
-        if: env.VISA_KEYSTORE == ''
-        working-directory: .
-        run: |
-          mkdir -p visa/app
-          cp src/visa-app/android/app/build/outputs/apk/debug/app-debug.apk visa/app/VisaSohayok-debug.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add visa/app/VisaSohayok-debug.apk
-          git commit -m "Publish debug APK ${GITHUB_SHA::7}" || exit 0
-          git push
+      # NOTE: no debug APK is published here. A debug-signed APK cannot upgrade the
+      # release-signed app already on the phone ("package conflicts"). The debug APK is
+      # uploaded as a CI artifact only; to publish, download it and re-sign it with
+      # ../VisaSohayok-keys/visa-upload.keystore (cert SHA-256 847e44bd…77c3), then commit
+      # the result over visa/app/VisaSohayok.apk.
