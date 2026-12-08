@@ -547,7 +547,9 @@ public class FetchActivity extends AppCompatActivity {
         final String note;
         try {
             JSONObject b = new JSONObject();
-            try { b.put("version", BuildConfig.VERSION_NAME); } catch (Throwable ignored) { }
+            String vn = "";
+            try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) { }
+            b.put("version", vn);
             b.put("site", site == null ? "" : site);
             b.put("goal", goal == null ? "" : goal);
             b.put("why", why == null ? "" : why);
