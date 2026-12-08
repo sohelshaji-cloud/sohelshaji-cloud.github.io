@@ -28,7 +28,9 @@
     name: 'নাম', father: 'বাবার নাম', mother: 'মায়ের নাম', dob: 'জন্মতারিখ', sex: 'লিঙ্গ',
     nationality: 'জাতীয়তা', address_kr: 'কোরিয়ার ঠিকানা', address_bd: 'দেশের ঠিকানা',
     phone: 'ফোন নম্বর', email: 'ইমেইল', issue_date: 'ইস্যুর তারিখ', expiry_date: 'মেয়াদ শেষ',
-    employer: 'মালিক / কোম্পানি', workplace: 'কর্মস্থল'
+    employer: 'মালিক / কোম্পানি', workplace: 'কর্মস্থল',
+    nid: 'NID নম্বর', brc: 'জন্ম নিবন্ধন নম্বর', passport_no: 'পাসপোর্ট নম্বর',
+    arc: 'কোরিয়ার রেজিস্ট্রেশন নম্বর', id_number: 'অন্য আইডি নম্বর'
   };
   var ORDER = Object.keys(FIELD_BN);
 
@@ -106,6 +108,11 @@
     if (!meta) throw new Error('কাগজটি খুঁজে পাওয়া গেল না');
     var url = await dataUrlOf(id);
     if (!url) throw new Error('ফাইলটি পড়া গেল না');
+    /* the AI accepts up to ~12 MB; say so in plain words instead of letting it fail silently */
+    if (url.length * 0.75 > 11.5 * 1024 * 1024) {
+      var mb = (url.length * 0.75 / 1048576).toFixed(1);
+      throw new Error('কাগজটি অনেক বড় (' + mb + ' MB)। এক পাতার ছবি তুলে দিন, বা ছোট PDF দিন।');
+    }
     var r = await fetch(aiUrl() + '/doc', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-App-Key': APP_KEY },

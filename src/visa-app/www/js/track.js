@@ -188,9 +188,26 @@
   }
   function bg() { return load(); }
 
+  /* the app itself failed (not the site) — always show it, with a way forward */
+  function fail(bn, fix, at) {
+    var r = load() || blank();
+    note(bn || 'কাজটা শেষ করা গেল না', 'warn');
+    r = load() || r;
+    r.endedAt = 0;
+    r.problem = {
+      bn: bn || 'কাজটা শেষ করা গেল না',
+      fix: fix || 'আবার চেষ্টা করুন। না হলে 🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।',
+      at: at ? String(at).slice(0, 200) : '',
+      act: null,
+      phase: r.cur || null
+    };
+    save(r);
+    return r.problem;
+  }
+
   window.Track = {
     PHASES: PHASES, phasesFor: phasesFor, phaseOf: phaseOf, fixFor: fixFor,
-    begin: begin, note: note, pull: pull, read: read, state: state, clear: clear, bg: bg,
+    begin: begin, note: note, pull: pull, read: read, state: state, clear: clear, bg: bg, fail: fail,
     /* helper for the pages that drive a run */
     started: function () { var r = load(); return r && !r.endedAt ? r : null; },
     end: function (msg) { note(msg || '✓ কাজ শেষ', 'ok'); var r = load(); if (r) { r.endedAt = Date.now(); save(r); } }

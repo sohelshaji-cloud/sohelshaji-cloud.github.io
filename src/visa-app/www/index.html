@@ -68,6 +68,18 @@ input.bad{border-color:var(--red)}
 .kv dt{font-size:13px;color:var(--soft)}.kv dt small{display:block;font-family:"Noto Sans KR";font-size:12px;color:var(--ink)}
 .kv dd{margin:0;font-weight:600;overflow-wrap:anywhere;grid-column:1}
 .kv .cp{grid-column:2;grid-row:1/3}
+/* .kvx — a plain "label on top, value below" row. Use this for any list the person READS.
+   (.kv puts the value in column 1 and the label on the right, which reads backwards and
+    mis-pairs as soon as a value or a label wraps — never use .kv for read-out lists.) */
+.kvx{display:flex;flex-direction:column;gap:3px;padding:9px 2px;border-top:1px solid #eef2f1}
+.kvx:first-child{border-top:0}
+.kvx .k{font-size:12.5px;color:var(--soft);line-height:1.3}
+.kvx .v{font-size:16.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.kvx .src{font-size:11.5px;color:var(--soft);font-weight:500}
+.kvx .v .cp{margin-top:4px}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--go);vertical-align:middle;animation:pl 1.05s ease-in-out infinite}
+@keyframes pl{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.62)}}
+.nowrow{display:flex;gap:9px;align-items:flex-start;margin:10px 0 2px;font-size:15.5px;font-weight:600;line-height:1.35}
 .prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:8px;background:var(--pine);width:0}
 pre.msg{white-space:pre-wrap;font:15px/1.6 "Noto Sans KR",sans-serif;background:var(--mist);border-radius:12px;padding:12px;margin:0}
 ol.guide{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
@@ -142,7 +154,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.4.0';
+const VERSION='4.5.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -631,7 +643,7 @@ function bagRowHTML(m){
  return `<div class="card">
   <div class="row" style="border:0;min-height:auto;padding:0"><i>${ai?'📄':'🕓'}</i><span>${esc((ai&&ai.type_bn)||m.label||'কাগজ')}</span><em style="font-size:11px">${esc(catName(m.cat))} · ${ai?'✅':'⏳'}</em></div>
   ${ai&&ai.summary_bn?`<p class="lead">${esc(ai.summary_bn)}</p>`:''}
-  ${keys.length?`<dl class="kv">${keys.map(k=>`<dt>${esc(window.Bag.FIELD_BN[k]||k)}</dt><dd>${esc(fl[k])}</dd>`).join('')}</dl>`:''}
+  ${keys.length?`<div>${keys.map(k=>`<div class="kvx"><span class="k">${esc(window.Bag.FIELD_BN[k]||k)}</span><b class="v">${esc(fl[k])}</b></div>`).join('')}</div>`:''}
   ${ai&&ai.number_last4?`<p class="ocr">নম্বরের শেষ ৪: ••••${esc(ai.number_last4)} — পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`:''}
   <div class="grid2">
    ${ai?'':`<button class="go small" data-bread="${m.id}">🤖 পড়ে রাখুন</button>`}
@@ -686,11 +698,11 @@ function bagDocsTab(){
 function credRowHTML(c){
  return `<div class="card">
   <div class="row" style="border:0;min-height:auto;padding:0"><i>🔑</i><span>${esc(c.label||kindName(c.kind))}</span><em style="font-size:11px">${esc(kindName(c.kind))}</em></div>
-  <dl class="kv">
-   <dt>ইউজার / নম্বর</dt><dd><b>${esc(c.userMask||'—')}</b></dd>
-   ${c.hasSecret?`<dt>পাসওয়ার্ড</dt><dd><b>${esc(c.secretMask)}</b></dd>`:''}
-   ${c.note?`<dt>নোট</dt><dd>${esc(c.note)}</dd>`:''}
-  </dl>
+  <div>
+   <div class="kvx"><span class="k">ইউজার / নম্বর</span><b class="v">${esc(c.userMask||'—')}</b></div>
+   ${c.hasSecret?`<div class="kvx"><span class="k">পাসওয়ার্ড</span><b class="v">${esc(c.secretMask)}</b></div>`:''}
+   ${c.note?`<div class="kvx"><span class="k">নোট</span><b class="v">${esc(c.note)}</b></div>`:''}
+  </div>
   <div class="grid2">
    <button class="ghost small" data-crev="${c.id}">👁 দেখুন</button>
    <button class="ghost small" data-cp="${c.id}">📋 কপি</button>
@@ -751,7 +763,7 @@ async function drawBag(){
   $('credAdd').onclick=()=>credForm('');
   v.querySelectorAll('[data-crev]').forEach(b=>b.onclick=async()=>{
    const r=await window.Cred.reveal(b.dataset.crev);if(!r)return toast('খোলা গেল না');
-   $('sheetBody').innerHTML=`<h2>👁 দেখুন</h2><dl class="kv"><dt>ইউজার / নম্বর</dt><dd>${esc(r.user||'—')}</dd>${r.secret?`<dt>পাসওয়ার্ড</dt><dd>${esc(r.secret)}</dd>`:''}</dl>
+   $('sheetBody').innerHTML=`<h2>👁 দেখুন</h2><div><div class="kvx"><span class="k">ইউজার / নম্বর</span><b class="v">${esc(r.user||'—')}</b></div>${r.secret?`<div class="kvx"><span class="k">পাসওয়ার্ড</span><b class="v">${esc(r.secret)}</b></div>`:''}</div>
     <button class="ghost full small" id="crvCopy">📋 কপি করুন</button><button class="ghost full" id="crvX">বন্ধ করুন</button>
     <p class="ocr">এটা শুধু এখনই দেখানো হলো — কোথাও সেভ হয়নি।</p>`;
    $('sheet').classList.remove('hide');
@@ -794,11 +806,20 @@ async function startEpass(){
     await saveFile(nm,bytes,r.mime||'application/pdf','ই-পাসপোর্ট আবেদন ফর্ম');
     toast('✓ আবেদন ফর্ম সেভ হয়েছে — প্রিন্ট করে দূতাবাসে নিন');
     window.Track.note('✓ আবেদন ফর্ম নামানো ও সেভ হয়েছে','ok');window.Track.end('✓ ফর্ম সেভ হয়েছে — প্রিন্ট করে দূতাবাসে নিন');
-   }else{window.Track.note('পোর্টালে ফর্ম শেষ করা গেল না — আবার চেষ্টা করুন','warn');toast('পোর্টালে ফর্ম শেষ করা গেল না — আবার বা "অন্যভাবে চেষ্টা" করুন')}
-  }catch(e){window.Track.note('চালু করা গেল না: '+(e.message||e),'warn');toast('চালু করা গেল না: '+(e.message||e))}
+   }else{
+    const why=(r&&(r.error||r.msg||r.reason))||'';
+    window.Track.fail('পোর্টালে ফর্ম শেষ করা গেল না','আবার চেষ্টা করুন। বারবার না হলে 🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।',why);
+    toast('শেষ করা গেল না'+(why?': '+why:' — আবার চেষ্টা করুন'));
+   }
+  }catch(e){
+   window.Track.fail('অ্যাপ চালু করা গেল না','ফোনে VisaSohayok অ্যাপটি ইনস্টল আছে কি না দেখুন, তারপর আবার চেষ্টা করুন।',e.message||e);
+   toast('চালু করা গেল না: '+(e.message||e));
+  }
   return;
  }
- toast('এই ধাপটা Android অ্যাপে চলে। পোর্টাল খুলছি — তথ্য কপি করে বসান।');
+ window.Track.note('এই ব্রাউজারে অটো-আবেদন চলে না — পোর্টাল নিজে খুলছে','warn');
+ window.Track.fail('এই ধাপটা শুধু Android অ্যাপে চলে','APK ইনস্টল করে অ্যাপ থেকে চালান — তাহলেই অ্যাপ নিজে ফরম ভরে দেবে।');
+ toast('পোর্টাল খুলছি — অটো ফিলিং শুধু অ্যাপে চলে');
  openUrl(R.flow.url);
 }
 function drawBpass(){
@@ -852,6 +873,7 @@ function drawBpass(){
   const put=(k,val)=>{if(val){S.ef[k]=val;n++}};
   put('father',vv.father);put('mother',vv.mother);put('dob',vv.dob);put('sex',vv.sex);put('nationality',vv.nationality);
   put('addr_bd',vv.address_bd);put('addr_kr',vv.address_kr);put('phone',vv.phone);put('email',vv.email);
+  put('nid',vv.nid);put('pno',vv.passport_no);put('pexp',vv.expiry_date);put('piss',vv.issue_date);
   save();return n;
  }
  $('efCopy').onclick=()=>copy(EFIELDS.map(([k,t])=>t+': '+(S.ef[k]||'')).join('\n'));
@@ -887,7 +909,7 @@ function drawBpass(){
    save();syncForm();
    const rows=window.Gather.rows(got);
    $('gatherBox').innerHTML=`<div class="card" style="border:2px solid var(--go)"><h2>⚡ ${bn(n)}টা তথ্য পাওয়া গেল</h2>
-    ${rows.length?`<dl class="kv">${rows.map(r=>`<dt>${esc(r.bn)}</dt><dd>${esc(r.v)}<small style="display:block;color:var(--soft)">${esc(r.srcBn)}</small></dd>`).join('')}</dl>`:''}
+    ${rows.length?`<div>${rows.map(r=>`<div class="kvx"><span class="k">${esc(r.bn)}</span><b class="v">${esc(r.v)}</b><span class="src">${esc(r.srcBn)}</span></div>`).join('')}</div>`:''}
     ${got.missing.length?`<p class="ocr">এখনো পাওয়া যায়নি: ${got.missing.slice(0,8).map(k=>esc(window.Gather.BN[k]||k)).join(', ')} — কাগজ দিলে বা হাতে লিখলে আসবে।</p>`:''}</div>`;
    toast(n?'✓ '+bn(n)+'টা তথ্য সব জায়গা থেকে এসে ফরমে বসে গেছে':'কিছু পাওয়া গেল না — আগে কাগজ বা লগইন যোগ করুন');
   }catch(e){toast('পারল না: '+(e.message||e))}
@@ -909,7 +931,15 @@ function drawBpass(){
  };
  f.innerHTML=`<button class="go full" id="epStart">▶ এক ক্লিকে আবেদন শুরু করুন</button>
   <button class="ghost full" id="epBack">🏠 হোমে ফিরুন</button>`;
- $('epStart').onclick=startEpass;$('epBack').onclick=()=>open_('home');
+ $('epStart').onclick=()=>{
+  /* the roadmap must appear the instant it is pressed — never a silent wait */
+  window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
+  window.Track.note('▶ আপনি আবেদন শুরু করলেন','you');
+  window.Track.note('epassport.gov.bd পোর্টাল খোলা হচ্ছে…','info');
+  open_('track');
+  setTimeout(startEpass,60);
+ };
+ $('epBack').onclick=()=>open_('home');
 }
 
 /* ---------- 🗺️ আবেদনের ট্র্যাকিং (parcel-tracker style) ---------- */
@@ -931,12 +961,17 @@ async function drawTrack(){
   foot();return;
  }
  const r=st.run,ev=(r.events||[]).slice().reverse().slice(0,40);
+ const lastEv=(r.events||[]).length?(r.events||[])[(r.events||[]).length-1]:null;
+ const waiting=!st.endedAt&&!st.problem&&lastEv&&lastEv.k==='you';
+ const busy=!st.endedAt&&!st.problem&&!waiting;
  v.innerHTML=`<h1>🗺️ ${esc(r.label||'আবেদনের')} ট্র্যাকিং</h1>
- <div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${st.endedAt?'✅ শেষ হয়েছে':st.problem?'⚠️ আটকে আছে':'▶ চলছে'}</h2><b style="font-size:22px">${bn(st.pct)}%</b></div>
-  <div style="height:12px;border-radius:6px;background:#e3e9e7;overflow:hidden;margin:8px 0"><div style="height:100%;width:${st.pct}%;background:${st.problem?'#c0392b':'var(--go)'};transition:width .4s"></div></div>
-  <p class="ocr">${bn(st.done)}/${bn(st.total)} ধাপ শেষ · শুরু ${clock(r.startedAt)}${r.endedAt?' · শেষ '+clock(r.endedAt):''}</p>
+ <div class="card" style="border:2px solid ${st.endedAt?'var(--go)':st.problem?'#c0392b':waiting?'#8a6d00':'var(--go)'}">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${st.endedAt?'✅ শেষ হয়েছে':st.problem?'⚠️ আটকে আছে':waiting?'✋ আপনার কাজ বাকি':'▶ কাজ চলছে'}</h2><b style="font-size:22px">${bn(st.pct)}%</b></div>
+  <div style="height:12px;border-radius:6px;background:#e3e9e7;overflow:hidden;margin:8px 0"><div style="height:100%;width:${st.pct}%;background:${st.problem?'#c0392b':waiting?'#8a6d00':'var(--go)'};transition:width .4s"></div></div>
+  <div class="nowrow">${busy?'<span class="pulse"></span>':st.endedAt?'✅':'⏸'} <span>${esc(lastEv?lastEv.m:'শুরু হচ্ছে…')}</span></div>
+  <p class="ocr">${bn(st.done)}/${bn(st.total)} ধাপ শেষ · শুরু ${clock(r.startedAt)}${r.endedAt?' · শেষ '+clock(r.endedAt):''}${busy?' · <b>লাইভ</b>':''}</p>
  </div>
+ ${waiting?`<div class="card" style="border:2px solid #8a6d00;background:#fffbe8"><h2>✋ এখন আপনার কাজ</h2><p class="lead">${esc(lastEv.m)}</p><p class="ocr">কাজটা শেষ হলে অ্যাপ নিজেই বাকিটা করে নেবে — এই পাতাটা খোলা রাখুন।</p></div>`:''}
  ${st.problem?`<div class="card" style="border:2px solid #c0392b;background:#fdf1ef">
   <h2>⚠️ কোথায় আটকেছে</h2>
   <p class="lead"><b>${esc(st.problem.bn)}</b></p>
@@ -965,7 +1000,7 @@ async function drawTrack(){
   else toast('এই কাজটা নিজে করতে হবে');
  };
  foot();
- if(st.live&&!st.endedAt&&!st.problem)setTimeout(()=>{if(S.scr==='track')drawTrack()},3000);
+ if(!st.endedAt)setTimeout(()=>{if(S.scr==='track')drawTrack()},2500);
 }
 /* ---------- online papers: the app opens the site, the person does 본인인증, the app catches the PDF ---------- */
 const FETCH={
