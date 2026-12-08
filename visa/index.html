@@ -154,7 +154,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.8.0';
+const VERSION='4.8.2';
 /* owner's rule: in any list the person READS, ID numbers show only the last 4 (form inputs keep the full value) */
 const ID_KEYS=/^(nid|brc|passport_no|pno|arc|id_number)$/;
 function maskId(k,v){v=String(v==null?'':v);if(!ID_KEYS.test(k))return v;const c=v.replace(/[^0-9A-Za-z]/g,'');return c.length>4?'•••• '+c.slice(-4):v}
@@ -801,7 +801,7 @@ async function startEpass(){
   window.Track.note('পোর্টাল খোলা হচ্ছে — epassport.gov.bd','info');
   toast('অ্যাপ নিজে পোর্টালে ঢুকে ফর্ম ভরছে…');
   try{
-   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,phases:R.phases||[],auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:(S.ef||{}).email||'',arc:(S.ef||{}).arc||(S.ef||{}).nid||''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
+   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,phases:R.phases||[],auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:(S.ef||{}).email||'',arc:(S.ef||{}).arc||'',_loginUrl:R.flow.loginUrl||'',_hints:R.flow.hints||{},_plans:R.flow.plans||{},_learn:(window.VisaLearnt&&window.VisaLearnt())?JSON.stringify(window.VisaLearnt()).slice(0,1800):''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
    if(r&&r.ok&&r.b64){
     const bin=atob(r.b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     const nm='epassport-application.pdf';
@@ -837,6 +837,13 @@ function drawBpass(){
   <button class="ghost" id="epTrackBtn">🗺️ ট্র্যাকিং</button>
  </div>
  <div id="gatherBox"></div>
+
+ <div class="card" id="learnCard">
+  <h2>🌐 ইন্টারনেট থেকে শিখে নাও</h2>
+  <p class="lead" style="font-size:14px">অ্যাপ নিজেই অফিসিয়াল সাইট আর তার নির্দেশনা পাতা পড়ে বুঝে নেবে কোন ধাপে কী করতে হবে — তারপর সেই ধাপ ধরে নিজেই এগোবে।</p>
+  <div id="learnBox"></div>
+  <button class="go full small" id="epLearn">🌐 সাইট পড়ে শিখে নাও</button>
+ </div>
 
  <div class="card" style="border:2px solid var(--go)">
   <h2>ধাপ ১ — আগে আপনার কাগজ দিন, AI পড়ে নেবে</h2>
@@ -957,6 +964,46 @@ function drawBpass(){
   setTimeout(startEpass,60);
  };
  $('epBack').onclick=()=>open_('home');
+
+ /* ---- 🌐 what the app learned from the internet ---- */
+ const learnt=()=>{try{return JSON.parse(localStorage.getItem('visa_learn_bpass')||'null')}catch(e){return null}};
+ window.VisaLearnt=learnt;
+ function saveLearn(j){
+  try{localStorage.setItem('visa_learn_bpass',JSON.stringify(Object.assign({},j,{at:Date.now()}))) }catch(e){}
+  /* every learned hint now sits in front of the recipe's own ones, so the autopilot uses it first */
+  const R2=window.RECIPE_EPASS;if(R2&&R2.flow){R2.flow.hints=R2.flow.hints||{};for(const x of (j.hints||[]))if(x.match&&x.hint)R2.flow.hints[x.match]=x.hint}
+ }
+ function drawLearn(){
+  const box=$('learnBox');if(!box)return;const j=learnt();
+  if(!j){box.innerHTML='';return}
+  const when=new Date(j.at||Date.now());
+  const who=w=>w==='you'?'<b style="color:#8a6d00">আপনি</b>':'<b style="color:var(--go)">অ্যাপ</b>';
+  const src=(j.sources||[]).filter(s=>s.ok).length;
+  box.innerHTML='<div class="card" style="background:#eef6f1;border:1px solid var(--go)">'
+   +'<div style="font-size:13px;color:var(--soft);margin-bottom:6px">✅ '+bn(when.getDate())+'/'+bn(when.getMonth()+1)+' তারিখে সাইট পড়ে শেখা · '+bn(src)+'টা পাতা পড়া গেছে</div>'
+   +'<h3 style="margin:4px 0 8px;font-size:17px">'+esc(j.title_bn||'')+'</h3>'
+   +'<ol class="big" style="margin:0 0 8px;padding-left:22px">'+(j.steps||[]).map(s=>'<li style="margin-bottom:6px">'+esc(s.title_bn||'')+' — '+who(s.who)+'<br><small style="color:var(--soft)">'+esc(s.what_bn||'')+'</small></li>').join('')+'</ol>'
+   +((j.docs&&j.docs.length)?'<details><summary style="cursor:pointer;color:var(--soft);font-size:14px">📄 লাগবে: '+bn(j.docs.length)+'টা কাগজ</summary><ul class="big" style="margin-top:6px">'+j.docs.map(d=>'<li>'+esc(d.name_bn||'')+' <small style="color:var(--soft)">'+esc(d.note_bn||'')+'</small></li>').join('')+'</ul></details>':'')
+   +(j.notes_bn?'<p class="lead" style="font-size:14px;margin-top:8px">'+esc(j.notes_bn)+'</p>':'')
+   +'</div>';
+ }
+ drawLearn();
+ const lb=$('epLearn');
+ if(lb)lb.onclick=async()=>{
+  const b=$('epLearn');b.disabled=true;const old=b.textContent;b.textContent='⏳ ইন্টারনেট পড়ছি… (এক মিনিট লাগতে পারে)';
+  window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
+  window.Track.note('🌐 ইন্টারনেট থেকে শিখতে শুরু করলাম','you');
+  try{
+   const res=await fetch(aiUrl().replace(/\/$/,'')+'/learn',{method:'POST',headers:{'Content-Type':'application/json','X-App-Key':APP_KEY},
+    body:JSON.stringify({appKey:APP_KEY,service:'Bangladesh e-Passport (ই-পাসপোর্ট) new application',host:'epassport.gov.bd',url:R.flow.url,where:'South Korea'})});
+   const j=await res.json();
+   if(!j.ok||!j.steps||!j.steps.length)throw new Error(j.error||'পড়তে পারল না');
+   saveLearn(j);drawLearn();
+   window.Track.note('✓ সাইট পড়ে '+bn(j.steps.length)+'টা ধাপ শেখা হলো'+(j.hints&&j.hints.length?' · '+bn(j.hints.length)+'টা পাতার হিন্ট':'')+(j.notes_bn?' · '+j.notes_bn:''),'ok');
+   toast('✅ '+bn(j.steps.length)+'টা ধাপ শেখা হলো');
+  }catch(e){toast('শিখতে পারল না: '+(e.message||e));window.Track.note('ইন্টারনেট পড়তে পারল না: '+(e.message||e),'warn')}
+  b.disabled=false;b.textContent='🌐 আবার পড়ে নাও';
+ };
 }
 
 /* ---------- 🗺️ আবেদনের ট্র্যাকিং (parcel-tracker style) ---------- */

@@ -20,17 +20,49 @@ window.RECIPE_EPASS = {
   flow: {
     site: 'epassport',
     url: 'https://www.epassport.gov.bd/landing',
+    loginUrl: 'https://www.epassport.gov.bd/authorization/login',
     desktop: true,
     country: 'South Korea',
     mission: 'Seoul',
-    goal: 'On the Bangladesh e-Passport online portal (epassport.gov.bd) make a new e-Passport / re-issue application for a Bangladeshi citizen who lives in South Korea, from start to the final submit. '
-      + 'Route: Apply Online -> "Are you applying from Bangladesh?" = No -> Country = South Korea -> Bangladeshi Mission = Seoul (never a Bangladesh office or another mission) -> continue. '
-      + 'Account: if there is no account the app is already on the sign-up form and fills e-mail, phone, name and password itself; the person activates it from the e-mail link; then sign in. '
-      + 'Application form: go through every section (application type, personal information, present address (South Korea), permanent address (Bangladesh), ID documents (NID or birth registration), parents, spouse, emergency contact, passport options, delivery / appointment). '
-      + 'Fill text boxes with "do":"text" and these keys: name, sur, giv, father, mother, spouse, dob, mob, email, nid, brc, pno, addr_bd, addr_kr. Pick dropdowns and radio buttons with "do":"choose" so they match those values. If a box needs a value that no key covers, answer unknown (the phone then asks the person on its own screen). '
-      + 'Press "Save and continue / Next" after each section. On the overview page, add "final":true to the click on the final Submit button - the phone asks the person "হ্যাঁ, জমা দিন" before pressing it. '
-      + 'Payment: never type card details; if the portal offers paying later, offline, or at the mission, choose that; if it opens a card or wallet page, answer wait_user. '
-      + 'After submitting, open the application form and the summary sheet with the barcode and click print / download so the phone saves them as PDF, then answer done.'
+    goal: 'New Bangladesh e-Passport application from South Korea (Bangladesh Mission SEOUL) up to the final submit. Fill boxes with "do":"text" keys (name, sur, giv, father, mother, spouse, dob, mob, email, nid, brc, pno, addr_bd, addr_kr) and drop-downs with "do":"choose"; unknown box = "unknown". Press Save and continue / Continue after each part. Never type card details; never pick a Bangladesh office.',
+    /* sure steps for pages the app knows; the AI only does what is left */
+    plans: {
+      '/onboarding': [{ radio: '^\\s*No\\b' }, { choose: 'country', value: 'KOREA, REPUBLIC OF' }, { choose: 'mission', value: 'SEOUL' }, { click: '^Continue$' }],
+      '/authorization/enter-email': [{ text: 'e-?mail', key: 'email' }, { click: '^Continue$' }],
+      'passport-type': [{ form: true }],
+      'personal-information': [{ form: true }],
+      'address': [{ form: true }],
+      'previous-passport': [{ form: true }],
+      'parental-information': [{ form: true }],
+      'spouse-information': [{ form: true }],
+      'emergency-contact': [{ form: true }],
+      'image-verification': [{ radio: 'will be present' }]
+    },
+    /* one short line for the page the app is on (matched against the page address), put BEFORE the goal */
+    hints: {
+      '/onboarding': 'PAGE HINT: choose radio "No" (not applying from Bangladesh), country = "KOREA, REPUBLIC OF" (never the DEMOCRATIC one), mission = "SEOUL", then click Continue.',
+      '/authorization/enter-email': 'PAGE HINT: type the e-mail with key email, then click Continue (the person ticks the "I am human" box).',
+      '/authorization/sign-up': 'PAGE HINT: account form. Full name = key name, Given name = key giv, Surname = key sur, Mobile number = key mob, contact code = "KOREA, REPUBLIC OF". The app fills the passwords. Then click Create Account.',
+      '/authorization/login': 'PAGE HINT: sign-in page; the app fills e-mail and password itself, then click Sign In.',
+      '/authorization/registration-confirm': 'PAGE HINT: account made, the activation link was sent to the e-mail; answer wait_user.',
+      '/home': 'PAGE HINT: signed in. Open the new application form (Apply / New application / Continue the draft application).',
+      '/applications': 'PAGE HINT: signed in. Open the new application form or continue the draft one.',
+      'passport-type': 'PAGE HINT: Passport type = Ordinary, then Save and continue.',
+      'personal-information': 'PAGE HINT: personal data. Full name = name, Given name = giv, Surname = sur, Date of birth = dob, Country of birth = BANGLADESH, Citizenship = By birth. Gender, religion, district of birth: choose from the drop-down (unknown if not sure). Save and continue.',
+      'address': 'PAGE HINT: permanent address in Bangladesh (addr_bd) and present address in South Korea (addr_kr); do not tick "present address is the same". Save and continue.',
+      'previous-passport': 'PAGE HINT: ID documents. NID number = key nid (or birth register no = brc); previous passport number = key pno only if a value exists, else choose that there is no previous passport. Save and continue.',
+      'parental-information': 'PAGE HINT: father name = key father, mother name = key mother; parents NID: unknown. Save and continue.',
+      'spouse-information': 'PAGE HINT: marital status from the drop-down (unknown if not sure); spouse name = key spouse. Save and continue.',
+      'emergency-contact': 'PAGE HINT: emergency contact details are not in the app: answer unknown so the person is asked. Save and continue.',
+      'passport-options': 'PAGE HINT: choose 48 pages and 10 years validity unless already chosen. Save and continue.',
+      'delivery-options': 'PAGE HINT: Regular delivery, earliest appointment. Save and continue.',
+      'image-verification': 'PAGE HINT: choose "I will be present in BM for enrollment process". Save and continue.',
+      'supporting-documents': 'PAGE HINT: skip optional documents. Save and continue.',
+      'travel-information': 'PAGE HINT: travel information is optional: Save and continue.',
+      'identifier-person': 'PAGE HINT: identifier person: choose Not applicable if offered. Save and continue.',
+      'summary': 'PAGE HINT: overview page. Click the final Submit button with "final":true (the phone asks the person first).',
+      'details': 'PAGE HINT: application submitted. Payment option: choose offline / pay at the Bangladesh Mission; never a card. Then click "Download Application Form for Printing", then "Print Summary", then answer done.'
+    }
   },
   /* what the person sees, step by step */
   steps: [

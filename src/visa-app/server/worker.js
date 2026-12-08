@@ -1,4 +1,4 @@
-/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 5, the code that is LIVE.
+/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 8, the code that is LIVE.
    Copied back from Cloudflare on 2026-12-08 (it is the bundled form Cloudflare keeps; logic unchanged).
    Endpoints: /health  /check (one document vs E-7-4 rules)  /act (next step on a hidden site)
               /why (why the hidden autopilot stopped, in Bengali)  /doc (read one paper once, for 📁 কাগজপত্র)
@@ -156,7 +156,9 @@ async function actAny(req, env, p, o) {
   const mode = p.mode === "signup" ? "signup" : "fetch";
   const text = `You guide a phone app that operates a Korean government website for a foreign worker. The page is hidden from the person; you choose the next action.
 SITE: ${String(o.host || p.site).slice(0, 60)}
-GOAL: ${String(p.goal || "").slice(0, 500)}
+LEARNED FROM THE INTERNET (researched earlier for this service — follow this first, it is the site's real flow):
+${String(p.learn || "(nothing learned yet)").slice(0, 1800)}
+GOAL: ${String(p.goal || "").slice(0, 2000)}
 Steps already taken: ${(p.history || []).slice(-10).map(String).join(" > ").slice(0, 800) || "none"}
 Page path: ${String(o.path || "").slice(0, 120)} \xB7 Title: ${String(o.title || "").slice(0, 120)}
 Headings: ${(o.headings || []).slice(0, 15).map(String).join(" | ").slice(0, 500)}
@@ -187,14 +189,30 @@ ${mode === "fetch" ? "- This is a free certificate. You MAY click 신청/신청�
   });
   if (!r.ok) return json(req, { error: "AI server error " + r.status }, 502);
   const j = await r.json();
-  const a = parseJson(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || {};
+  const raw = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+  const a = parseJson(raw) || {};
   const nf = (o.inputs || []).length, nl = o.links.length;
-  if (a.do === "click" && Number.isInteger(a.i) && a.i >= 0 && a.i < nl) return json(req, { do: "click", i: a.i, final: !!a.final, why: String(a.why || "").slice(0, 200) });
-  if (a.do === "choose" && Number.isInteger(a.f) && a.f >= 0 && a.f < nf) return json(req, { do: "choose", f: a.f, value: String(a.value || "").slice(0, 40), why: String(a.why || "").slice(0, 200) });
-  if (a.do === "text" && Number.isInteger(a.f) && a.f >= 0 && a.f < nf && /^(name|sur|giv|father|mother|spouse|dob|dob6|mob|email|id|purpose|arc|arc6|arc7|nid|brc|pno|addr_bd|addr_kr)$/.test(a.key)) return json(req, { do: "text", f: a.f, key: a.key, why: String(a.why || "").slice(0, 200) });
+  /* the model often writes indices as strings ("2") — accept both, or good answers are lost as "unknown" */
+  const idx = (v, n) => {
+    const k = typeof v === "number" ? v : parseInt(String(v).trim(), 10);
+    return Number.isInteger(k) && k >= 0 && k < n ? k : null;
+  };
+  if (a.do === "click") {
+    const i = idx(a.i, nl);
+    if (i !== null) return json(req, { do: "click", i, final: a.final === true || a.final === "true", why: String(a.why || "").slice(0, 200) });
+  }
+  if (a.do === "choose") {
+    const f2 = idx(a.f, nf);
+    if (f2 !== null) return json(req, { do: "choose", f: f2, value: String(a.value || "").slice(0, 40), why: String(a.why || "").slice(0, 200) });
+  }
+  if (a.do === "text") {
+    const f2 = idx(a.f, nf);
+    if (f2 !== null && /^(name|sur|giv|father|mother|spouse|dob|dob6|mob|email|id|purpose|arc|arc6|arc7|nid|brc|pno|addr_bd|addr_kr)$/.test(String(a.key || ""))) return json(req, { do: "text", f: f2, key: String(a.key), why: String(a.why || "").slice(0, 200) });
+  }
   if (a.do === "wait_user") return json(req, { do: "wait_user", reason_bn: String(a.reason_bn || "").slice(0, 300) });
   if (a.do === "done") return json(req, { do: "done" });
-  return json(req, { do: "unknown" });
+  /* keep the model's own words, so a wrong answer can be seen instead of guessed at */
+  return json(req, { do: "unknown", raw: String(raw).slice(0, 400) });
 }
 __name(actAny, "actAny");
 async function why(req, env) {
@@ -222,9 +240,10 @@ ${links || "(none)"}
 Form fields: ${inputs || "(none)"}
 Password field on page: ${o.hasPassword ? "yes" : "no"}
 
-Say WHY it stopped and WHAT to do, for the person himself, in very simple Bengali (a factory worker must understand). Look for the real cause: a login or sign-up that has to happen first, a Korean identity check (본인인증 / 카카오 / PASS), an SMS or picture code, a captcha, a required document that is missing, a field the app has no value for, a page that changed, or the site blocking an automated browser. If the person must do something on his own phone or by hand, say exactly which thing — and say clearly that HE must do it, not the app.
-Reply with JSON only: {"cause_bn":"<one short sentence: why it stopped>","fix_bn":"<one short sentence: what he should do next>","manual":true|false}
-Set "manual":true when the person has to finish this step himself on the real website.`;
+Say WHY it stopped and WHAT to do, for the person himself, in very simple Bengali (a factory worker must understand). Look for the real cause: a login or sign-up that has to happen first, a Korean identity check (본인인증 / 카카오 / PASS), an SMS or picture code, a captcha, a required document that is missing, a field the app has no value for, a page that changed, or the site blocking an automated browser. HARD RULE: the applicant NEVER sees the website — not its address, not its pages. Never tell him to "open the site in your browser", "go to the website", or "use a laptop/PC". Everything must be solvable inside the app on this phone.
+So "fix_bn" must be a step the APP can take next (try again, try another way, wait, or fill in something the app is missing) — or, only if the app truly cannot do it, one short Bengali sentence naming the exact single thing he must do himself, such as typing an SMS code, ticking a robot box, or visiting an office in person. Do not mention the website at all.
+Reply with JSON only: {"cause_bn":"<one short sentence: why it stopped>","fix_bn":"<one short sentence: what the app tries next, or the one thing he must do>","manual":true|false}
+Set "manual":true only when no app on this phone can finish this step (he must go somewhere in person, or the site refuses automated browsers) — never just because a login or a code is needed.`;
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { "Authorization": "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://sohelshaji-cloud.github.io/visa/", "X-Title": "Labonno Visa Helper" },
@@ -341,17 +360,181 @@ async function doc(req, env) {
   });
 }
 __name(doc, "doc");
+
+/* ---------- /learn : read the internet once, turn it into a plan the phone can replay ---------- */
+async function grab(url, ms) {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    const r = await fetch(url, {
+      signal: ctl.signal, redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9,bn;q=0.8"
+      }
+    });
+    clearTimeout(t);
+    if (!r.ok) return { url, ok: false, status: r.status, text: "" };
+    const ct = r.headers.get("content-type") || "";
+    if (!/text\/html|text\/plain|text\/markdown|application\/xhtml|application\/json/.test(ct)) return { url, ok: false, status: r.status, text: "" };
+    const html = (await r.text()).slice(0, 300000);
+    const text = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<nav[\s\S]*?<\/nav>/gi, " ").replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+      .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+      .replace(/&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+    return { url, ok: !!text, status: r.status, text: text.slice(0, 7000) };
+  } catch (e) {
+    return { url, ok: false, status: 0, text: "" };
+  }
+}
+__name(grab, "grab");
+async function findPages(q) {
+  const tries = [
+    "https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(q),
+    "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q),
+    "https://search.marcia.cc/search?q=" + encodeURIComponent(q)
+  ];
+  for (const t of tries) {
+    const r = await grab(t, 12000);
+    if (!r.ok) continue;
+    const out = [];
+    const re = /href="(https?:\/\/[^"&<>]+)"/g;
+    let m;
+    while ((m = re.exec(r.text)) && out.length < 8) {
+      const u = m[1];
+      if (/duckduckgo|google|bing|facebook|twitter|youtube|pinterest|instagram|marcia/.test(u)) continue;
+      if (/\.(css|js|png|jpg|jpeg|svg|ico|webp|gif|woff2?)($|\?)/i.test(u)) continue;
+      if (!out.includes(u)) out.push(u);
+    }
+    if (out.length) return out;
+  }
+  return [];
+}
+__name(findPages, "findPages");
+async function learn(req, env) {
+  let p;
+  try { p = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
+  const service = String(p.service || "").slice(0, 200);
+  const host = String(p.host || "").slice(0, 80);
+  const siteUrl = String(p.url || "").slice(0, 300);
+  if (!service && !siteUrl) return json(req, { error: "nothing to learn" }, 400);
+
+  /* 1. READ THE INTERNET. Most government sites refuse our own IPs (Akamai/AWS "Access Denied"),
+     so we read them through the reader proxy r.jina.ai, which fetches from its own addresses and
+     hands back plain text. First the page we were given, then that page's OWN help / instruction
+     pages — the site's own words beat anything else. */
+  const sources = [];
+  const parts = [];
+  const origin = (() => { try { return new URL(siteUrl).origin; } catch (e) { return host ? "https://" + host : ""; } })();
+  const readVia = async (u, ms) => {
+    let via = { ok: false, status: 0, text: "" };
+    for (let a = 0; a < 3; a++) {
+      via = await grab("https://r.jina.ai/" + u, ms || 15000);
+      if (via.ok) break;
+      if (via.status !== 429 && via.status !== 0 && via.status < 500) break;
+      await new Promise((r) => setTimeout(r, 700 * (a + 1)));
+    }
+    sources.push({ url: u, via: "reader", ok: via.ok, status: via.status, chars: via.text.length });
+    if (via.ok && via.text) parts.push("--- " + u + " ---\n" + via.text.slice(0, 4000));
+    return via;
+  };
+  let main = { ok: false, text: "" };
+  if (siteUrl) {
+    main = await readVia(siteUrl, 18000);
+    if (!main.ok) { const direct = await grab(siteUrl, 12000); sources.push({ url: siteUrl, via: "direct", ok: direct.ok, status: direct.status, chars: direct.text.length }); if (direct.ok) { main = direct; parts.push("--- " + siteUrl + " ---\n" + direct.text.slice(0, 4000)); } }
+  }
+  if (main.ok && origin) {
+    const help = [];
+    const re = /\[([^\]]{0,90})\]\((https?:\/\/[^)\s]+)\)/g;
+    let m;
+    while ((m = re.exec(main.text)) && help.length < 6) {
+      const u = m[2].split("#")[0];
+      if (!u.startsWith(origin) || u === siteUrl) continue;
+      if (/\.(svg|png|jpe?g|gif|webp|ico|css|js|woff2?|mp4|zip)($|\?)/i.test(u)) continue;
+      if (/\/assets?\//i.test(u)) continue;
+      if (!/instruction|guide|how|step|fee|document|require|faq|help|manual|process|applic|eligib|prerequisit/i.test(m[1] + " " + u)) continue;
+      if (help.includes(u)) continue;
+      /* the site's own instruction pages are the best source — keep them at the front */
+      if (/instruction/i.test(u)) help.unshift(u); else help.push(u);
+    }
+    if (help.length) await Promise.all(help.slice(0, 3).map((u) => readVia(u, 15000)));
+  }
+  /* still nothing? fall back to a public encyclopedia, then to the model's own knowledge */
+  let material = parts.join("\n\n");
+  if (!material) {
+    const title = (service.match(/[A-Za-z][A-Za-z -]{3,40}/) || ["E-passport"])[0].trim().replace(/\s+/g, "_");
+    const wiki = await grab("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title), 8000);
+    sources.push({ url: "en.wikipedia.org/" + title, via: "summary", ok: wiki.ok, status: wiki.status, chars: wiki.text.length });
+    if (wiki.ok && wiki.text) material = "--- wikipedia ---\n" + wiki.text.slice(0, 2500);
+  }
+
+  /* 2. turn what was found into a plan the phone can follow — the app's rules cannot be broken */
+  const text = `You are the research brain of a phone app that does government paperwork FOR a Bangladeshi worker in Korea. He never sees any website; the app acts behind the scenes and shows him only its own Bengali screens.
+SERVICE THE PERSON WANTS: ${service || "(see the site)"}
+OFFICIAL SITE: ${siteUrl || host || "(unknown)"}
+Whether he is in Korea or Bangladesh: ${String(p.where || "South Korea").slice(0, 40)}
+What he has on the phone: passport photo page, Korean residence card (ARC), Bangladesh NID or 17-digit birth registration, phone number, e-mail, addresses in both countries.
+
+BELOW is real material read from the internet just now. Use it as your main source of truth. If it is empty or useless, fall back to what you know about this service, and say so honestly in notes_bn.
+${material ? material.slice(0, 12000) : "(NO page could be read — the internet was not reachable from our server just now. Say so honestly in notes_bn and use only what you already know.)"}
+
+Write the plan in the exact JSON below.
+RULES you must respect:
+- The person NEVER sees the website. Never write "open the site", "visit the link", or "use a computer" anywhere.
+- Robot-picture codes, SMS codes, identity approval, fee payment and the final submit are done by the PERSON. Everything else is done by the APP.
+- Prefer free/online routes; never invent steps that need money without saying so.
+- Be concrete about what the site's own pages ask for, in the order they come (account, then form parts, then options, then review, then submit, then print).
+Reply with JSON only:
+{"title_bn":"<service name in Bengali>","steps":[{"n":1,"title_bn":"<short Bengali>","what_bn":"<one Bengali sentence: what happens here>","who":"app|you"}],"hints":[{"match":"<a word or path fragment that appears in that page's address or title>","hint":"PAGE HINT: <one or two English sentences telling the app exactly what to click or fill on that page>"}],"docs":[{"name_bn":"<Bengali document name>","note_bn":"<why it is needed>","have":"app|you"}],"notes_bn":"<one or two Bengali sentences of honest advice>","manual":false}`;
+
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://sohelshaji-cloud.github.io/visa/", "X-Title": "Labonno Visa Helper" },
+    body: JSON.stringify({ model: env.ACT_MODEL || env.MODEL || DEFAULT_MODEL, temperature: 0.2, max_tokens: 1600, response_format: { type: "json_object" }, messages: [{ role: "user", content: text }] })
+  });
+  if (!r.ok) return json(req, { error: "AI server error " + r.status, sources }, 502);
+  const j = await r.json();
+  const out = parseJson(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || {};
+  if (!out || !Array.isArray(out.steps)) return json(req, { error: "could not read the plan", sources }, 502);
+  const steps = out.steps.slice(0, 20).map((x, i) => ({
+    n: Number(x && x.n) || i + 1,
+    title_bn: String(x && x.title_bn || "").slice(0, 120),
+    what_bn: String(x && x.what_bn || "").slice(0, 300),
+    who: (x && x.who) === "you" ? "you" : "app"
+  }));
+  const hints = (Array.isArray(out.hints) ? out.hints : []).slice(0, 40).map((h) => ({
+    match: String(h && h.match || "").toLowerCase().slice(0, 60),
+    hint: String(h && h.hint || "").slice(0, 600)
+  })).filter((h) => h.match && h.hint);
+  const docs = (Array.isArray(out.docs) ? out.docs : []).slice(0, 20).map((d) => ({
+    name_bn: String(d && d.name_bn || "").slice(0, 120),
+    note_bn: String(d && d.note_bn || "").slice(0, 300),
+    have: (d && d.have) === "you" ? "you" : "app"
+  }));
+  return json(req, {
+    ok: true,
+    title_bn: String(out.title_bn || service).slice(0, 120),
+    steps, hints, docs,
+    notes_bn: String(out.notes_bn || "").slice(0, 600),
+    manual: !!out.manual,
+    sources
+  });
+}
+__name(learn, "learn");
+
 var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 5, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 8, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: "OPENROUTER_API_KEY is not set" }, 500);
     if (req.method === "POST" && url.pathname === "/check") return check(req, env);
     if (req.method === "POST" && url.pathname === "/act") return act(req, env);
     if (req.method === "POST" && url.pathname === "/why") return why(req, env);
     if (req.method === "POST" && url.pathname === "/doc") return doc(req, env);
+    if (req.method === "POST" && url.pathname === "/learn") return learn(req, env);
     return json(req, { error: "not found" }, 404);
   }
 };

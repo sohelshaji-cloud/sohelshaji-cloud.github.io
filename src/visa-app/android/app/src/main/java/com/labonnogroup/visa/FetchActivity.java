@@ -790,7 +790,8 @@ public class FetchActivity extends AppCompatActivity {
         assist(w, cmd("page_kind"), k -> {
             busy = false;
             if (k.optBoolean("pay")) { setPhase("fee"); reveal("💳 ফি দেওয়ার ধাপে এসেছি। কার্ড/টাকার তথ্য অ্যাপ কখনো দেয় না — ফি আপনি নিজে দেবেন।"); return; }
-            if (k.optBoolean("mailverify") && !k.optBoolean("hasPassword") && mailAsked < 3) { showMailVerify(w); return; }
+            existingHint = k.optBoolean("existing");
+            if (k.optBoolean("mailverify") && (!k.optBoolean("hasPassword") || k.optBoolean("mailpending")) && mailAsked < 3) { showMailVerify(w); return; }
             if (k.optBoolean("widget") && !k.optBoolean("widgetDone")) { showWidget(w, () -> { waiting = false; schedule(800); }); return; }
             if (k.optBoolean("captcha")) { setPhase("verify"); showCode(w, "captcha"); return; }
             if (k.optBoolean("otp")) {
@@ -802,8 +803,9 @@ public class FetchActivity extends AppCompatActivity {
                 } else showCode(w, "otp");
                 return;
             }
-            if (k.optBoolean("login") || k.optBoolean("signup") || k.optBoolean("hasPassword") || k.optInt("pwCount") > 0) {
-                siteStep(w, k.optBoolean("signup"));
+            /* only a page with a real password box is a sign-in / sign-up page ("Sign in" in a page header is not) */
+            if (k.optBoolean("hasPassword") || k.optInt("pwCount") > 0) {
+                siteStep(w, k.optInt("pwCount") >= 2 || (k.optBoolean("signup") && !k.optBoolean("login")));
                 return;
             }
             authStep(w, k);
@@ -836,6 +838,7 @@ public class FetchActivity extends AppCompatActivity {
         }
         setPhase("signin");
         if (signup) { makeAccount(w, fhost); return; }
+        if (existingHint || !triedSignupLink) { askHaveAccount(w, fhost, existingHint); return; }
 
         /* no login saved: open the site's own "sign up / register" page first, then make the account there */
         if (!triedSignupLink) {
@@ -877,6 +880,79 @@ public class FetchActivity extends AppCompatActivity {
             reveal("অ্যাকাউন্ট ছাড়া এই সাইটে এগোনো যায় না। 🔑 লগইন ও নাম্বারে আপনার লগইন রেখে আবার চালান।");
         });
         addRow(mine, 56);
+    }
+
+    private boolean existingHint = false;
+
+    /** login page, nothing saved: does the person already have an account here? Asked on the app's own screen. */
+    private void askHaveAccount(WebView w, String host, boolean surely) {
+        waiting = true; token++;
+        String mail = valueFor("email");
+        say("🔑 অ্যাকাউন্ট");
+        apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
+        if (apPeek != null) apPeek.setVisibility(View.GONE);
+        addRow(big(surely
+                ? "এই ইমেইলে" + (mail.isEmpty() ? "" : " (" + mail + ")") + " এই সাইটে আগে থেকেই অ্যাকাউন্ট আছে।\nসেই অ্যাকাউন্টের পাসওয়ার্ডটা দিন — অ্যাপ এটা শুধু এই ফোনের তালাবদ্ধ জায়গায় রাখবে।"
+                : "এই সাইটে কি আপনার আগের কোনো অ্যাকাউন্ট আছে?", 16, false), 0);
+        final EditText pw = new EditText(this);
+        pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pw.setHint("পাসওয়ার্ড"); pw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        addRow(pw, 58);
+        Button go = bigButton("🔓 এই পাসওয়ার্ডে ঢুকুন", PINE, Color.WHITE);
+        go.setOnClickListener(v -> {
+            String p = pw.getText().toString();
+            if (p.isEmpty()) { Toast.makeText(this, "পাসওয়ার্ড লিখুন", Toast.LENGTH_SHORT).show(); return; }
+            String u = mail.isEmpty() ? valueFor("mob") : mail;
+            try {
+                JSONObject e = new JSONObject();
+                e.put("kind", "site"); e.put("label", host); e.put("user", u); e.put("secret", p);
+                e.put("note", "আপনার দেওয়া লগইন · " + host);
+                CredStore.saveEntry(this, e);
+            } catch (Exception ignored) { }
+            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            waiting = false; RunLog.resume();
+            logStep("আপনার দেওয়া লগইন রাখা হলো");
+            fillCredOnSite(w, u, p, false);
+        });
+        addRow(go, 60);
+        Button forgot = bigButton("❓ পাসওয়ার্ড মনে নেই", Color.WHITE, PINE);
+        forgot.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            waiting = false; RunLog.resume();
+            w.evaluateJavascript("(function(){var e=[].slice.call(document.querySelectorAll('a,button')).filter(function(x){return /forgot|reset\\s*password|পাসওয়ার্ড\\s*ভুলে|비밀번호\\s*찾기/i.test(x.innerText||'')})[0];if(e){e.click();return 'ok'}return ''})()", null);
+            history.put("the person forgot the password: reset it with the e-mail (key email); the reset link goes to the person's e-mail");
+            logStep("পাসওয়ার্ড নতুন করার পথে যাচ্ছি");
+            say("পাসওয়ার্ড নতুন করার ব্যবস্থা করছি…"); schedule(2500);
+        });
+        addRow(forgot, 56);
+        if (!surely) {
+            Button mk = bigButton("➕ না, নতুন অ্যাকাউন্ট খুলে দাও", Color.WHITE, PINE);
+            mk.setOnClickListener(v -> {
+                apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+                waiting = false; RunLog.resume(); triedSignupLink = false; existingHint = false;
+                openSignupOrMake(w, host);
+            });
+            addRow(mk, 56);
+        }
+    }
+
+    private void openSignupOrMake(WebView w, String host) {
+        triedSignupLink = true;
+        w.evaluateJavascript("(function(){var re=/^(sign\\s*up|signup|register|registration|create\\s*(an\\s*)?account|new\\s*account|নিবন্ধন|রেজিস্টার|অ্যাকাউন্ট\\s*খুলুন)/i;"
+                + "var els=[].slice.call(document.querySelectorAll('a,button,[role=button]')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&re.test((e.innerText||'').trim())});"
+                + "if(!els.length)return '';els[0].click();return (els[0].innerText||'').trim().slice(0,30)})()", v -> {
+            String t = unquote(v);
+            if (t != null && !t.isEmpty() && !"null".equals(t)) {
+                logStep("নতুন অ্যাকাউন্ট খোলার পাতায় যাচ্ছি");
+                history.put("no account: the app opened the sign-up page; fill the sign-up form");
+                schedule(2500);
+            } else {
+                /* no sign-up link on this page: go back to the start (most portals sign up from "Apply online") */
+                history.put("no account yet and no sign-up link here: start again from the beginning; the new account is made on the way");
+                if (startUrl != null) w.loadUrl(startUrl);
+                schedule(3000);
+            }
+        });
     }
 
     /** build an account out of the saved phone / e-mail and put it in the phone vault */
@@ -926,6 +1002,7 @@ public class FetchActivity extends AppCompatActivity {
             if (!email.isEmpty()) j.put("email", email);
             data = j.toString();
         } catch (Exception ignored) { }
+        if (true) return; /* the site's page is not the app: its storage belongs to the site, so nothing is written there */
         try {
             WebView w = activeWeb(); if (w == null) return;
             StringBuilder js = new StringBuilder("(function(){try{var k='visa_e74_v1';var s=JSON.parse(localStorage.getItem(k))||{};s.ef=s.ef||{};");
@@ -1071,7 +1148,7 @@ public class FetchActivity extends AppCompatActivity {
                 if (form.optBoolean("ok") && authPhase == 0) { showAuthForm(w, form); return; }
                 if (authPhase == 1) { showAuthWait(w); return; }
                 String u = w.getUrl() == null ? "" : w.getUrl();
-                if ((k.optInt("idform") > 0 || k.optBoolean("carrier")) && !u.equals(idFilledUrl)) { idFilledUrl = u; idFill(w); return; }
+                if ((k.optInt("idform") > 0 || k.optBoolean("carrier")) && !u.equals(idFilledUrl) && Uri.parse(u).getHost() != null && Uri.parse(u).getHost().endsWith(".kr")) { idFilledUrl = u; idFill(w); return; }
                 aiStep(w);
             });
         });
@@ -1307,7 +1384,53 @@ public class FetchActivity extends AppCompatActivity {
         return "";
     }
 
+    private final java.util.Map<String, Integer> planRuns = new java.util.HashMap<>();
+
+    /** the recipe's sure steps for this page, run before the AI (at most 3 times per page) */
+    private boolean runPlan(WebView w) {
+        String url = w.getUrl() == null ? "" : w.getUrl();
+        JSONArray plan = null; int bl = 0;
+        try {
+            JSONObject ps = new JSONObject(data).optJSONObject("_plans");
+            if (ps != null) { java.util.Iterator<String> it = ps.keys(); while (it.hasNext()) { String k = it.next(); if (url.contains(k) && k.length() > bl) { plan = ps.optJSONArray(k); bl = k.length(); } } }
+        } catch (Exception ignored) { }
+        if (plan == null || plan.length() == 0) return false;
+        String key = url.replaceAll("[?#].*$", "");
+        int n = planRuns.containsKey(key) ? planRuns.get(key) : 0;
+        if (n >= 3) return false;
+        planRuns.put(key, n + 1);
+        busy = true;
+        if (plan.optJSONObject(0) != null && plan.optJSONObject(0).optBoolean("form")) {
+            /* a form page: the app fills everything it knows and asks the rest on its own screen; the AI then presses "Save and continue" */
+            busy = false; setPhase("form");
+            checkForm(w, () -> { busy = true; aiStep2(w); });
+            return true;
+        }
+        JSONArray ops = new JSONArray();
+        for (int i = 0; i < plan.length(); i++) {
+            JSONObject o = plan.optJSONObject(i); if (o == null) continue;
+            try {
+                JSONObject c = new JSONObject(o.toString());
+                if (c.has("key")) { String v = valueFor(c.optString("key")); if (v.isEmpty()) v = known(c.optString("key")); c.put("value", v); c.remove("key"); }
+                ops.put(c);
+            } catch (Exception ignored) { }
+        }
+        JSONObject cm = cmd("plan");
+        try { cm.put("ops", ops); } catch (Exception ignored) { }
+        agent(w, cm, r -> {
+            busy = false;
+            if (r.optBoolean("ok")) { logStep("এই পাতার কাজ অ্যাপ নিজেই সারল"); fails = 0; schedule(2500); }
+            else { history.put("page plan stopped at step " + r.optInt("at") + " (" + r.optString("why") + ")"); schedule(1200); }
+        });
+        return true;
+    }
+
     private void aiStep(WebView w) {
+        if (runPlan(w)) return;
+        aiStep2(w);
+    }
+
+    private void aiStep2(WebView w) {
         busy = true;
         say("পরের ধাপ খুঁজছি…");
         agent(w, cmd("outline"), o -> {
@@ -1319,6 +1442,68 @@ public class FetchActivity extends AppCompatActivity {
     }
 
     private JSONObject lastOutline = null;
+    private String lastUrl = "";
+
+    /** what was learned from the internet about this service (one compact block for the AI) */
+    private String learnedBlock() {
+        try {
+            String s = new JSONObject(data).optString("_learn", "");
+            if (s.isEmpty()) return "";
+            JSONObject o = new JSONObject(s);
+            StringBuilder b = new StringBuilder();
+            String t = o.optString("title_bn", "");
+            if (!t.isEmpty()) b.append("SERVICE: ").append(t).append("\n");
+            JSONArray st = o.optJSONArray("steps");
+            if (st != null && st.length() > 0) {
+                b.append("FLOW LEARNED FROM THE INTERNET: ");
+                for (int i = 0; i < st.length() && i < 15; i++) {
+                    JSONObject x = st.optJSONObject(i); if (x == null) continue;
+                    b.append(x.optInt("n", i + 1)).append(". ").append(x.optString("title_bn")).append(" [").append(x.optString("who", "app")).append("] ");
+                }
+                b.append("\n");
+            }
+            String n = o.optString("notes_bn", "");
+            if (!n.isEmpty()) b.append("NOTE: ").append(n).append("\n");
+            return b.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    /** the learned hint for THIS page, if the internet taught us one */
+    private String learnedHintFor() {
+        try {
+            String s = new JSONObject(data).optString("_learn", "");
+            if (s.isEmpty()) return "";
+            JSONArray hs = new JSONObject(s).optJSONArray("hints"); if (hs == null) return "";
+            String u = ((lastUrl == null ? "" : lastUrl) + " " + (lastOutline == null ? "" : lastOutline.optString("title", "")) + " " + (lastOutline == null ? "" : lastOutline.optString("path", ""))).toLowerCase();
+            String best = ""; int bl = 0;
+            for (int i = 0; i < hs.length(); i++) {
+                JSONObject h = hs.optJSONObject(i); if (h == null) continue;
+                String m = h.optString("match", "").toLowerCase();
+                if (m.isEmpty()) continue;
+                boolean hit = u.contains(m);
+                if (!hit) { for (String piece : m.split("[^a-z0-9]+")) { if (piece.length() > 3 && u.contains(piece)) { hit = true; break; } } }
+                if (hit && m.length() > bl) { best = h.optString("hint", ""); bl = m.length(); }
+            }
+            return best;
+        } catch (Exception e) { return ""; }
+    }
+
+    /** the one-line hint for the page the app is on: learned first, then the recipe's own */
+    private String pageHint(WebView w) {
+        String learned = learnedHintFor();
+        String own = "";
+        try {
+            JSONObject h = new JSONObject(data).optJSONObject("_hints");
+            if (h != null) {
+                String u = lastUrl == null ? "" : lastUrl;
+                int bl = 0;
+                java.util.Iterator<String> it = h.keys();
+                while (it.hasNext()) { String k = it.next(); if (u.contains(k) && k.length() > bl) { own = h.optString(k); bl = k.length(); } }
+            }
+        } catch (Exception e) { }
+        String out = (learned.isEmpty() ? "" : learned + " ") + (own.isEmpty() ? "" : own);
+        return out.isEmpty() ? "" : out + " ";
+    }
 
     /** the button the AI wants is the application's last "submit" */
     private static boolean isSubmit(JSONObject o, int i) {
@@ -1381,7 +1566,9 @@ public class FetchActivity extends AppCompatActivity {
             }
             logStep("ইমেইল যাচাই হয়েছে — এবার লগইন");
             history.put("the person activated the account from the e-mail link; now sign in with the saved login");
-            if (startUrl != null) w.loadUrl(startUrl);
+            String lu = "";
+            try { lu = new JSONObject(data).optString("_loginUrl", ""); } catch (Exception ignored) { }
+            if (!lu.isEmpty() && sameSite(lu, w.getUrl())) w.loadUrl(lu); else if (startUrl != null) w.loadUrl(startUrl);
             say("এবার লগইন করছি…"); schedule(3000);
         });
         addRow(done, 60);
@@ -1438,13 +1625,15 @@ public class FetchActivity extends AppCompatActivity {
 
     private void askAi(WebView w, JSONObject outline) {
         lastOutline = outline;
+        lastUrl = w.getUrl() == null ? "" : w.getUrl();
         {
             new Thread(() -> {
                 String ans;
                 try {
                     JSONObject body = new JSONObject();
                     body.put("site", site); body.put("mode", "signup".equals(mode) ? "signup" : "fetch");
-                    body.put("goal", goal); body.put("history", history); body.put("outline", outline);
+                    body.put("goal", pageHint(w) + goal); body.put("history", history); body.put("outline", outline);
+                    String lb = learnedBlock(); if (!lb.isEmpty()) body.put("learn", lb);
                     HttpURLConnection c = (HttpURLConnection) new URL(aiUrl.replaceAll("/$", "") + "/act").openConnection();
                     c.setRequestMethod("POST"); c.setConnectTimeout(15000); c.setReadTimeout(45000); c.setDoOutput(true);
                     c.setRequestProperty("Content-Type", "application/json");
@@ -1483,13 +1672,19 @@ public class FetchActivity extends AppCompatActivity {
                 }
                 case "choose": {
                     JSONObject c = cmd("choose"); c.put("i", a.optInt("f")); c.put("value", a.optString("value"));
-                    agent(w, c, r -> { logStep("বাছাই: " + a.optString("value")); schedule(700); }); return;
+                    agent(w, c, r -> {
+                        if (r.optBoolean("ok")) { logStep("বাছাই: " + r.optString("t", a.optString("value"))); fails = 0; schedule(700); }
+                        else { history.put("choose \"" + a.optString("value") + "\" failed (" + r.optString("why") + ")"); checkForm(w, () -> { if (++fails > 2) stuck("এই তালিকা থেকে অ্যাপ ঠিক জিনিসটা বাছতে পারছে না।"); else schedule(1500); }); }
+                    }); return;
                 }
                 case "text": {
                     String v = valueFor(a.optString("key"));
                     if (v.isEmpty()) { checkForm(w, () -> stuck("এই ঘরের তথ্য অ্যাপে নেই।")); return; }
                     JSONObject c = cmd("text"); c.put("i", a.optInt("f")); c.put("value", v);
-                    agent(w, c, r -> { logStep("ঘর পূরণ হলো"); schedule(600); }); return;
+                    agent(w, c, r -> {
+                        if (r.optBoolean("ok")) { logStep(r.has("t") ? "বাছাই: " + r.optString("t") : "ঘর পূরণ হলো"); schedule(600); }
+                        else checkForm(w, () -> { if (++fails > 2) stuck("এই ঘরটা অ্যাপ পূরণ করতে পারছে না।"); else schedule(1500); });
+                    }); return;
                 }
                 case "wait_user":
                     if (authPhase == 1) { showAuthWait(w); return; }

@@ -153,15 +153,31 @@
     if (pws1.length && pw) { setv(pws1[0], pw); n++; }
     var cf1 = scopedConfirm(f1, pws1);
     if (cf1 && pw) { setv(cf1, pw); n++; }
+    /* phone country code (ng-select "Contact code"): Korean 010 numbers → +82, Bangladeshi 013–019 → +880 */
+    if (A.phone) {
+      var ph0 = String(A.phone).replace(/\D/g, ''), cc = /^010\d{8}$/.test(ph0) ? 'KR' : /^01[3-9]\d{8}$/.test(ph0) ? 'BD' : '';
+      if (cc) Array.prototype.forEach.call(f1.querySelectorAll('ng-select'), function (c) {
+        if (!/contact\s*code|phone\s*code|country\s*code|calling\s*code|code/i.test(labelNear(c.querySelector('input') || c) + ' ' + ((c.parentElement && c.parentElement.parentElement && c.parentElement.parentElement.innerText) || '').slice(0, 60))) return;
+        if (c.querySelector('.ng-value')) return;
+        var box = c.querySelector('.ng-select-container') || c;
+        box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        var re = cc === 'KR' ? /\+\s*82\b|korea,?\s*republic|republic\s*of\s*korea|south\s*korea/i : /\+\s*880\b|^bangladesh/i;
+        var o = Array.prototype.filter.call(c.querySelectorAll('.ng-option'), function (x) { return re.test(norm(x.innerText)) && !/democratic|north/i.test(x.innerText); })[0];
+        if (o) { o.click(); n++; } else { var ci = c.querySelector('input'); if (ci) ci.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); }
+      });
+    }
     /* a sign-up form also asks e-mail (often twice), phone and name: fill the empty ones from the person's data */
     if (A.email || A.phone || A.name) {
       inScope(f1, 'input').forEach(function (i) {
-        if (String(i.value || '') || /^(hidden|password|checkbox|radio|file|submit|button)$/i.test(i.type || '')) return;
+        if (i.closest && i.closest('ng-select')) return;
+        var pre = String(i.value || '');
+        var isPh = /mobile|phone|휴대|전화|মোবাইল|ফোন/i.test(labelNear(i)) || i.type === 'tel';
+        if ((pre && !(isPh && /^\+?\d{1,4}$/.test(pre))) || /^(hidden|password|checkbox|radio|file|submit|button)$/i.test(i.type || '')) return;
         var L = labelNear(i);
         if (OTP.test(L) || CAP.test(L)) return;
         var v = '';
         if (/e-?mail|이메일|ইমেইল/i.test(L) || i.type === 'email') v = A.email;
-        else if (/mobile|phone|휴대|전화|মোবাইল|ফোন/i.test(L) || i.type === 'tel') v = A.phone;
+        else if (isPh) { v = String(A.phone || '').replace(/\D/g, ''); if (/^\+/.test(pre) && v) v = pre + v.replace(/^0/, ''); }
         else if (/given\s*name|first\s*name/i.test(L)) v = A.giv;
         else if (/surname|last\s*name|family\s*name/i.test(L)) v = A.sur;
         else if (/full\s*name|^\s*name\b|이름|성명|নাম/i.test(L)) v = A.name;
@@ -205,6 +221,8 @@
       idform: inputsBy(/이름|성명|name/i).length + inputsBy(/생년\s*월일|birth/i).length + inputsBy(/휴대\s*(폰|전화)|전화\s*번호|phone/i, OTP).length,
       carrier: all('input[type=radio],select,button,a').some(function (e) { return visible(e) && /SKT|KT|LG\s*U\+?|알뜰폰|통신사/.test(norm(e.innerText || e.value || '') + ' ' + labelNear(e)); }),
       done: /인증\s*(이\s*)?(완료|성공)|인증되었습니다/.test(tx),
+      mailpending: /activate\s*your\s*account\s*using\s*(the\s*)?link/i.test(tx),
+      existing: /already\s*(is\s*)?an?\s*account\s*using\s*this\s*e-?mail|user\s*with\s*this\s*e-?mail\s*already\s*exists/i.test(tx),
       mailverify: /activat(e|ion)\s*(link|your)|verify\s*your\s*e-?mail|verification\s*(link|e-?mail)|check\s*your\s*(e-?mail|inbox)|confirmation\s*(link|e-?mail)|link\s*has\s*been\s*sent|ইমেইলে.*(লিংক|যাচাই)/i.test(tx),
       widget: !!document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*="recaptcha/api2/anchor"],iframe[src*="hcaptcha"],iframe[src*="turnstile"]'),
       widgetDone: (function () { var t = document.querySelector('textarea[name="g-recaptcha-response"],textarea[name="h-captcha-response"],input[name="cf-turnstile-response"]'); return !!(t && String(t.value || '').length > 20); })(),

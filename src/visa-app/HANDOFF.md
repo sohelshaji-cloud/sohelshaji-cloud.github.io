@@ -25,14 +25,56 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 ## ৩. পরের কাজ (NEXT TASKS — in order)
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
 - [x] **B. ই-পাসপোর্ট পুরো পথ (4.8.0, Claude)** — sign-up → e-mail activation → login → form → "হ্যাঁ, জমা দিন" → PDF. Code done, NOT yet tested on a real phone (the site blocks server/datacenter IPs with "Access Denied", so only a phone can test it).
-- [ ] **B2. Hermes: server deploy** — `server/worker.js` in this folder now has more value keys (sur, giv, father, mother, spouse, nid, brc, pno, addr_bd, addr_kr) and the `"final":true` rule for any site. Copy it to ~/visa-ai, deploy, check /health. Until then the app still works: unknown boxes are asked on the app's own form screen.
-- [ ] **B3. ই-পাসপোর্ট আসল ফোনে পরীক্ষা** — Sohel runs 4.8.0; fix exactly the screen where it stops (he sends a screenshot).
+- [x] **B2. Hermes: server deploy — DONE (2026-12-08 19:45 KST, worker v7).** `server/worker.js` copied to ~/visa-ai and deployed (Version `8b4a8665-b083-44e5-a70e-ca7b74e6c9c5`). `/health` → `version:7`. The new value keys (sur, giv, father, mother, spouse, nid, brc, pno, addr_bd, addr_kr), the `"final":true` rule and the `/why` prompt fix are live. Old copy kept as `~/visa-ai/worker.js.bak-*`.
+- [ ] **B3. ই-পাসপোর্ট আসল ফোনে পরীক্ষা (4.8.1)** — Sohel runs `_transfer/VisaSohayok-4.8.1.apk`; fix exactly the screen where it stops. Tested live on epassport.gov.bd (Mac built-in browser, Korean IP) up to the hCaptcha box on "Step 2: e-mail"; beyond it only a human can go.
+- [ ] **B4. Hermes: server /act (needs deploy)** — (1) the goal is cut to 500 letters (`p.goal.slice(0, 500)`): raise to 2000; (2) /act answered `unknown` 3 times out of 8 on the same page (cause not visible from outside — possibly the model sends "f":"2" as a string or another shape the server rejects): log the raw model reply and accept numeric strings. The app now works around both (page hints first + page plans), but the server should still be fixed.
 - [ ] **C. হাইকোরিয়া ফি** — HiKoreaActivity.showPage() still shows the real fee page (the last exception to "আসল পাতা দেখাবেই না"). Goal: open the card/pay app directly; the app never takes card details.
 - [ ] **D. E-7-4 TOPIK / 홈택스** — real-phone runs of FETCH income/tax/ko (www/index.html FETCH map) and fix what stalls.
-- [ ] **E. সার্ভার /why** — it may answer `"manual":true` ("do it yourself on the site"). The app must never turn that into showing the page; keep it as Bengali advice + আবার চেষ্টা / অন্যভাবে চেষ্টা / সমস্যা জানান.
+- [x] **E. সার্ভার /why — DONE (Hermes, worker v7).** The prompt now forbids telling the person to open the site ("never say open the site in your browser / use a PC"); `fix_bn` must be a step the app takes next, and `manual:true` is only for "no app on this phone can finish this" (go somewhere in person, or the site refuses automated browsers). Test: `/why` on a login page → "অ্যাপে আপনার ইমেইল এবং নতুন পাসওয়ার্ড দিয়ে 'নিবন্ধন করুন' বোতামে চাপ দিন", `manual:false`.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-08 22:10 KST · Claude · 4.8.1 (versionCode 31) — e-passport tested on the REAL site
+- How: the Mac's built-in browser (Korean IP, the site opens there), the app's own scripts injected into the live pages, the live AI server called with the real page outlines.
+- Found and fixed:
+  1. **The 13% stall**: every page has a "Sign in" link in the header → page_kind.login = true on the landing page and on Step 1 → siteStep → "no password box" → stuck. Now only a page with a real password box is a sign-in/sign-up page (FetchActivity.pageStep).
+  2. **ng-select drop-downs** (country, mission, gender, district … all of them): agent.js could not read their labels nor pick from them. agent.js now treats `ng-select` as one field (label from the wrapper's <label>, options read by opening it), `choose`/`text` pick the option, formfields gives the full option list to the in-app form screen.
+  3. **North Korea risk**: "Korea" typed into the country list → first hit is "KOREA, DEMOCRATIC PEOPLE'S REPUBLIC". New bestOption(): aliases (South Korea → "KOREA, REPUBLIC OF"), exact, whole words, refuses when 2 fit. Also used for normal <select>.
+  4. **AI sees only 500 letters of the goal** → the long goal's account/form/submit/payment rules never reached it. Recipe now has a short goal + one `hints` line per page (put FIRST) + `plans` (sure steps the app does itself: Step 1 = radio No, KOREA, REPUBLIC OF, SEOUL, Continue; Step 2 = e-mail, Continue; form pages = fill all known + ask the rest in-app; face image = "I will be present in BM").
+  5. Login page with no saved login: asks in-app "do you have an account?" → password box (saved to Keystore) / ❓ forgot password / ➕ new account. "Account already exists" text → asks the password directly.
+  6. Activation e-mail: after "লিংকে চেপেছি" the app opens the login page (`_loginUrl`), not the start again. Login error "Activate your account using link…" also shows the e-mail screen.
+  7. Sign-up: phone country code drop-down (010… → +82, 013–019… → +880), "+82" prefix kept in the number box.
+  8. Privacy: saveContact() no longer writes phone/e-mail into the SITE's localStorage. idFill (Korean identity filler) runs only on *.kr sites.
+- Verified live: popup sweep closes the warning image box; Step 1 plan runs in ONE pass and reaches Step 2; Step 2 e-mail box + hCaptcha detected; login form: scoped "Sign In" button, "Forgot Password?" link.
+- NOT verified (needs a human tick on hCaptcha + a real account): sign-up form, activation, the 16 application-form pages, submit, PDF.
+
+### 2026-12-08 19:45 KST · Hermes · 4.8.0 (versionCode 30) — the worker is deployed at last
+- **I first broke the rule**: Sohel sent a tracker screenshot, I started fixing the same login/sign-up path
+  Claude had just finished, and I never read HANDOFF.md / AGENTS.md first. Claude had already put every
+  "show the real page" path out and I re-added one; his next edit overwrote mine, so the file ended up
+  right — but only by luck. Read this file BEFORE touching anything.
+- **B2 done — the server is deployed** (worker v7, Version `8b4a8665-b083-44e5-a70e-ca7b74e6c9c5`).
+  `server/worker.js` (the folder copy, 360 lines, had `addr_kr`) → `~/visa-ai`, `wrangler deploy`,
+  `/health` → `version:7`. The old deployed copy had none of the new value keys, so the app's unknown-box
+  filling was dead until now.
+- **E done — `/why` may not send him to the website.** Prompt rewritten: the applicant never sees the
+  site, `fix_bn` must be an in-app next step, `manual:true` only when nothing on the phone can finish it.
+- Kept Claude's 4.8.0 sign-up → activation → login → form → "হ্যাঁ, জমা দিন" route; added on top of it:
+  - `askForContact()` (FetchActivity): signing up needs a phone/e-mail and the app used to send the person
+    to another screen — it now asks in two boxes and writes them into the phone profile
+    (`localStorage visa_e74_v1`), so the OTP step finds the number too.
+  - A missing-detail block before ▶ was a passing toast ("আগে এগুলো দিন…"), which reads as "nothing
+    happens" from the phone. It is now a ⚠️ card in the tracker listing the missing items, with a
+    "✍️ তথ্য পূরণ করুন" button in the tracker footer.
+  - `assist.js` cred helpers work inside ONE form: signup = the form with an empty repeat-password box,
+    login = the first; the phone fill can no longer land in a sign-in user-id box. Verified in a real
+    browser against login + signup + OTP + captcha pages.
+- **Published API 4.8.0** (sha256 `6111b580d99fdaf5eef120655a28ec656cbe55edafab62345a2e2ecd8a30fdd0`) →
+  https://sohelshaji-cloud.github.io/visa/app/VisaSohayok.apk?v=4.8.0 — verified live. CI run
+  `48041486542` failed with Maven `429 Too Many Requests` (infrastructure, not code); a rerun passed.
+- NOT done: still no real-phone run (A, B3). epassport.gov.bd blocks datacenter IPs with "Access Denied",
+  so only Sohel's phone can test the whole route.
 
 ### 2026-12-08 19:30 KST · Claude · 4.8.0 (versionCode 30)
 - Bangladesh e-passport, whole route inside the app (owner's request):
