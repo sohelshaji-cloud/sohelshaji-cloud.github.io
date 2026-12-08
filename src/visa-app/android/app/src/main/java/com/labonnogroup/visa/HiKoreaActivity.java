@@ -649,7 +649,7 @@ public class HiKoreaActivity extends AppCompatActivity {
             apStepViews[i] = t; apStepsBox.addView(t);
         }
         apPanel.addView(apStepsBox);
-        apMsg = new TextView(this);
+        apMsg = new RunLog.StatusText(this);
         apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16); apMsg.setPadding(0, dp(8), 0, dp(8));
         apMsg.setText("শুরু হচ্ছে…");
         apPanel.addView(apMsg);

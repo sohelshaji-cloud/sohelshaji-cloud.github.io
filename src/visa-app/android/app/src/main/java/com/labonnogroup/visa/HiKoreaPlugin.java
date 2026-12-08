@@ -21,6 +21,7 @@ public class HiKoreaPlugin extends Plugin {
     @PluginMethod
     public void open(PluginCall call) {
         Intent i = new Intent(getContext(), HiKoreaActivity.class);
+        RunLog.start("hikorea", "hikorea");
         i.putExtra("url", call.getString("url", "https://www.hikorea.go.kr"));
         JSObject data = call.getObject("data", new JSObject());
         i.putExtra("data", data.toString());
@@ -84,6 +85,7 @@ public class HiKoreaPlugin extends Plugin {
     /** opens a government site in the app; the person issues the certificate there and the app catches the PDF */
     @PluginMethod
     public void fetchDoc(PluginCall call) {
+        RunLog.start(call.getString("name", "document"), call.getString("site", "other"));
         Intent i = new Intent(getContext(), FetchActivity.class);
         i.putExtra("mode", "doc");
         i.putExtra("url", call.getString("url", "https://www.hometax.go.kr"));
@@ -126,6 +128,7 @@ public class HiKoreaPlugin extends Plugin {
     public void signup(PluginCall call) {
         String id = call.getString("id", "");
         if (id == null || id.trim().isEmpty()) { call.reject("no id"); return; }
+        RunLog.start("hikorea-signup", "hikorea-signup");
         Intent i = new Intent(getContext(), FetchActivity.class);
         i.putExtra("mode", "signup");
         i.putExtra("url", call.getString("url", "https://www.hikorea.go.kr/memb/MembLoginR.pt"));
@@ -208,6 +211,23 @@ public class HiKoreaPlugin extends Plugin {
     @PluginMethod
     public void credCount(PluginCall call) {
         JSObject r = new JSObject(); r.put("ok", true); r.put("count", CredStore.entryCount(getContext()));
+        call.resolve(r);
+    }
+
+    /* ---------- 🗺️ ট্র্যাকিং — what the app is doing right now ---------- */
+
+    @PluginMethod
+    public void runLog(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ok", true);
+        r.put("log", RunLog.json());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void runClear(PluginCall call) {
+        RunLog.clear();
+        JSObject r = new JSObject(); r.put("ok", true);
         call.resolve(r);
     }
 

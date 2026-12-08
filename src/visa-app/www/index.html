@@ -134,13 +134,15 @@ ul.ck li em{font-style:normal;display:inline-block;white-space:nowrap;font-size:
 <script src="js/vault.js"></script>
 <script src="js/bag.js"></script>
 <script src="js/cred.js"></script>
+<script src="js/track.js"></script>
+<script src="js/gather.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.3.0';
+const VERSION='4.4.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -383,7 +385,7 @@ function preview(cv){const run=()=>Form34.drawPreview(cv,bgImg,S.f,{});if(bgImg&
 
 /* ---------- render ---------- */
 function steps(){const inApp=S.scr==='e74';$('steps').classList.toggle('hide',!inApp);$('stname').classList.toggle('hide',S.scr==='home');$('homeBtn').classList.toggle('hide',S.scr==='home');
- $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='bag'?'আমার কাগজপত্র':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
+ $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='bag'?'আমার কাগজপত্র':S.scr==='track'?'আবেদনের ট্র্যাকিং':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
  if(!inApp){$('stname').textContent='';return}
  const cur=PAGE_STEP[S.st];
  $('steps').innerHTML=STEPS.map((s,k)=>`<button aria-label="ধাপ ${bn(k+1)}: ${s}" class="${k<cur?'ok':k===cur?'on':''}" data-go="${k}"></button>`).join('');$('stname').textContent=`ধাপ ${bn(cur+1)} / ${bn(STEPS.length)}: ${PAGES[S.st]}`;
@@ -401,6 +403,7 @@ function draw(){if(S.scr==='exp')S.view='exp';else S.view='';steps();const v=$('
  if(S.scr==='acct'){drawAcct();return}
  if(S.scr==='bpass'){drawBpass();return}
  if(S.scr==='bag'){drawBag();return}
+ if(S.scr==='track'){drawTrack();return}
  if(S.view==='exp'||S.st===4)preloadOcr();
  if(S.view==='exp'){drawExp();return}
  /* 0 eligibility */
@@ -580,12 +583,12 @@ function openItem(id){
 function drawHome(){
  const v=$('view'),f=$('foot');
  v.innerHTML=`${notices().map(x=>`<div class="${x[0]}">${x[1]}</div>`).join('')}
- <div class="quick"><button class="dark" id="hBag">📁 আমার কাগজপত্র</button><button class="ghost" id="hMine">🗂 আমার কাগজ</button><button class="ghost" id="hExp">🛂 ভিসা চেক</button></div>
+ <div class="quick"><button class="dark" id="hBag">📁 আমার কাগজপত্র</button><button class="ghost" id="hExp">🛂 ভিসা চেক</button></div>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab==='kr'}" class="${S.tab==='kr'?'on':''}" data-tab="kr">🇰🇷 কোরিয়া</button><button role="tab" aria-selected="${S.tab==='bd'}" class="${S.tab==='bd'?'on':''}" data-tab="bd">🇧🇩 বাংলাদেশ</button></div>
  <div class="cats">${CATS[S.tab].map(c=>{const live=c.sub.flatMap(x=>x.items).filter(i=>i.id).length;return `<button class="cat" data-cat="${c.id}"><i>${c.ic}</i><b>${c.t}</b><small>${live?bn(live)+'টা চালু':'শীঘ্রই'}</small></button>`}).join('')}</div>`;
  v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();drawHome()});
  v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;open_('cat')});
- $('hBag').onclick=()=>open_('bag');$('hMine').onclick=()=>open_('mine');$('hExp').onclick=()=>open_('exp');
+ $('hBag').onclick=()=>open_('bag');$('hExp').onclick=()=>open_('exp');
 }
 function drawCat(){
  const v=$('view'),f=$('foot'),c=catOf(S.cat);if(!c)return open_('home');
@@ -779,6 +782,8 @@ const EFIELDS=[
 async function startEpass(){
  const R=window.RECIPE_EPASS;if(!R)return;
  if(NATIVE&&P.HiKorea&&P.HiKorea.fetchDoc){
+  window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
+  window.Track.note('পোর্টাল খোলা হচ্ছে — epassport.gov.bd','info');
   toast('অ্যাপ নিজে পোর্টালে ঢুকে ফর্ম ভরছে…');
   try{
    const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
@@ -788,8 +793,9 @@ async function startEpass(){
     try{await Vault.add('bpass',new File([bytes],nm,{type:r.mime||'application/pdf'}),'ই-পাসপোর্ট আবেদন ফর্ম',1)}catch(e){}
     await saveFile(nm,bytes,r.mime||'application/pdf','ই-পাসপোর্ট আবেদন ফর্ম');
     toast('✓ আবেদন ফর্ম সেভ হয়েছে — প্রিন্ট করে দূতাবাসে নিন');
-   }else toast('পোর্টালে ফর্ম শেষ করা গেল না — আবার বা "অন্যভাবে চেষ্টা" করুন');
-  }catch(e){toast('চালু করা গেল না: '+(e.message||e))}
+    window.Track.note('✓ আবেদন ফর্ম নামানো ও সেভ হয়েছে','ok');window.Track.end('✓ ফর্ম সেভ হয়েছে — প্রিন্ট করে দূতাবাসে নিন');
+   }else{window.Track.note('পোর্টালে ফর্ম শেষ করা গেল না — আবার চেষ্টা করুন','warn');toast('পোর্টালে ফর্ম শেষ করা গেল না — আবার বা "অন্যভাবে চেষ্টা" করুন')}
+  }catch(e){window.Track.note('চালু করা গেল না: '+(e.message||e),'warn');toast('চালু করা গেল না: '+(e.message||e))}
   return;
  }
  toast('এই ধাপটা Android অ্যাপে চলে। পোর্টাল খুলছি — তথ্য কপি করে বসান।');
@@ -798,70 +804,168 @@ async function startEpass(){
 function drawBpass(){
  const v=$('view'),f=$('foot'),R=window.RECIPE_EPASS;if(!R)return open_('home');
  if(!S.ef)S.ef={};
- const esc2=esc,st=window.Bag.stats(),cv=window.Bag.coverage(['name','father','mother','dob','address_bd','phone','email']);
+ const esc2=esc,st=window.Bag.stats(),run=window.Track.started();
  v.innerHTML=`<h1>🛂 বাংলাদেশ ই-পাসপোর্ট</h1>
- <p class="lead">${esc2(R.sub)} · পোর্টাল: epassport.gov.bd</p>
- <div class="info">${R.notice.map(x=>'• '+esc2(x)).join('<br>')}</div>
+ <p class="lead">দক্ষিণ কোরিয়া → সিউল দূতাবাস · epassport.gov.bd</p>
+ ${run?`<div class="card" style="border:2px solid var(--go)"><div class="row" style="border:0;min-height:auto;padding:0"><i>🗺️</i><span>আপনার একটা আবেদন চলছে</span><em>${esc2(run.label||'')}</em></div><button class="go full small" id="epTrack">🗺️ কোথায় আছি — দেখুন</button></div>`:''}
+ <div class="grid2">
+  <button class="go" id="epGather">⚡ সব তথ্য একসাথে নাও</button>
+  <button class="ghost" id="epTrackBtn">🗺️ ট্র্যাকিং</button>
+ </div>
+ <div id="gatherBox"></div>
+
  <div class="card" style="border:2px solid var(--go)">
-  <h2>১. আগে আপনার কাগজ দিন — AI নিজেই পড়ে নেবে</h2>
-  <p class="lead">ফরম পূরণের আগে কাগজ পড়িয়ে নিন। একবার পড়লে আর কখনো ছবি/PDF থেকে পড়তে হবে না — তথ্য এখান থেকেই বসে যাবে।</p>
+  <h2>ধাপ ১ — আগে আপনার কাগজ দিন, AI পড়ে নেবে</h2>
+  <p class="lead">ফরম পূরণের আগে কাগজ পড়িয়ে নিন। একবার পড়লে আর কখনো ছবি/PDF থেকে পড়তে হবে না।</p>
   <div class="row" style="border:0;min-height:auto;padding:0"><i>📦</i><span>${bn(st.total)}টা কাগজ রাখা আছে</span><em>${bn(st.done)}টা পড়া · ${bn(st.pending)}টা বাকি</em></div>
+  ${st.total?`<details style="margin:6px 0 10px"><summary style="cursor:pointer;color:var(--soft);font-size:14px">কী কী লাগবে দেখুন</summary><ul class="big" style="margin-top:8px">${R.docs.map(d=>`<li>${esc2(d.bn)}${d.need==='cond'?' <small style="color:var(--soft)">(দরকার হলে)</small>':''}</li>`).join('')}</ul></details>`:''}
   <div class="grid2">
-   <button class="go small" id="epReadAll">🤖 এক চাপে কাগজ পড়ে ফরম ভরে দাও</button>
+   <button class="go small" id="epReadAll">🤖 কাগজ পড়ে ফরম ভরে দাও</button>
    <button class="ghost small" id="epBag">📁 আমার কাগজপত্র</button>
   </div>
-  ${cv.have?`<p class="ocr">এখনই ${bn(cv.have)}/${bn(cv.of)}টা তথ্য কাগজ থেকে নেওয়া যাবে।</p>`:'<p class="ocr">এখনো কাগজ দেওয়া হয়নি — "📁 আমার কাগজপত্র" দিয়ে পাসপোর্ট/NID রাখুন।</p>'}
  </div>
- <div class="card"><h2>২. আমার তথ্য (ফরম)</h2>
-  <p class="lead" style="font-size:14px">পাসপোর্ট/NID মিলিয়ে হুবহু লিখুন (একবার)। ফোনেই থাকে — সাইটে বসাতে সাহায্য করবে।</p>
+
+ <div class="card"><h2>ধাপ ২ — ফরম</h2>
+  <p class="lead" style="font-size:14px">পাসপোর্ট/NID মিলিয়ে হুবহু লিখুন (একবার)। ফোনেই থাকে।</p>
   ${EFIELDS.map(([k,t])=>`<label class="f"><span>${t}</span><input type="text" data-ef="${k}" value="${esc2(S.ef[k]||'')}" autocomplete="off"></label>`).join('')}
-  <div class="grid2">
-   <button class="dark small" id="efFromBag">📁 কাগজ থেকে নিন</button>
-   <button class="ghost small" id="efFromCred">🔑 লগইন থেকে নিন</button>
-  </div>
   <button class="ghost small full" id="efCopy">📋 সব তথ্য একসাথে কপি করুন</button></div>
- <div class="card"><h2>৩. যোগ্যতা</h2><ul class="big">
-  <li>NID আছে, অথবা ১৭-ডিজিট অনলাইন-ভেরিফায়েবল জন্ম নিবন্ধন (ইংরেজি)।</li>
-  <li>নবায়ন (Re-Issue) করলে পুরনো পাসপোর্টের মেয়াদ ১ বছরের কম হলে সহজে হয়।</li>
-  <li>আপনি থাকেন দক্ষিণ কোরিয়ায় — মিশন নির্বাচন <b>Seoul</b>।</li></ul></div>
- <div class="card"><h2>৪. কাগজের তালিকা</h2>${R.docs.map(d=>`<div class="doc" style="grid-template-columns:minmax(0,1fr)">
-  <div class="bar"><b>${esc2(d.bn)}</b><span class="pill">${d.need==='cond'?'দরকার হলে':d.need==='auto'?'দূতাবাসে':''}</span></div><small>${esc2(d.d)}</small></div>`).join('')}</div>
- ${(R.signin&&R.signin.steps&&R.signin.steps.length)?`<div class="card"><h2>৫. পোর্টালে অ্যাকাউন্ট ও সাইন ইন</h2>
+
+ ${(R.signin&&R.signin.steps&&R.signin.steps.length)?`<div class="card"><h2>ধাপ ৩ — অ্যাকাউন্ট ও সাইন ইন</h2>
   <p class="lead">${esc2(R.signin.ready||'')}</p>
   <ul class="big">${R.signin.steps.map((s,i)=>`<li>${bn(i+1)}. ${String(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</li>`).join('')}</ul></div>`:''}
- <div class="card"><h2>৬. ধাপে ধাপে কী হবে</h2><ul class="big">${R.steps.map((s,i)=>`<li>${bn(i+1)}. ${esc2(s)}</li>`).join('')}</ul></div>
- <div class="card"><h2>৭. দূতাবাস ও পোর্টাল</h2>
-  <p class="lead">${esc2(R.contact.t)}</p>
-  <button class="ghost small full" id="epEmb">🏛️ দূতাবাসের সাইট খুলুন</button>
-  <button class="ghost small full" id="epPor">🌐 পোর্টাল নিজে খুলুন</button></div>`;
+
+ <div class="card"><h2>📖 বিস্তারিত জানুন</h2>
+  <div class="grid2">
+   <button class="ghost small" data-det="elig">✅ যোগ্যতা</button>
+   <button class="ghost small" data-det="steps">👣 ধাপে ধাপে</button>
+   <button class="ghost small" data-det="emb">🏛️ দূতাবাস</button>
+   <button class="ghost small" data-det="warn">⚠️ সাবধান</button>
+  </div>
+  <div id="detBox"></div></div>`;
+
+ function syncForm(){v.querySelectorAll('[data-ef]').forEach(i=>{i.value=S.ef[i.dataset.ef]||''})}
  v.querySelectorAll('[data-ef]').forEach(i=>{const h=()=>{S.ef[i.dataset.ef]=i.value;save()};i.oninput=h;i.onchange=h});
+
  function fillFromBag(vv){
   let n=0;
-  if(vv.name){const p=String(vv.name).trim().split(/\s+/);if(p.length>1){S.ef.giv=p.slice(0,-1).join(' ');S.ef.sur=p.slice(-1)[0]}else S.ef.sur=vv.name;n+=2}
+  if(vv.name){const p=window.Gather.splitName(vv.name);if(p.giv){S.ef.giv=p.giv;n++}if(p.sur){S.ef.sur=p.sur;n++}}
   const put=(k,val)=>{if(val){S.ef[k]=val;n++}};
-  put('father',vv.father);put('mother',vv.mother);put('dob',vv.dob);put('addr_bd',vv.address_bd);put('addr_kr',vv.address_kr);put('phone',vv.phone);put('email',vv.email);
+  put('father',vv.father);put('mother',vv.mother);put('dob',vv.dob);put('sex',vv.sex);put('nationality',vv.nationality);
+  put('addr_bd',vv.address_bd);put('addr_kr',vv.address_kr);put('phone',vv.phone);put('email',vv.email);
   save();return n;
  }
  $('efCopy').onclick=()=>copy(EFIELDS.map(([k,t])=>t+': '+(S.ef[k]||'')).join('\n'));
- $('efFromBag').onclick=()=>{const n=fillFromBag(window.Bag.values());if(!n)return toast('কাগজপত্রে এখনো কিছু পড়া হয়নি — উপরে ১ নম্বরে "🤖 এক চাপে কাগজ পড়ে ফরম ভরে দাও" চাপুন');toast('✓ '+bn(n)+'টা তথ্য কাগজ থেকে বসানো হয়েছে');drawBpass()};
- $('efFromCred').onclick=async()=>{const q=await window.Cred.values();let n=0;if(q.phone){S.ef.phone=q.phone;n++}if(q.email){S.ef.email=q.email;n++}save();toast(n?'✓ '+bn(n)+'টা যোগাযোগের তথ্য বসানো হয়েছে':'🔑 "লগইন ও নাম্বার"-এ ফোন বা ইমেইল রাখা নেই');drawBpass()};
  $('epBag').onclick=()=>open_('bag');
+ $('epTrackBtn').onclick=()=>open_('track');
+ if($('epTrack'))$('epTrack').onclick=()=>open_('track');
+
+ const DET={
+  elig:`<ul class="big"><li>NID আছে, অথবা ১৭-ডিজিট অনলাইন-ভেরিফায়েবল জন্ম নিবন্ধন (ইংরেজি)।</li><li>নবায়ন (Re-Issue) করলে পুরনো পাসপোর্টের মেয়াদ ১ বছরের কম হলে সহজে হয়।</li><li>আপনি থাকেন দক্ষিণ কোরিয়ায় — মিশন নির্বাচন <b>Seoul</b>।</li></ul>`,
+  steps:`<ul class="big">${R.steps.map((x,i)=>`<li>${bn(i+1)}. ${esc2(x)}</li>`).join('')}</ul>`,
+  emb:`<p class="lead">${esc2(R.contact.t)}</p><button class="ghost small full" id="epEmb">🏛️ দূতাবাসের সাইট</button><button class="ghost small full" id="epPor">🌐 পোর্টাল</button>`,
+  warn:`<div class="info">${R.notice.map(x=>'• '+esc2(x)).join('<br>')}</div>`
+ };
+ v.querySelectorAll('[data-det]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.det,box=$('detBox'),open=box.dataset.open===k;
+  v.querySelectorAll('[data-det]').forEach(x=>x.classList.remove('dark'));
+  box.innerHTML=open?'':DET[k];box.dataset.open=open?'':k;if(!open)b.classList.add('dark');
+  if(!open&&k==='emb'){$('epEmb').onclick=()=>openUrl(R.contact.site);$('epPor').onclick=()=>openUrl(R.contact.portal)}
+ });
+
+ $('epGather').onclick=async()=>{
+  const b=$('epGather');b.disabled=true;b.textContent='⚡ সব জায়গা খুঁজছি…';
+  try{
+   const got=await window.Gather.collect(S.ef),F=got.fields;
+   let n=0;const put=(k,o)=>{if(o&&o.v){S.ef[k]=o.v;n++}};
+   if(F.sur||F.giv){put('sur',F.sur);put('giv',F.giv)}
+   else if(F.name){const p=window.Gather.splitName(F.name.v);if(p.sur){S.ef.sur=p.sur;n++}if(p.giv){S.ef.giv=p.giv;n++}}
+   /* the gathered map uses the papers' own key names — map them onto this form */
+   ['father','mother','dob','sex','nationality'].forEach(k=>put(k,F[k]));
+   put('phone',F.phone);put('email',F.email);put('nid',F.nid);
+   put('addr_bd',F.address_bd);put('addr_kr',F.address_kr);
+   put('pno',F.passport_no);put('pexp',F.expiry_date);put('piss',F.issue_date);
+   save();syncForm();
+   const rows=window.Gather.rows(got);
+   $('gatherBox').innerHTML=`<div class="card" style="border:2px solid var(--go)"><h2>⚡ ${bn(n)}টা তথ্য পাওয়া গেল</h2>
+    ${rows.length?`<dl class="kv">${rows.map(r=>`<dt>${esc(r.bn)}</dt><dd>${esc(r.v)}<small style="display:block;color:var(--soft)">${esc(r.srcBn)}</small></dd>`).join('')}</dl>`:''}
+    ${got.missing.length?`<p class="ocr">এখনো পাওয়া যায়নি: ${got.missing.slice(0,8).map(k=>esc(window.Gather.BN[k]||k)).join(', ')} — কাগজ দিলে বা হাতে লিখলে আসবে।</p>`:''}</div>`;
+   toast(n?'✓ '+bn(n)+'টা তথ্য সব জায়গা থেকে এসে ফরমে বসে গেছে':'কিছু পাওয়া গেল না — আগে কাগজ বা লগইন যোগ করুন');
+  }catch(e){toast('পারল না: '+(e.message||e))}
+  b.disabled=false;b.textContent='⚡ সব তথ্য একসাথে নাও';
+ };
  $('epReadAll').onclick=async()=>{
   const b=$('epReadAll');
-  if(!window.Bag.stats().pending){const n=fillFromBag(window.Bag.values());toast(n?'✓ সব কাগজ পড়া আছে — '+bn(n)+'টা তথ্য ফরমে বসানো হলো':'কাগজপত্রে কিছু নেই — আগে কাগজ দিন');return drawBpass()}
+  if(!window.Bag.stats().pending){const n=fillFromBag(window.Bag.values());syncForm();toast(n?'✓ সব কাগজ পড়া আছে — '+bn(n)+'টা তথ্য ফরমে বসানো হলো':'কাগজপত্রে কিছু নেই — আগে কাগজ দিন');return}
   b.disabled=true;b.textContent='🤖 পড়ছে…';
+  window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
+  window.Track.note('কাগজ পড়া শুরু — '+bn(window.Bag.stats().pending)+'টা বাকি','info');
   try{
    const r=await window.Bag.readAll((i,t)=>{b.textContent='🤖 পড়ছে '+bn(i)+'/'+bn(t)+'…'});
-   const n=fillFromBag(window.Bag.values());
+   const n=fillFromBag(window.Bag.values());syncForm();
+   window.Track.note('✓ '+bn(r.read)+'টা কাগজ পড়া হলো, '+bn(n)+'টা তথ্য ফরমে বসানো হলো',r.failed?'warn':'ok');
    toast('✅ '+bn(r.read)+'টা কাগজ পড়া হলো'+(r.failed?', '+bn(r.failed)+'টা পারল না':'')+' — '+bn(n)+'টা তথ্য ফরমে বসানো হলো');
-  }catch(e){toast('পড়তে পারল না: '+(e.message||e))}
-  drawBpass();
+  }catch(e){window.Track.note('কাগজ পড়তে পারল না: '+(e.message||e),'warn');toast('পড়তে পারল না: '+(e.message||e))}
+  b.disabled=false;b.textContent='🤖 কাগজ পড়ে ফরম ভরে দাও';
  };
- $('epEmb').onclick=()=>openUrl(R.contact.site);
- $('epPor').onclick=()=>openUrl(R.contact.portal);
  f.innerHTML=`<button class="go full" id="epStart">▶ এক ক্লিকে আবেদন শুরু করুন</button>
   <button class="ghost full" id="epBack">🏠 হোমে ফিরুন</button>`;
  $('epStart').onclick=startEpass;$('epBack').onclick=()=>open_('home');
+}
+
+/* ---------- 🗺️ আবেদনের ট্র্যাকিং (parcel-tracker style) ---------- */
+function clock(t){const d=new Date(t||Date.now());return bn(String(d.getHours()).padStart(2,'0'))+':'+bn(String(d.getMinutes()).padStart(2,'0'))}
+async function drawTrack(){
+ const v=$('view'),f=$('foot');
+ let st=null;try{st=await window.Track.read(false)}catch(e){}
+ const foot=()=>{f.innerHTML=`<button class="ghost full" id="tkBack">🏠 হোমে ফিরুন</button>${st?`<button class="ghost full" id="tkClr">🧹 সব মুছে ফেলুন</button>`:''}`;
+  $('tkBack').onclick=()=>open_('home');
+  if($('tkClr'))$('tkClr').onclick=async()=>{if(!confirm('ট্র্যাকিংয়ের ইতিহাস মুছে ফেলবেন?'))return;await window.Track.clear();drawTrack()};};
+ if(!st){
+  v.innerHTML=`<h1>🗺️ আবেদনের ট্র্যাকিং</h1>
+  <div class="card"><h2>এখন কোনো আবেদন চলছে না</h2>
+   <p class="lead">আবেদন শুরু করলে এখানে ধাপে ধাপে দেখা যাবে — অ্যাপ এখন কোথায়, এরপর কী, কোথায় আটকেছে, আর কেন আটকেছে। ঠিক ট্র্যাকিংয়ের মতো।</p></div>
+  <div class="card"><h2>যেভাবে দেখতে পাবেন</h2><ul class="big">
+   <li>🛂 পাসপোর্ট → <b>▶ এক ক্লিকে আবেদন শুরু করুন</b></li>
+   <li>তখন এই পাতায় ✅ করা ধাপ, ▶ চলছে, ⬜ বাকি — সব দেখা যাবে</li>
+   <li>কোথাও সমস্যা হলে ⚠️ সহ <b>সমাধান আর সমাধানের বোতাম</b> এখানেই আসবে</li></ul></div>`;
+  foot();return;
+ }
+ const r=st.run,ev=(r.events||[]).slice().reverse().slice(0,40);
+ v.innerHTML=`<h1>🗺️ ${esc(r.label||'আবেদনের')} ট্র্যাকিং</h1>
+ <div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${st.endedAt?'✅ শেষ হয়েছে':st.problem?'⚠️ আটকে আছে':'▶ চলছে'}</h2><b style="font-size:22px">${bn(st.pct)}%</b></div>
+  <div style="height:12px;border-radius:6px;background:#e3e9e7;overflow:hidden;margin:8px 0"><div style="height:100%;width:${st.pct}%;background:${st.problem?'#c0392b':'var(--go)'};transition:width .4s"></div></div>
+  <p class="ocr">${bn(st.done)}/${bn(st.total)} ধাপ শেষ · শুরু ${clock(r.startedAt)}${r.endedAt?' · শেষ '+clock(r.endedAt):''}</p>
+ </div>
+ ${st.problem?`<div class="card" style="border:2px solid #c0392b;background:#fdf1ef">
+  <h2>⚠️ কোথায় আটকেছে</h2>
+  <p class="lead"><b>${esc(st.problem.bn)}</b></p>
+  <p class="lead">✅ <b>সমাধান:</b> ${esc(st.problem.fix)}</p>
+  ${st.problem.at?`<p class="ocr">সাইট/app যা বলেছিল: “${esc(String(st.problem.at).slice(0,170))}”</p>`:''}
+  ${st.problem.act?`<button class="go full" id="tkAct">${esc(st.problem.act.t)}</button>`:''}
+ </div>`:''}
+ <div class="card"><h2>ধাপে ধাপে কোথায় আছি</h2>
+  <ul class="big" style="list-style:none;padding-left:0;margin:0">
+   ${st.phases.map(p=>`<li style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #eef2f1">
+    <span style="font-size:18px">${p.st==='ok'?'✅':p.st==='run'?'▶️':p.st==='bad'?'⚠️':'⬜'}</span>
+    <span style="flex:1"><b>${esc(p.t)}</b><br><small style="color:var(--soft)">${esc(p.bn)}</small></span>
+    ${p.at?`<small style="color:var(--soft)">${clock(p.at)}</small>`:''}</li>`).join('')}
+  </ul></div>
+ <div class="card"><h2>কী কী হয়েছে (${bn((r.events||[]).length)}টা)</h2>
+  <div style="max-height:300px;overflow:auto">
+   ${ev.length?ev.map(e=>`<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #f3f6f5">
+    <small style="color:var(--soft);min-width:46px">${clock(e.t)}</small>
+    <span style="flex:1;${e.k==='warn'?'color:#c0392b':e.k==='ok'?'color:#0a7a4a':e.k==='you'?'color:#8a6d00':''}">${esc(e.m)}</span></div>`).join(''):'<p class="lead">এখনো কিছু হয়নি।</p>'}
+  </div></div>`;
+ if($('tkAct'))$('tkAct').onclick=()=>{
+  const a=st.problem.act;
+  if(a.go==='bag'){if(a.tab)S.bagTab=a.tab;open_('bag')}
+  else if(a.go==='acct')open_('acct');
+  else if(a.url==='site'&&r.site)openUrl(r.site);
+  else toast('এই কাজটা নিজে করতে হবে');
+ };
+ foot();
+ if(st.live&&!st.endedAt&&!st.problem)setTimeout(()=>{if(S.scr==='track')drawTrack()},3000);
 }
 /* ---------- online papers: the app opens the site, the person does 본인인증, the app catches the PDF ---------- */
 const FETCH={
@@ -1126,7 +1230,7 @@ $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  $('sheet').classList.remove('hide');$('sheetBody').querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.mt;S.cat=b.dataset.mc;closeSheet();open_('cat')});$('m_home').onclick=()=>{closeSheet();open_('home')};$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_ai').onclick=()=>{const u=prompt('AI সার্ভারের ঠিকানা (https://…workers.dev)',aiUrl());if(u===null)return;try{localStorage.setItem('visa_ai_url',u.trim())}catch(e){}closeSheet();draw();toast(u.trim()?'AI সংযোগ রাখা হয়েছে':'AI সংযোগ মুছে ফেলা হয়েছে')};$('m_x').onclick=closeSheet;$('m_x').focus()};
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass'||S.scr==='bag')open_('home');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
+if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass'||S.scr==='bag'||S.scr==='track')open_('home');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
 
 draw();
 if('serviceWorker' in navigator&&!NATIVE&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

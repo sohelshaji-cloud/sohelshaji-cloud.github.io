@@ -269,7 +269,7 @@ public class FetchActivity extends AppCompatActivity {
         apPanel.setClickable(true);
         TextView robot = new TextView(this); robot.setText("🤖"); robot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44); robot.setGravity(Gravity.CENTER);
         apPanel.addView(robot);
-        apMsg = new TextView(this); apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19); apMsg.setTypeface(Typeface.DEFAULT_BOLD);
+        apMsg = new RunLog.StatusText(this); apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19); apMsg.setTypeface(Typeface.DEFAULT_BOLD);
         apMsg.setGravity(Gravity.CENTER); apMsg.setPadding(0, dp(10), 0, dp(10)); apMsg.setText("শুরু করছি…");
         apPanel.addView(apMsg);
         apLog = new TextView(this); apLog.setTextColor(Color.parseColor("#4A625E")); apLog.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14); apLog.setGravity(Gravity.CENTER);
