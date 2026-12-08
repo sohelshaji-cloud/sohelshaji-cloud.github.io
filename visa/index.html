@@ -154,7 +154,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.8.2';
+const VERSION='4.8.3';
 /* owner's rule: in any list the person READS, ID numbers show only the last 4 (form inputs keep the full value) */
 const ID_KEYS=/^(nid|brc|passport_no|pno|arc|id_number)$/;
 function maskId(k,v){v=String(v==null?'':v);if(!ID_KEYS.test(k))return v;const c=v.replace(/[^0-9A-Za-z]/g,'');return c.length>4?'•••• '+c.slice(-4):v}

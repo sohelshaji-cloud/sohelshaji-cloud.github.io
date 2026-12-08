@@ -838,7 +838,12 @@ public class FetchActivity extends AppCompatActivity {
         }
         setPhase("signin");
         if (signup) { makeAccount(w, fhost); return; }
-        if (existingHint || !triedSignupLink) { askHaveAccount(w, fhost, existingHint); return; }
+
+        /* The person came here to apply, so an account has to be made — the app goes ahead and makes one
+           instead of stopping to ask "do you have an account?" first. If that e-mail turns out to be taken,
+           the site itself says so and we come back here with existingHint = true; only then do we ask for
+           the password. Owner: "সাইন আপ করতে হবে সেই ভাবে আগাও." */
+        if (existingHint) { askHaveAccount(w, fhost, true); return; }
 
         /* no login saved: open the site's own "sign up / register" page first, then make the account there */
         if (!triedSignupLink) {
@@ -852,34 +857,15 @@ public class FetchActivity extends AppCompatActivity {
                     say("এই সাইটে আপনার অ্যাকাউন্ট নেই — অ্যাপ নিজেই খুলছে…");
                     history.put("no saved account: the app opened the sign-up page; fill the sign-up form");
                     schedule(2500);
-                } else siteStep(w, true);
+                    return;
+                }
+                /* no sign-up link on this page: never type a brand-new password into a sign-in form — ask
+                   instead, so nothing wrong ever gets submitted */
+                askHaveAccount(w, fhost, false);
             });
             return;
         }
         makeAccount(w, fhost);
-        if (true) return;
-
-        /* no account saved for this site yet */
-        waiting = true; token++;
-        say("এই সাইটে আগে অ্যাকাউন্ট খুলতে হবে");
-        RunLog.problem("এই সাইটে আপনার কোনো অ্যাকাউন্ট (লগইন) সেভ করা নেই।",
-                "অ্যাপ আপনার সেভ করা নম্বর/ইমেইল দিয়ে নতুন অ্যাকাউন্ট বানিয়ে দিতে পারে — নিচের বোতাম চাপুন।", "");
-        apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
-        if (apPeek != null) apPeek.setVisibility(View.GONE);
-        addRow(big("এই সাইটে আপনার অ্যাকাউন্ট নেই।\nঅ্যাপ নিজেই একটা বানিয়ে দেবে?", 17, false), 0);
-        Button mk = bigButton("🔑 হ্যাঁ, অ্যাকাউন্ট বানাও", PINE, Color.WHITE);
-        mk.setOnClickListener(v -> {
-            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
-            waiting = false; RunLog.resume(); makeAccount(w, fhost);
-        });
-        addRow(mk, 60);
-        Button mine = bigButton("✋ না, এখন না", Color.WHITE, PINE);
-        mine.setOnClickListener(v -> {
-            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
-            waiting = false;
-            reveal("অ্যাকাউন্ট ছাড়া এই সাইটে এগোনো যায় না। 🔑 লগইন ও নাম্বারে আপনার লগইন রেখে আবার চালান।");
-        });
-        addRow(mine, 56);
     }
 
     private boolean existingHint = false;

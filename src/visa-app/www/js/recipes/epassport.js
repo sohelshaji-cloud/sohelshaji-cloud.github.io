@@ -29,6 +29,8 @@ window.RECIPE_EPASS = {
     plans: {
       '/onboarding': [{ radio: '^\\s*No\\b' }, { choose: 'country', value: 'KOREA, REPUBLIC OF' }, { choose: 'mission', value: 'SEOUL' }, { click: '^Continue$' }],
       '/authorization/enter-email': [{ text: 'e-?mail', key: 'email' }, { click: '^Continue$' }],
+      /* the app makes the account itself — it does not stop to ask (owner: "সাইন আপ করতে হবে সেই ভাবে আগাও") */
+      '/authorization/sign-up': [{ form: true }],
       'passport-type': [{ form: true }],
       'personal-information': [{ form: true }],
       'address': [{ form: true }],
