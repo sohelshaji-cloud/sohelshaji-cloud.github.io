@@ -154,7 +154,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.7.0';
+const VERSION='4.7.1';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -976,7 +976,7 @@ async function drawTrack(){
   <h2>⚠️ কোথায় আটকেছে</h2>
   <p class="lead"><b>${esc(st.problem.bn)}</b></p>
   <p class="lead">✅ <b>সমাধান:</b> ${esc(st.problem.fix)}</p>
-  ${st.problem.at?`<p class="ocr">সাইট/app যা বলেছিল: “${esc(String(st.problem.at).slice(0,170))}”</p>`:''}
+  ${st.problem.at?`<p class="ocr">যে পাতায় আটকেছে: <b>${esc(String(st.problem.at).slice(0,170))}</b></p>`:''}
   ${st.problem.act?`<button class="go full" id="tkAct">${esc(st.problem.act.t)}</button>`:''}
  </div>`:''}
  ${(r.more&&!st.endedAt)?`<div class="card"><h2>🧠 অ্যাপ কী বুঝল</h2><p class="lead">${esc(r.more)}</p></div>`:''}

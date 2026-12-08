@@ -352,7 +352,7 @@ public class FetchActivity extends AppCompatActivity {
         apMain.setVisibility(View.GONE);
         say("⚠ " + firstSentence(msg));
         /* the 🗺️ tracker screen must show this the moment it happens, with the way out */
-        RunLog.problem(firstSentence(msg), fixHint(msg), "");
+        RunLog.problem(firstSentence(msg), fixHint(msg), whereNow());
         apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
         /* one "report" button only — apPeek already sits at the bottom of the panel */
         if (apPeek != null) apPeek.setVisibility(View.GONE);
@@ -387,6 +387,17 @@ public class FetchActivity extends AppCompatActivity {
         });
         addRow(mine, 56);
         askWhy(msg);
+    }
+
+    /** host + title of the page the app is on — so a stalled report says WHERE, not just what */
+    private String whereNow() {
+        try {
+            WebView w = activeWeb(); if (w == null) return "";
+            String u = w.getUrl() == null ? "" : w.getUrl();
+            String h = Uri.parse(u).getHost();
+            String t = w.getTitle();
+            return (h == null || h.isEmpty() ? u : h) + (t == null || t.isEmpty() ? "" : " — " + t);
+        } catch (Exception ignored) { return ""; }
     }
 
     /** in plain Bengali: what to do about this particular stall */
@@ -443,7 +454,7 @@ public class FetchActivity extends AppCompatActivity {
             if (cause.isEmpty() && fix.isEmpty()) return;
             if (!cause.isEmpty()) say("⚠ " + fixBn(cause));
             RunLog.problem(cause.isEmpty() ? firstSentence(apMsg.getText().toString()) : fixBn(cause),
-                    fix.isEmpty() ? fixHint("") : fixBn(fix), "");
+                    fix.isEmpty() ? fixHint("") : fixBn(fix), whereNow());
             if (apAuthBox != null && apAuthBox.getVisibility() == View.VISIBLE) {
                 apAuthBox.removeAllViews();
                 addRow(big("অ্যাপ এখানে থেমে আছে। নিচের যেকোনো একটা চাপুন।", 16, false), 0);
@@ -729,7 +740,10 @@ public class FetchActivity extends AppCompatActivity {
                 } else showCode(w, "otp");
                 return;
             }
-            if (k.optBoolean("login") || k.optBoolean("signup")) { siteStep(w, k.optBoolean("signup")); return; }
+            if (k.optBoolean("login") || k.optBoolean("signup") || k.optBoolean("hasPassword") || k.optInt("pwCount") > 0) {
+                siteStep(w, k.optBoolean("signup"));
+                return;
+            }
             authStep(w, k);
         });
     }
