@@ -41,10 +41,55 @@ Bangladesh paperwork. Owner: Sohel (GitHub `sohelshaji-cloud`). Package `com.lab
 - Don't bypass site protections. Don't call AI translations "certified".
 - Paid filing for others may need 행정사 registration — the app is self-service only.
 
-## Hidden-site rule
-Every website (HiKorea, identity popups, others) stays behind the app's own screen. Show only:
-captcha/OTP input, carrier choice, yes/no questions (in Bengali with the Korean text), and the real page
-only for card payment, when stuck, or when the user taps "পাতা দেখুন". Show a ⏱ timer on long steps.
+## Hidden-site rule (owner's decision, 5 Dec 2026 — strictest rule after safety)
+The applicant NEVER sees a real website page. Every site (HiKorea, 정부24, 홈택스, TOPIK, identity pop-ups …)
+runs in a hidden WebView; the person sees only the app's own Bengali screens, exactly like the
+"ভিসা চেক" feature (HiKoreaActivity vcMode + assets/hk/vc.js) — that is the model for everything.
+- Identity check (인증): read the site's available methods (카카오톡, 통신사PASS, 네이버, bank certificates …) and
+  show them as big Bengali buttons; the person picks one. Then an editable name / birth date / phone screen,
+  then "📱 open <app>" → "✓ অনুমোদন দিয়েছি" → the app continues by itself. SMS codes and picture codes are typed
+  into the app's own boxes. (FetchActivity.authStep in v3.4 is the first version of this.)
+- Stuck: never reveal the page. Say in Bengali what happened + buttons "আবার চেষ্টা" / "অন্যভাবে চেষ্টা" /
+  "সমস্যা জানান" (sends the page screenshot + step log to the developer; the applicant does not see the page).
+  Remove the current "👁 পাতা দেখুন" / reveal() paths that show the page.
+- Fee payment: open the card / pay app (카카오페이, bank app) directly; the app never takes card details.
+- Show a ⏱ timer on long steps.
+
+## Next task: v4.0 "one-click engine" (owner wants this built next)
+Goal: applicant gives only passport, registration-card photos and phone number, presses one button; the app
+works out the needed papers, fetches them (정부24 / 홈택스 / TOPIK) and files the HiKorea application.
+The applicant only does identity approval, SMS/picture codes, fee, and the final "হ্যাঁ, জমা দিন".
+1. "আমার তথ্য" store: everything the person answers once (TOPIK exam number, site IDs …) is kept on the phone
+   and never asked again (passwords only in the Keystore).
+2. Form mirror: when a site asks for something the app does not have, show that form as Bengali questions
+   in the app, with "📷 ছবি দিন" (OCR) and "❓ জানি না" (find the site's own 찾기 route).
+3. Known page maps per site/task, like vc.js; AI (/act) only on unknown pages; record a successful route
+   and replay it next time (record & replay).
+4. One login per site, then all that site's papers in one run; prefer 정부24 (≈300 certificates).
+   On HiKorea always tick 행정정보 공동이용 and skip papers in its 담당공무원 확인사항 list.
+5. HiKorea application fully automatic from "আমার কাগজ", ending at the person's "হ্যাঁ, জমা দিন".
+6. A new service = one recipe line (site + goal + what to submit), no new code.
+Done when: on a real phone and real sites, all E-7-4 papers come in one click, and a second run needs
+nothing from the person except identity approval.
+Check first: which papers the E-7-4 form lists under 담당공무원 확인사항; whether the applicant's own
+납세증명서 is needed at all (research says 납세증명서/지방세납세증명서 are the COMPANY's papers; the applicant's
+own paper is 소득금액증명원, last 2 years).
+
+## State as of 5 Dec 2026 (v3.4.0, versionCode 19)
+FetchActivity.java (generic hidden autopilot for non-HiKorea sites: Bengali panel, popwatch ad sweeper,
+authStep identity screens, PDF capture via android/print/PdfPrint.java), assets/hk/agent.js (outline/click/
+choose/text/authapps/authform/authsubmit/authdone), server/worker.js v4 (/act with site != hikorea → actAny).
+Real-phone test: 홈택스 reached the identity step; TOPIK stopped asking for exam number.
+
+## Done in v4.0.0 (versionCode 20, 6 Dec 2026)
+- Page never shown in auto mode: FetchActivity.reveal() → stuck() (Bengali: আবার চেষ্টা / অন্যভাবে চেষ্টা / সমস্যা জানান);
+  HiKoreaActivity.reveal() → askButton retry; "পাতা দেখুন" buttons became "📨 সমস্যা জানান" (report(): screenshot of the
+  hidden page + step log shared by email to the developer). Only exception left: HiKorea fee page via showPage()
+  — still to do: mirror the card-company choice and open the card/pay app instead.
+- Form mirror (step 2 of the v4 plan): agent.js formfields/findlink; FetchActivity.checkForm → showFormMirror
+  (Bengali labels via KO_BN, Spinner for selects, "📷 ছবি থেকে পড়ুন" = ML Kit OCR tap-to-fill, "❓ জানি না" = site's
+  찾기 link or a hint). Answers saved in SharedPreferences "my_info" (host|label); a page whose every answer is
+  known is filled without asking (step 1 partly). Not yet: record & replay, planner, 정부24 batch, recipes.
 
 ## Plan agreed (Dec 2026)
 1. New home: 🇰🇷 Korea / 🇧🇩 Bangladesh tabs, menu, notices, less text. Every application uses the same

@@ -81,6 +81,80 @@ public class HiKoreaPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** opens a government site in the app; the person issues the certificate there and the app catches the PDF */
+    @PluginMethod
+    public void fetchDoc(PluginCall call) {
+        Intent i = new Intent(getContext(), FetchActivity.class);
+        i.putExtra("mode", "doc");
+        i.putExtra("url", call.getString("url", "https://www.hometax.go.kr"));
+        i.putExtra("title", call.getString("title", ""));
+        i.putExtra("name", call.getString("name", "document"));
+        com.getcapacitor.JSArray st = call.getArray("steps", new com.getcapacitor.JSArray());
+        i.putExtra("steps", st.toString());
+        i.putExtra("auto", Boolean.TRUE.equals(call.getBoolean("auto", true)));
+        i.putExtra("data", call.getObject("data", new JSObject()).toString());
+        i.putExtra("aiUrl", call.getString("aiUrl", ""));
+        i.putExtra("appKey", call.getString("appKey", ""));
+        i.putExtra("goal", call.getString("goal", ""));
+        i.putExtra("site", call.getString("site", "other"));
+        startActivityForResult(call, i, "fetchResult");
+    }
+
+    @ActivityCallback
+    private void fetchResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        if (result.getResultCode() == Activity.RESULT_OK && d != null && d.getStringExtra("path") != null) {
+            java.io.File f = new java.io.File(d.getStringExtra("path"));
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] b = new byte[(int) f.length()];
+                int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; }
+                r.put("ok", true);
+                r.put("b64", android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP));
+                r.put("mime", d.getStringExtra("mime"));
+                r.put("name", d.getStringExtra("name"));
+            } catch (Exception e) { r.put("ok", false); }
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        } else r.put("ok", false);
+        call.resolve(r);
+    }
+
+    /** new HiKorea ID: the password is made (or typed) in Java and stored only in the Keystore, never handed to JS */
+    @PluginMethod
+    public void signup(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id == null || id.trim().isEmpty()) { call.reject("no id"); return; }
+        Intent i = new Intent(getContext(), FetchActivity.class);
+        i.putExtra("mode", "signup");
+        i.putExtra("url", call.getString("url", "https://www.hikorea.go.kr/memb/MembLoginR.pt"));
+        i.putExtra("title", "হাইকোরিয়া · নতুন আইডি");
+        i.putExtra("id", id.trim());
+        i.putExtra("genPw", Boolean.TRUE.equals(call.getBoolean("genPw", true)));
+        com.getcapacitor.JSArray st = call.getArray("steps", new com.getcapacitor.JSArray());
+        i.putExtra("steps", st.toString());
+        i.putExtra("auto", Boolean.TRUE.equals(call.getBoolean("auto", true)));
+        i.putExtra("data", call.getObject("data", new JSObject()).toString());
+        i.putExtra("aiUrl", call.getString("aiUrl", ""));
+        i.putExtra("appKey", call.getString("appKey", ""));
+        i.putExtra("goal", call.getString("goal", ""));
+        i.putExtra("site", call.getString("site", "other"));
+        startActivityForResult(call, i, "signupResult");
+    }
+
+    @ActivityCallback
+    private void signupResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        boolean ok = result.getResultCode() == Activity.RESULT_OK && d != null && d.getBooleanExtra("saved", false);
+        r.put("ok", ok);
+        r.put("has", CredStore.has(getContext()));
+        r.put("hint", CredStore.hint(getContext()));
+        call.resolve(r);
+    }
+
     private TextRecognizer reader;
 
     /** Reads text from a photo on the phone itself (no internet). Tries turned photos too, until MRZ lines (<<<) show up. */

@@ -28,11 +28,14 @@ jobs:
         env:
           VISA_KEYSTORE_PASSWORD: ${{ secrets.VISA_KEYSTORE_PASSWORD }}
         run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Build debug APK (installable even without the release key)
+        run: cd android && ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: visa-android
           path: |
             src/visa-app/android/app/build/outputs/apk/release/*.apk
+            src/visa-app/android/app/build/outputs/apk/debug/*.apk
             src/visa-app/android/app/build/outputs/bundle/release/*.aab
       - name: Publish signed APK and web app to GitHub Pages
         if: env.VISA_KEYSTORE != ''
@@ -43,4 +46,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add visa && git commit -m "Publish visa app build ${GITHUB_SHA::7}" || exit 0
+          git push
+      - name: Publish debug APK to GitHub Pages
+        if: env.VISA_KEYSTORE == ''
+        working-directory: .
+        run: |
+          mkdir -p visa/app
+          cp src/visa-app/android/app/build/outputs/apk/debug/app-debug.apk visa/app/VisaSohayok-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add visa/app/VisaSohayok-debug.apk
+          git commit -m "Publish debug APK ${GITHUB_SHA::7}" || exit 0
           git push

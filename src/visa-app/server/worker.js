@@ -107,6 +107,7 @@ async function act(req, env) {
   try { p = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
   const o = p && p.outline;
   if (!o || !Array.isArray(o.links)) return json(req, { error: 'no outline' }, 400);
+  if (p.site && p.site !== 'hikorea') return actAny(req, env, p, o);
   const links = o.links.slice(0, 120).map(l => `${l.i}: [${String(l.tag).slice(0, 8)}] ${String(l.t).slice(0, 80)}`).join('\n');
   const inputs = (o.inputs || []).slice(0, 60).map(x => `- ${x.tag}/${x.type}: ${String(x.label).slice(0, 60)}`).join('\n');
   const text = `You guide an app that is operating the Korean immigration website HiKorea (www.hikorea.go.kr) for a foreign worker who is already logged in.
@@ -140,11 +141,63 @@ Reply with JSON only: {"do":"click","i":<index>,"why":"short English"} or {"do":
   return json(req, { do: 'unknown' });
 }
 
+/* /act for other government sites (홈택스, TOPIK, HiKorea sign-up …). Same privacy: only button texts and field
+   labels arrive here. The AI names WHICH value goes in a field (a key), the phone puts the real value in itself. */
+async function actAny(req, env, p, o) {
+  const links = o.links.slice(0, 150).map(l => `${l.i}: [${String(l.tag).slice(0, 8)}] ${String(l.t).slice(0, 80)}`).join('\n');
+  const inputs = (o.inputs || []).slice(0, 60).map(x => `${x.i}: ${x.tag}/${x.type} "${String(x.label).slice(0, 60)}"${x.options ? ' options=' + x.options.slice(0, 15).join('|') : ''}${'checked' in x ? ' checked=' + x.checked : ''}${'filled' in x ? ' filled=' + x.filled : ''}`).join('\n');
+  const mode = p.mode === 'signup' ? 'signup' : 'fetch';
+  const text = `You guide a phone app that operates a Korean government website for a foreign worker. The page is hidden from the person; you choose the next action.
+SITE: ${String(o.host || p.site).slice(0, 60)}
+GOAL: ${String(p.goal || '').slice(0, 500)}
+Steps already taken: ${(p.history || []).slice(-10).map(String).join(' > ').slice(0, 800) || 'none'}
+Page path: ${String(o.path || '').slice(0, 120)} · Title: ${String(o.title || '').slice(0, 120)}
+Headings: ${(o.headings || []).slice(0, 15).map(String).join(' | ').slice(0, 500)}
+Page text (start): ${String(o.text || '').slice(0, 600)}
+Clickable items (index: [tag] text):
+${links}
+Form fields (index: tag/type "label"):
+${inputs || '(none)'}
+Password field on page: ${o.hasPassword ? 'yes' : 'no'}
+
+Choose ONE next action toward the GOAL. Reply with JSON only, one of:
+{"do":"click","i":<clickable index>,"why":"..."}
+{"do":"choose","f":<field index>,"value":"<option text, or anything for radio/checkbox>","why":"..."}
+{"do":"text","f":<field index>,"key":"name|dob|dob6|mob|email|id|purpose|arc|arc6|arc7","why":"..."}   (the phone fills the real value; arc = 13-digit registration number, arc6/arc7 = its two parts)
+{"do":"wait_user","reason_bn":"<simple Bengali>"}
+{"do":"done"}
+{"do":"unknown"}
+Rules:
+- Logging in: prefer 간편인증 (simple authentication). The person chooses the identity app and the app fills the identity form itself, so never pick an identity app and never press 인증 요청 yourself. The app shows SMS codes and picture codes to the person.
+- reason_bn must be short, correct Bengali (no spaces before vowel signs).
+- When the person must approve on their phone (Kakao/PASS push), answer wait_user and say so in Bengali.
+${mode === 'fetch' ? '- This is a free certificate. You MAY click 신청/신청하기/발급/조회/출력/인쇄/PDF/열람 for it. When the certificate itself is shown or the print/PDF button for it was already clicked, answer done.' : '- This is creating a new HiKorea member ID for a registered foreigner (등록외국인). Click 회원가입, choose 등록외국인, tick required 동의 boxes, use 중복확인. Put the ID with key "id". The app fills passwords itself. For the FINAL join/finish button add "final":true. When the page says membership is complete (회원가입 완료), answer done.'}
+- Never click payment, logout, delete/withdrawal, or links to unrelated websites. Do not repeat an action that already failed twice.`;
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://sohelshaji-cloud.github.io/visa/', 'X-Title': 'Labonno Visa Helper' },
+    body: JSON.stringify({ model: env.ACT_MODEL || env.MODEL || DEFAULT_MODEL, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: text }] })
+  });
+  if (!r.ok) return json(req, { error: 'AI server error ' + r.status }, 502);
+  const j = await r.json();
+  const a = parseJson(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || {};
+  const nf = (o.inputs || []).length, nl = o.links.length;
+  if (typeof a.i === 'string' && /^\d+$/.test(a.i)) a.i = +a.i;
+  if (typeof a.f === 'string' && /^\d+$/.test(a.f)) a.f = +a.f;
+  if (!a.do && Number.isInteger(a.i)) a.do = 'click';
+  if (a.do === 'click' && Number.isInteger(a.i) && a.i >= 0 && a.i < nl) return json(req, { do: 'click', i: a.i, final: !!a.final, why: String(a.why || '').slice(0, 200) });
+  if (a.do === 'choose' && Number.isInteger(a.f) && a.f >= 0 && a.f < nf) return json(req, { do: 'choose', f: a.f, value: String(a.value || '').slice(0, 40), why: String(a.why || '').slice(0, 200) });
+  if (a.do === 'text' && Number.isInteger(a.f) && a.f >= 0 && a.f < nf && /^(name|dob|dob6|mob|email|id|purpose|arc|arc6|arc7)$/.test(a.key)) return json(req, { do: 'text', f: a.f, key: a.key, why: String(a.why || '').slice(0, 200) });
+  if (a.do === 'wait_user') return json(req, { do: 'wait_user', reason_bn: String(a.reason_bn || '').slice(0, 300) });
+  if (a.do === 'done') return json(req, { do: 'done' });
+  return json(req, { do: 'unknown' });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, version: 3, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === '/' || url.pathname === '/health') return json(req, { ok: true, version: 4, service: 'labonno-visa-ai', model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get('X-App-Key') !== (env.APP_KEY || 'labonno-visa-v1')) return json(req, { error: 'not allowed' }, 403);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: 'OPENROUTER_API_KEY is not set' }, 500);
     if (req.method === 'POST' && url.pathname === '/check') return check(req, env);

@@ -56,6 +56,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import android.graphics.Canvas;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -522,7 +524,7 @@ public class HiKoreaActivity extends AppCompatActivity {
         WebView w = activeWeb();
         if (!on || popBusy || w == null) { ui.postDelayed(this::popTick, 1000); return; }
         popBusy = true;
-        w.evaluateJavascript("window.__PW={cmd:'scan'};" + popJs, v -> {
+        w.evaluateJavascript("window.__PW={cmd:'sweep'};" + popJs + ";window.__PW={cmd:'scan'};" + popJs, v -> {
             JSONObject r; try { r = new JSONObject(unquote(v)); } catch (Exception e) { r = new JSONObject(); }
             if (!r.optBoolean("found")) { popBusy = false; ui.postDelayed(this::popTick, 900); return; }
             String text = r.optString("text"), kind = r.optString("kind");
@@ -530,6 +532,25 @@ public class HiKoreaActivity extends AppCompatActivity {
             if (vcMode) { press(w, "ok"); vcMessage(text); popBusy = false; ui.postDelayed(this::popTick, 1500); return; }
             siteSaid(w, text, kind.equals("confirm"), () -> press(w, "ok"), () -> press(w, "cancel"));
         });
+    }
+
+    /** a window the site opened by itself: an advert/notice is closed at once, a real page (identity check …) is kept */
+    private void classifyPopup(WebView pw, int tries) {
+        ui.postDelayed(() -> {
+            if (isFinishing() || holderRef.indexOfChild(pw) < 0 || stack.contains(pw)) return;
+            pw.evaluateJavascript("window.__PW={cmd:'isad'};" + popJs, v -> {
+                JSONObject r; try { r = new JSONObject(unquote(v)); } catch (Exception e) { r = new JSONObject(); }
+                if (r.optBoolean("ad")) {
+                    holderRef.removeView(pw); try { pw.destroy(); } catch (Exception ignored) { }
+                    if (apMsg != null && !revealed) apMsg.setText("একটা বিজ্ঞাপন/নোটিশ বন্ধ করলাম");
+                    if (autoRunning && !revealed) schedule(800);
+                    return;
+                }
+                if (r.optInt("len") == 0 && tries < 6) { classifyPopup(pw, tries + 1); return; }
+                stack.add(pw);
+                if (autoRunning && !revealed) schedule(600);
+            });
+        }, tries == 0 ? 1500 : 1200);
     }
 
     private void press(WebView w, String role) {
@@ -654,8 +675,8 @@ public class HiKoreaActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         Button stop = button("■ থামুন", Color.WHITE, PINE, 12);
         stop.setOnClickListener(v -> stopAuto("অটো আবেদন থামানো হয়েছে। চাইলে নিজে এগোতে পারেন, বা নিচের বোতামে আবার চালু করুন।"));
-        Button peek = button("পাতা দেখুন", Color.WHITE, Color.parseColor("#4A625E"), 12);
-        peek.setOnClickListener(v -> reveal("আসল পাতা দেখানো হলো। দেখা শেষ হলে নিচের বোতাম চাপুন।"));
+        Button peek = button("📨 সমস্যা জানান", Color.WHITE, Color.parseColor("#4A625E"), 12);
+        peek.setOnClickListener(v -> report(apMsg.getText().toString()));
         row.addView(stop, new LinearLayout.LayoutParams(0, dp(46), 1));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(46), 1); pp.leftMargin = dp(8);
         row.addView(peek, pp);
@@ -687,7 +708,42 @@ public class HiKoreaActivity extends AppCompatActivity {
         if (s >= 0) markStep(s);
     }
 
+    /** the owner's rule: the applicant never sees the website — stuck = Bengali message + "try again" */
     private void reveal(String msg) {
+        if (auto && apPanel != null && autoRunning) {
+            apKind = null; closeInput();
+            int cut = msg.indexOf('।');
+            String first = cut > 0 ? msg.substring(0, cut + 1) : msg;
+            askButton("⚠ " + first + "\nআবার চেষ্টা করুন। না হলে নিচে \"📨 সমস্যা জানান\" চাপুন।", "🔄 আবার চেষ্টা", () -> { apMsg.setText("আবার চেষ্টা করছি…"); schedule(800); });
+            return;
+        }
+        showPage(msg);
+    }
+
+    /** a picture of the hidden page + what happened, sent by the person to the developer */
+    private void report(String why) {
+        try {
+            WebView w = activeWeb();
+            Bitmap bm = Bitmap.createBitmap(Math.max(1, w.getWidth()), Math.max(1, w.getHeight()), Bitmap.Config.ARGB_8888);
+            w.draw(new Canvas(bm));
+            File dir = new File(getCacheDir(), "report"); //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File png = new File(dir, "page_" + System.currentTimeMillis() + ".png");
+            try (FileOutputStream fo = new FileOutputStream(png)) { bm.compress(Bitmap.CompressFormat.PNG, 90, fo); }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", png);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("image/png");
+            i.putExtra(Intent.EXTRA_EMAIL, new String[]{"sohelshaji@gmail.com"});
+            i.putExtra(Intent.EXTRA_SUBJECT, "ভিসা সহায়ক সমস্যা: হাইকোরিয়া");
+            i.putExtra(Intent.EXTRA_TEXT, "ভিসা সহায়ক — সমস্যা রিপোর্ট\nপাতা: " + (w.getUrl() == null ? "" : Uri.parse(w.getUrl()).getPath()) + "\nকী হলো: " + why);
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, "সমস্যা কোথায় পাঠাবেন?"));
+        } catch (Exception e) { Toast.makeText(this, "রিপোর্ট বানানো গেল না", Toast.LENGTH_LONG).show(); }
+    }
+
+    /** only for paying the fee: card details are typed by the person on the payment screen itself */
+    private void showPage(String msg) {
         revealed = true; apKind = null;
         if (apPanel != null) { apPanel.setVisibility(View.GONE); closeInput(); }
         banner.setVisibility(View.VISIBLE);
@@ -712,7 +768,7 @@ public class HiKoreaActivity extends AppCompatActivity {
             busy = false;
             if (k.optBoolean("captcha")) { showCode(aw, "captcha"); return; }
             if (k.optBoolean("otp")) { showCode(aw, "otp"); return; }
-            if (k.optBoolean("pay")) { markStep(7); reveal("এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। শেষ হলে নিচের বোতাম চাপুন।"); return; }
+            if (k.optBoolean("pay")) { markStep(7); showPage("💳 এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। শেষ হলে নিচের বোতাম চাপুন।"); return; }
             if (k.optBoolean("push")) { askButton("📱 ফোনের PASS অ্যাপে আসা অনুরোধে অনুমোদন দিন, তারপর নিচের বোতাম চাপুন।", "অনুমোদন দিয়েছি", () -> schedule(800)); return; }
             if (k.optBoolean("done")) { if (pendingAck != null && pendingAck.endsWith("#verify")) continueAuto(); else schedule(1500); return; }
             if (k.optInt("idform") > 0 || k.optBoolean("carrier")) { idFill(aw); return; }
@@ -968,7 +1024,7 @@ public class HiKoreaActivity extends AppCompatActivity {
                     if (type.equals("attach_hint")) { startAttach(); return; }
                     if (ack.endsWith("#captcha")) { showCode(web, "captcha"); return; }
                     if (ack.endsWith("#verify")) { verifyFlow(); return; }
-                    if (ack.endsWith("#pay")) { markStep(7); reveal("এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। টাকা দেওয়া শেষ হলে নিচের বোতাম চাপুন।"); return; }
+                    if (ack.endsWith("#pay")) { markStep(7); showPage("💳 এখন ফি দেওয়ার পাতা। কার্ডের তথ্য আপনাকে নিজে দিতে হবে, তাই শুধু এই পাতাটা দেখানো হলো। টাকা দেওয়া শেষ হলে নিচের বোতাম চাপুন।"); return; }
                 }
                 showBanner(msg, true); return;
             }
@@ -1057,7 +1113,7 @@ public class HiKoreaActivity extends AppCompatActivity {
 
     private static final String[][] NAMES = {
             {"name", "নাম"}, {"sur", "পদবি"}, {"giv", "নামের বাকি অংশ"}, {"dob", "জন্মতারিখ"}, {"sex", "লিঙ্গ"}, {"nat", "জাতীয়তা"},
-            {"arc", "ARC নম্বর"}, {"pno", "পাসপোর্ট নম্বর"}, {"piss", "পাসপোর্ট ইস্যুর তারিখ"}, {"pexp", "পাসপোর্টের মেয়াদ"},
+            {"arc", "রেজিস্ট্রেশন কার্ডের নম্বর"}, {"pno", "পাসপোর্ট নম্বর"}, {"piss", "পাসপোর্ট ইস্যুর তারিখ"}, {"pexp", "পাসপোর্টের মেয়াদ"},
             {"addr", "কোরিয়ার ঠিকানা"}, {"addrDetail", "বিস্তারিত ঠিকানা"}, {"mob", "মোবাইল"}, {"tel", "ফোন"}, {"email", "ইমেইল"},
             {"home", "দেশের ঠিকানা"}, {"hometel", "দেশের ফোন"}, {"comp", "কোম্পানি"}, {"bizno", "ব্যবসা নিবন্ধন নম্বর"},
             {"ctel", "কোম্পানির ফোন"}, {"inc", "বছরের আয়"}, {"job", "পেশা"}, {"want", "নতুন ভিসা (E-7-4)"}};
@@ -1090,7 +1146,7 @@ public class HiKoreaActivity extends AppCompatActivity {
                         }
                         if (hasKey(m, "addr")) sb.append("\nঠিকানা: 주소검색 বোতাম চেপে নিজের ঠিকানা খুঁজে বাছুন। নিচের বোতামে ঠিকানা কপি করে খোঁজার ঘরে পেস্ট করুন।");
                     }
-                    sb.append("\n\nপাঠানোর আগে প্রতিটা ঘর পাসপোর্ট আর ARC-এর সাথে মিলিয়ে নিন।");
+                    sb.append("\n\nপাঠানোর আগে প্রতিটা ঘর পাসপোর্ট আর রেজিস্ট্রেশন কার্ডের সাথে মিলিয়ে নিন।");
                 }
                 AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("ঘর পূরণের ফল").setMessage(sb.toString()).setPositiveButton("ঠিক আছে", null);
                 if (hasKey(m, "addr")) b.setNeutralButton("ঠিকানা কপি", (x, y) -> copy(d.optString("addr")));
@@ -1241,9 +1297,10 @@ public class HiKoreaActivity extends AppCompatActivity {
                 View cover = apPanel != null ? apPanel : vcPanel;
                 int at = cover != null ? holderRef.indexOfChild(cover) : holderRef.getChildCount();
                 holderRef.addView(pw, Math.max(0, at), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                stack.add(pw);
+                classifyPopup(pw, 0);
                 pw.setWebChromeClient(new Chrome() {
                     @Override public void onCloseWindow(WebView w) {
+                        if (!stack.contains(w) && holderRef.indexOfChild(w) < 0) return;
                         stack.remove(w); holderRef.removeView(w); w.destroy();
                         if (autoRunning && !revealed) { if (pendingAck != null && pendingAck.endsWith("#verify")) continueAuto(); else schedule(1200); }
                     }
