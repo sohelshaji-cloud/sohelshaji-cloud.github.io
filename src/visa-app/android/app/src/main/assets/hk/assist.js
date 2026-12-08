@@ -153,6 +153,21 @@
     if (pws1.length && pw) { setv(pws1[0], pw); n++; }
     var cf1 = scopedConfirm(f1, pws1);
     if (cf1 && pw) { setv(cf1, pw); n++; }
+    /* a sign-up form also asks e-mail (often twice), phone and name: fill the empty ones from the person's data */
+    if (A.email || A.phone || A.name) {
+      inScope(f1, 'input').forEach(function (i) {
+        if (String(i.value || '') || /^(hidden|password|checkbox|radio|file|submit|button)$/i.test(i.type || '')) return;
+        var L = labelNear(i);
+        if (OTP.test(L) || CAP.test(L)) return;
+        var v = '';
+        if (/e-?mail|이메일|ইমেইল/i.test(L) || i.type === 'email') v = A.email;
+        else if (/mobile|phone|휴대|전화|মোবাইল|ফোন/i.test(L) || i.type === 'tel') v = A.phone;
+        else if (/given\s*name|first\s*name/i.test(L)) v = A.giv;
+        else if (/surname|last\s*name|family\s*name/i.test(L)) v = A.sur;
+        else if (/full\s*name|^\s*name\b|이름|성명|নাম/i.test(L)) v = A.name;
+        if (v) { setv(i, String(v)); n++; }
+      });
+    }
     inScope(f1, 'input[type=checkbox]').forEach(function (c) {
       var L = labelNear(c);
       if (!c.checked && /동의|약관|agree|accept|terms|সম্মত|শর্ত|স্বীকার/i.test(L) && !/미동의|하지\s*않|do\s*not/i.test(L)) { c.click(); n++; }
@@ -185,11 +200,14 @@
     return out({
       captcha: !!captchaInput(),
       otp: !!otpInput(),
-      pay: /카드\s*번호|결제\s*수단|결제하기|신용\s*카드|간편\s*결제|휴대폰\s*결제/.test(tx),
+      pay: /카드\s*번호|결제\s*수단|결제하기|신용\s*카드|간편\s*결제|휴대폰\s*결제/.test(tx) || (/card\s*number|cvv|cvc|name\s*on\s*card/i.test(tx) && all('input').some(function (i) { return visible(i) && /card|cvv|cvc/i.test(labelNear(i)); })),
       push: /PASS\s*앱|앱에서\s*(인증|승인)|푸시|push/i.test(tx) && !otpInput(),
       idform: inputsBy(/이름|성명|name/i).length + inputsBy(/생년\s*월일|birth/i).length + inputsBy(/휴대\s*(폰|전화)|전화\s*번호|phone/i, OTP).length,
       carrier: all('input[type=radio],select,button,a').some(function (e) { return visible(e) && /SKT|KT|LG\s*U\+?|알뜰폰|통신사/.test(norm(e.innerText || e.value || '') + ' ' + labelNear(e)); }),
       done: /인증\s*(이\s*)?(완료|성공)|인증되었습니다/.test(tx),
+      mailverify: /activat(e|ion)\s*(link|your)|verify\s*your\s*e-?mail|verification\s*(link|e-?mail)|check\s*your\s*(e-?mail|inbox)|confirmation\s*(link|e-?mail)|link\s*has\s*been\s*sent|ইমেইলে.*(লিংক|যাচাই)/i.test(tx),
+      widget: !!document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*="recaptcha/api2/anchor"],iframe[src*="hcaptcha"],iframe[src*="turnstile"]'),
+      widgetDone: (function () { var t = document.querySelector('textarea[name="g-recaptcha-response"],textarea[name="h-captcha-response"],input[name="cf-turnstile-response"]'); return !!(t && String(t.value || '').length > 20); })(),
       hasPassword: all('input[type=password]').some(function (i) { return visible(i); }),
       pwCount: all('input[type=password]').filter(function (i) { return visible(i); }).length,
       login: /로그인|sign\s*in|log\s*in|login|লগ\s*ইন|প্রবেশ\s*করুন/i.test(tx) && !/회원\s*가입|sign\s*up|register|নিবন্ধন/i.test(tx),

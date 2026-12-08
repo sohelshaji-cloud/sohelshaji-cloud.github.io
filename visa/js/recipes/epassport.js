@@ -5,6 +5,16 @@
 window.RECIPE_EPASS = {
   id: 'bpass',
   title: 'বাংলাদেশ ই-পাসপোর্ট',
+  /* the progress bar on the app's own screen while it works (same keys as track.js) */
+  phases: [
+    { k: 'open', t: 'পোর্টাল খোলা', bn: 'epassport.gov.bd → সিউল দূতাবাস বাছাই' },
+    { k: 'signin', t: 'অ্যাকাউন্ট ও লগইন', bn: 'না থাকলে অ্যাপ নিজে খুলবে' },
+    { k: 'verify', t: 'যাচাই', bn: 'ইমেইলের লিংক / রোবট-বাক্স — আপনি' },
+    { k: 'form', t: 'ফরম পূরণ', bn: 'নাম, ঠিকানা, NID, পাসপোর্টের ধরন' },
+    { k: 'submit', t: 'শেষ জমা', bn: 'আপনার "হ্যাঁ, জমা দিন"-এর পরে' },
+    { k: 'fee', t: 'ফি', bn: 'টাকা আপনি নিজে দেবেন' },
+    { k: 'done', t: 'শেষ', bn: 'ফর্ম + summary PDF ফোনে' }
+  ],
   sub: 'দক্ষিণ কোরিয়া → বাংলাদেশ দূতাবাস, সিউল',
   /* the autopilot reads this; keep it in English */
   flow: {
@@ -13,15 +23,14 @@ window.RECIPE_EPASS = {
     desktop: true,
     country: 'South Korea',
     mission: 'Seoul',
-    goal: 'On the Bangladesh e-Passport online portal (epassport.gov.bd) start a new e-Passport / re-issue application for a Bangladeshi citizen who lives in South Korea. '
-      + 'If not signed in, open the online application ("Apply Online for e-Passport / Re-Issue") and sign up or sign in with the person\'s e-mail. '
-      + 'In the form, answer the question "Are you applying from Bangladesh?" with No, then set Country = South Korea and Bangladeshi Mission = Seoul. '
-      + 'Never pick a Bangladesh office/mission — that cancels the application. '
-      + 'Fill the applicant details (name, father, mother, date of birth, NID or 17-digit birth registration number, present address in South Korea, permanent address in Bangladesh, phone, e-mail) exactly as on the NID or birth registration certificate and the existing passport, using the provided data. '
-      + 'Choose booklet pages, validity and delivery method. '
-      + 'If the portal asks to sign in and there is no account yet, open the sign-up form and fill it (name, date of birth, e-mail, phone) and let the app supply the password from its own store; the person types the e-mail verification code and any security code (보안문자/captcha) themselves — never fill or guess those. After sign-in, continue to the application form. '
-      + 'Then STOP: do not pay the fee and never press the final submit — the person does identity verification, the fee and the final submit. '
-      + 'At the end open the completed application form and the summary sheet with the barcode and print them to PDF so they can be kept and taken to the embassy.'
+    goal: 'On the Bangladesh e-Passport online portal (epassport.gov.bd) make a new e-Passport / re-issue application for a Bangladeshi citizen who lives in South Korea, from start to the final submit. '
+      + 'Route: Apply Online -> "Are you applying from Bangladesh?" = No -> Country = South Korea -> Bangladeshi Mission = Seoul (never a Bangladesh office or another mission) -> continue. '
+      + 'Account: if there is no account the app is already on the sign-up form and fills e-mail, phone, name and password itself; the person activates it from the e-mail link; then sign in. '
+      + 'Application form: go through every section (application type, personal information, present address (South Korea), permanent address (Bangladesh), ID documents (NID or birth registration), parents, spouse, emergency contact, passport options, delivery / appointment). '
+      + 'Fill text boxes with "do":"text" and these keys: name, sur, giv, father, mother, spouse, dob, mob, email, nid, brc, pno, addr_bd, addr_kr. Pick dropdowns and radio buttons with "do":"choose" so they match those values. If a box needs a value that no key covers, answer unknown (the phone then asks the person on its own screen). '
+      + 'Press "Save and continue / Next" after each section. On the overview page, add "final":true to the click on the final Submit button - the phone asks the person "হ্যাঁ, জমা দিন" before pressing it. '
+      + 'Payment: never type card details; if the portal offers paying later, offline, or at the mission, choose that; if it opens a card or wallet page, answer wait_user. '
+      + 'After submitting, open the application form and the summary sheet with the barcode and click print / download so the phone saves them as PDF, then answer done.'
   },
   /* what the person sees, step by step */
   steps: [

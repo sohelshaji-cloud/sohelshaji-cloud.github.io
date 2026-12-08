@@ -1,3 +1,5 @@
+> **FIRST: read `HANDOFF.md`.** Claude and Hermes take turns on this folder. HANDOFF.md has the last session's log, the next tasks, and the start/finish rules (`WORKING.lock`). At the end of every session, write your log entry there and set the lock to `free`.
+
 # ভিসা সহায়ক (Visa Sohayok) — project rules
 
 Android + web app that helps foreign workers in Korea (mostly Bangladeshi) do their own immigration and

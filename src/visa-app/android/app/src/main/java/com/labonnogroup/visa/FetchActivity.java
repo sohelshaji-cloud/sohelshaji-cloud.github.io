@@ -114,7 +114,8 @@ public class FetchActivity extends AppCompatActivity {
     private final Map<String, Integer> clicks = new HashMap<>();
     private int steps = 0, fails = 0, token = 0;
     private String idFilledUrl = null, carrierChosen = null, codeKind = null;
-    private boolean otpRequested = false, credsFilled = false;
+    private boolean otpRequested = false, credsFilled = false, triedSignupLink = false;
+    private int mailAsked = 0;
     private LinearLayout apPanel, apInputBox, apCarriers, bottomBar;
     private ScrollView guideBox;
     private TextView apMsg, apLog;
@@ -153,6 +154,8 @@ public class FetchActivity extends AppCompatActivity {
         goal = in.getStringExtra("goal"); if (goal == null) goal = title;
         site = in.getStringExtra("site"); if (site == null) site = "other";
         agentJs = asset("hk/agent.js"); assistJs = asset("hk/assist.js"); popJs = asset("hk/popwatch.js");
+        try { phases = new JSONArray(in.getStringExtra("phases") == null ? "[]" : in.getStringExtra("phases")); } catch (Exception e) { phases = new JSONArray(); }
+        startUrl = in.getStringExtra("url");
         if (aiUrl.isEmpty()) auto = false;
         StringBuilder steps = new StringBuilder();
         try {
@@ -269,6 +272,16 @@ public class FetchActivity extends AppCompatActivity {
         apPanel.setClickable(true);
         TextView robot = new TextView(this); robot.setText("🤖"); robot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44); robot.setGravity(Gravity.CENTER);
         apPanel.addView(robot);
+        apPhase = new TextView(this); apPhase.setTextColor(PINE); apPhase.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); apPhase.setTypeface(Typeface.DEFAULT_BOLD);
+        apPhase.setGravity(Gravity.CENTER); apPhase.setPadding(0, dp(6), 0, dp(2));
+        apBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); apBar.setMax(100);
+        apList = new TextView(this); apList.setTextColor(Color.parseColor("#4A625E")); apList.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13); apList.setPadding(dp(8), dp(4), dp(8), dp(4));
+        if (phases.length() > 0) {
+            apPanel.addView(apPhase);
+            apPanel.addView(apBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)));
+            apPanel.addView(apList);
+            setPhase("open");
+        }
         apMsg = new RunLog.StatusText(this); apMsg.setTextColor(INK); apMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19); apMsg.setTypeface(Typeface.DEFAULT_BOLD);
         apMsg.setGravity(Gravity.CENTER); apMsg.setPadding(0, dp(10), 0, dp(10)); apMsg.setText("শুরু করছি…");
         apPanel.addView(apMsg);
@@ -316,6 +329,46 @@ public class FetchActivity extends AppCompatActivity {
     private void logStep(String t) {
         history.put(t.length() > 40 ? t.substring(0, 40) : t);
         if (apLog != null) apLog.setText("✓ " + t);
+        autoPhase(t);
+    }
+
+    /* ======== progress: "ধাপ ৩/৮ · অ্যাকাউন্ট ও সাইন ইন" + bar + the whole list, on the app's own screen ======== */
+    private JSONArray phases = new JSONArray();
+    private int phaseAt = -1;
+    private TextView apPhase, apList;
+    private ProgressBar apBar;
+    private String startUrl = null;
+
+    private static String bnNum(int n) {
+        String d = "০১২৩৪৫৬৭৮৯", s = String.valueOf(n); StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) b.append(c >= '0' && c <= '9' ? d.charAt(c - '0') : c);
+        return b.toString();
+    }
+
+    private void setPhase(String k) {
+        if (phases.length() == 0 || apPhase == null) return;
+        int idx = -1;
+        for (int i = 0; i < phases.length(); i++) { JSONObject p = phases.optJSONObject(i); if (p != null && k.equals(p.optString("k"))) { idx = i; break; } }
+        if (idx < 0 || idx <= phaseAt) return;
+        phaseAt = idx;
+        JSONObject p = phases.optJSONObject(idx);
+        apPhase.setText("ধাপ " + bnNum(idx + 1) + "/" + bnNum(phases.length()) + " · " + p.optString("t"));
+        apBar.setProgress((int) Math.round(100.0 * (idx + 0.5) / phases.length()));
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < phases.length(); i++) {
+            JSONObject q = phases.optJSONObject(i); if (q == null) continue;
+            sb.append(i < idx ? "✅ " : i == idx ? "▶️ " : "⬜ ").append(q.optString("t"));
+            if (i == idx && !q.optString("bn").isEmpty()) sb.append(" — ").append(q.optString("bn"));
+            if (i + 1 < phases.length()) sb.append("\n");
+        }
+        apList.setText(sb.toString());
+        RunLog.push("ধাপ: " + p.optString("t"), "info");
+    }
+
+    private void autoPhase(String t) {
+        String m = t == null ? "" : t;
+        if (m.matches("(?s).*(লগইন|সাইন ?ইন|অ্যাকাউন্ট|পাসওয়ার্ড).*")) setPhase("signin");
+        else if (m.matches("(?s).*(ফর্ম|ফরম|ঘর পূরণ|বাছাই|তথ্য বসানো).*")) setPhase("form");
     }
 
     private void schedule(long ms) {
@@ -376,15 +429,9 @@ public class FetchActivity extends AppCompatActivity {
             say("অন্য পথ খুঁজছি…"); schedule(1800);
         });
         addRow(other, 56);
-        /* the escape hatch: show the real page so the person can finish it by hand */
-        Button mine = bigButton("🌐 আমি নিজে করে দিচ্ছি", Color.WHITE, PINE);
-        mine.setOnClickListener(v -> {
-            apAuthBox.setVisibility(View.GONE); waiting = false;
-            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
-            auto = false;                       /* so reveal() shows the page instead of looping back here */
-            RunLog.more("ব্যক্তি নিজে সাইটটা করছেন");
-            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে শেষ করুন। অ্যাপ তথ্য কপি করে দেবে।");
-        });
+        /* owner's rule: the real page is never shown — the third way out is a report to the developer */
+        Button mine = bigButton("📨 সমস্যা জানান", Color.WHITE, PINE);
+        mine.setOnClickListener(v -> report(firstSentence(msg)));
         addRow(mine, 56);
         askWhy(msg);
     }
@@ -410,8 +457,8 @@ public class FetchActivity extends AppCompatActivity {
         if (m.contains("যোগাযোগ") || m.contains("ইন্টারনেট"))
             return "📶 ইন্টারনেট দেখে আবার চেষ্টা করুন।";
         if (m.contains("পাতা"))
-            return "🌐 সাইটের পাতা বদলে গেছে — নিজে সাইটে গিয়ে শেষ করুন।";
-        return "🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।";
+            return "🧭 সাইটের পাতা বদলে গেছে — \"অন্যভাবে চেষ্টা\" চাপুন। না হলে \"সমস্যা জানান\"।";
+        return "🔄 আবার চেষ্টা করুন। দুবারেও না হলে \"📨 সমস্যা জানান\" চাপুন।";
     }
 
     /** ask the AI to explain, in Bengali, what this hidden page is asking for */
@@ -483,13 +530,8 @@ public class FetchActivity extends AppCompatActivity {
             say("অন্য পথ খুঁজছি…"); schedule(1800);
         });
         addRow(other, 56);
-        Button mine = bigButton("🌐 আমি নিজে করে দিচ্ছি", Color.WHITE, PINE);
-        mine.setOnClickListener(v -> {
-            apAuthBox.setVisibility(View.GONE); waiting = false;
-            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
-            auto = false; RunLog.more("ব্যক্তি নিজে সাইটটা করছেন");
-            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে শেষ করুন। অ্যাপ তথ্য কপি করে দেবে।");
-        });
+        Button mine = bigButton("📨 সমস্যা জানান", Color.WHITE, PINE);
+        mine.setOnClickListener(v -> report("অ্যাপ থেমে আছে"));
         addRow(mine, 56);
     }
 
@@ -545,6 +587,24 @@ public class FetchActivity extends AppCompatActivity {
 
     private String known(String label) {
         String l = label == null ? "" : label;
+        String e = l.toLowerCase(java.util.Locale.ROOT);
+        try {
+            JSONObject d = new JSONObject(data);
+            if (e.matches("(?s).*father.*")) return d.optString("father");
+            if (e.matches("(?s).*mother.*")) return d.optString("mother");
+            if (e.matches("(?s).*(spouse|husband|wife).*")) return d.optString("spouse");
+            if (e.matches("(?s).*(given\\s*name|first\\s*name).*")) return d.optString("giv");
+            if (e.matches("(?s).*(surname|last\\s*name|family\\s*name).*")) return d.optString("sur");
+            if (e.matches("(?s).*(national\\s*id|\\bnid\\b).*")) return d.optString("nid");
+            if (e.matches("(?s).*birth\\s*reg.*")) return d.optString("brc");
+            if (e.matches("(?s).*passport\\s*(no|number).*")) return d.optString("pno");
+            if (e.matches("(?s).*(date\\s*of\\s*birth|birth\\s*date|\\bdob\\b).*")) return d.optString("dob");
+            if (e.matches("(?s).*permanent\\s*address.*")) return d.optString("addr_bd");
+            if (e.matches("(?s).*(present|current|mailing)\\s*address.*")) return d.optString("addr_kr");
+            if (e.matches("(?s).*(e-?mail).*")) return valueFor("email");
+            if (e.matches("(?s).*(mobile|phone|contact\\s*no).*")) return valueFor("mob");
+            if (e.matches("(?s).*(full\\s*name|applicant'?s?\\s*name|^\\s*name\\s*\\*?\\s*$).*")) return valueFor("name");
+        } catch (Exception ignored) { }
         if (l.matches("(?s).*생년\\s*월일.*")) return valueFor("dob");
         if (l.matches("(?s).*(휴대\\s*(폰|전화)|전화\\s*번호|연락처).*")) return valueFor("mob");
         if (l.matches("(?s).*외국인\\s*등록\\s*번호.*")) return valueFor("arc");
@@ -710,7 +770,7 @@ public class FetchActivity extends AppCompatActivity {
     /** one autopilot step: identity-check helpers first, then the AI picks the next button */
     private void step() {
         if (!auto || revealed || waiting || busy || delivered || isFinishing()) return;
-        if (++steps > 70) { reveal("অনেকগুলো ধাপ হয়ে গেল, তাই অটো থামল। পাতা দেখে নিজে শেষ করুন।"); return; }
+        if (++steps > 70) { reveal("অনেকগুলো ধাপ হয়ে গেল, তাই অটো থামল।"); return; }
         final WebView w = activeWeb();
         busy = true;
         w.evaluateJavascript("window.__PW={cmd:'sweep'};" + popJs + ";window.__PW={cmd:'scan'};" + popJs, pv -> {
@@ -729,8 +789,10 @@ public class FetchActivity extends AppCompatActivity {
     private void pageStep(final WebView w) {
         assist(w, cmd("page_kind"), k -> {
             busy = false;
-            if (k.optBoolean("pay")) { reveal("এখানে টাকা দেওয়ার পাতা এসেছে। এটা আপনি নিজে দেখে করুন।"); return; }
-            if (k.optBoolean("captcha")) { showCode(w, "captcha"); return; }
+            if (k.optBoolean("pay")) { setPhase("fee"); reveal("💳 ফি দেওয়ার ধাপে এসেছি। কার্ড/টাকার তথ্য অ্যাপ কখনো দেয় না — ফি আপনি নিজে দেবেন।"); return; }
+            if (k.optBoolean("mailverify") && !k.optBoolean("hasPassword") && mailAsked < 3) { showMailVerify(w); return; }
+            if (k.optBoolean("widget") && !k.optBoolean("widgetDone")) { showWidget(w, () -> { waiting = false; schedule(800); }); return; }
+            if (k.optBoolean("captcha")) { setPhase("verify"); showCode(w, "captcha"); return; }
             if (k.optBoolean("otp")) {
                 if (!otpRequested) {
                     assist(w, cmd("otp_state"), st -> {
@@ -772,7 +834,27 @@ public class FetchActivity extends AppCompatActivity {
                 return;
             }
         }
+        setPhase("signin");
         if (signup) { makeAccount(w, fhost); return; }
+
+        /* no login saved: open the site's own "sign up / register" page first, then make the account there */
+        if (!triedSignupLink) {
+            triedSignupLink = true;
+            w.evaluateJavascript("(function(){var re=/^(sign\\s*up|signup|register|registration|create\\s*(an\\s*)?account|new\\s*account|নিবন্ধন|রেজিস্টার|অ্যাকাউন্ট\\s*খুলুন)/i;"
+                    + "var els=[].slice.call(document.querySelectorAll('a,button,[role=button]')).filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&re.test((e.innerText||'').trim())});"
+                    + "if(!els.length)return '';els[0].click();return (els[0].innerText||'').trim().slice(0,30)})()", v -> {
+                String t = unquote(v);
+                if (t != null && !t.isEmpty() && !"null".equals(t)) {
+                    logStep("নতুন অ্যাকাউন্ট খোলার পাতায় যাচ্ছি");
+                    say("এই সাইটে আপনার অ্যাকাউন্ট নেই — অ্যাপ নিজেই খুলছে…");
+                    history.put("no saved account: the app opened the sign-up page; fill the sign-up form");
+                    schedule(2500);
+                } else siteStep(w, true);
+            });
+            return;
+        }
+        makeAccount(w, fhost);
+        if (true) return;
 
         /* no account saved for this site yet */
         waiting = true; token++;
@@ -788,11 +870,11 @@ public class FetchActivity extends AppCompatActivity {
             waiting = false; RunLog.resume(); makeAccount(w, fhost);
         });
         addRow(mk, 60);
-        Button mine = bigButton("🌐 না, আমি নিজে করব", Color.WHITE, PINE);
+        Button mine = bigButton("✋ না, এখন না", Color.WHITE, PINE);
         mine.setOnClickListener(v -> {
             apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
-            waiting = false; auto = false; RunLog.more("ব্যক্তি নিজে অ্যাকাউন্ট খুলছেন");
-            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে অ্যাকাউন্ট খুলুন। তারপর 🔑 লগইন ও নাম্বারে সেটা রেখে দিন, পরেরবার অ্যাপ নিজেই ঢুকবে।");
+            waiting = false;
+            reveal("অ্যাকাউন্ট ছাড়া এই সাইটে এগোনো যায় না। 🔑 লগইন ও নাম্বারে আপনার লগইন রেখে আবার চালান।");
         });
         addRow(mine, 56);
     }
@@ -805,10 +887,58 @@ public class FetchActivity extends AppCompatActivity {
             phone = j.optString("phone", j.optString("mob", "")).replaceAll("\\D", "");
             email = j.optString("email", "").trim();
         } catch (Exception ignored) { }
-        if (phone.isEmpty() && email.isEmpty()) {
-            reveal("আপনার নম্বর বা ইমেইল সেভ করা নেই। আগে 🔑 লগইন ও নাম্বারে গিয়ে একটা যোগ করুন, তারপর আবার চালান।");
-            return;
-        }
+        if (phone.isEmpty() && email.isEmpty()) { askForContact(w, host); return; }
+        makeAccount2(w, host, phone, email);
+    }
+
+    /** nope, the app asks for it right here — a person should never have to go find another screen */
+    private void askForContact(WebView w, String host) {
+        final EditText ep = new EditText(this), ee = new EditText(this);
+        ep.setHint("মোবাইল নম্বর — যেমন 01XXXXXXXXX");
+        ep.setInputType(InputType.TYPE_CLASS_PHONE);
+        ee.setHint("ইমেইল — যেমন apnar@gmail.com");
+        ee.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        int pad = (int) (getResources().getDisplayMetrics().density * 16);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(ep); box.addView(ee);
+        new AlertDialog.Builder(this)
+                .setTitle("আপনার নম্বর ও ইমেইল দিন")
+                .setMessage("সাইটে নতুন অ্যাকাউন্ট খুলতে এগুলো লাগবেই (OTP যাবে এই নম্বরে)।\n\nঅ্যাপ এগুলো শুধু এই ফোনে রাখবে, কোথাও পাঠাবে না।")
+                .setView(box).setCancelable(false)
+                .setPositiveButton("রাখো, এগিয়ে চলো", (x, y) -> {
+                    String p = ep.getText().toString().replaceAll("\\D", "");
+                    String m = ee.getText().toString().trim().replace("'", "").replace("\"", "");
+                    if (p.isEmpty() && m.isEmpty()) { reveal("নম্বর বা ইমেইল ছাড়া অ্যাকাউন্ট খোলা যাবে না।"); return; }
+                    saveContact(p, m);
+                    makeAccount2(w, host, p, m);
+                })
+                .setNegativeButton("না", (x, y) -> reveal("আপনি বাতিল করলেন।"))
+                .show();
+    }
+
+    /** keep the number / e-mail in the phone profile, so the OTP step finds it too */
+    private void saveContact(String phone, String email) {
+        try {
+            JSONObject j = new JSONObject(data);
+            if (!phone.isEmpty()) j.put("phone", phone);
+            if (!email.isEmpty()) j.put("email", email);
+            data = j.toString();
+        } catch (Exception ignored) { }
+        try {
+            WebView w = activeWeb(); if (w == null) return;
+            StringBuilder js = new StringBuilder("(function(){try{var k='visa_e74_v1';var s=JSON.parse(localStorage.getItem(k))||{};s.ef=s.ef||{};");
+            if (!phone.isEmpty()) js.append("s.ef.phone='").append(phone).append("';");
+            if (!email.isEmpty()) js.append("s.ef.email='").append(email).append("';");
+            js.append("localStorage.setItem(k,JSON.stringify(s));return 'ok'}catch(e){return 'err'}})()");
+            w.evaluateJavascript(js.toString(), null);
+            logStep("নম্বর/ইমেইল প্রোফাইলে রাখা হলো");
+        } catch (Exception ignored) { }
+    }
+
+    /** the real work: build the account from the number / e-mail and put it in the phone vault */
+    private void makeAccount2(WebView w, String host, String phone, String email) {
         final String fphone = phone, femail = email;
         assist(w, cmd("cred_form"), f -> {
             boolean asPhone = f.optBoolean("phoneId", false);
@@ -841,7 +971,14 @@ public class FetchActivity extends AppCompatActivity {
     /** put the login + password into the hidden page; for a new account the LAST button is only pressed on হ্যাঁ */
     private void fillCredOnSite(WebView w, String id, String pw, boolean signup) {
         JSONObject c = cmd("cred_fill");
-        try { c.put("id", id); c.put("pw", pw == null ? "" : pw); } catch (Exception ignored) { }
+        try {
+            c.put("id", id); c.put("pw", pw == null ? "" : pw);
+            if (signup) {
+                c.put("email", valueFor("email")); c.put("phone", valueFor("mob"));
+                JSONObject d = new JSONObject(data);
+                c.put("giv", d.optString("giv")); c.put("sur", d.optString("sur")); c.put("name", valueFor("name"));
+            }
+        } catch (Exception ignored) { }
         assist(w, c, r -> {
             if (!r.optBoolean("ok")) { reveal("এই পাতায় লগইন বা পাসওয়ার্ডের ঘর পাওয়া গেল না।"); return; }
             logStep("লগইন-পাসওয়ার্ড বসানো হলো");
@@ -852,7 +989,17 @@ public class FetchActivity extends AppCompatActivity {
                 ui.postDelayed(() -> assist(w, s2, r2 -> { logStep(r2.optBoolean("ok") ? "লগইন চাপা হলো" : "লগইন বোতাম পাওয়া গেল না"); schedule(2500); }), 500);
                 return;
             }
-            /* a new account: fill everything, then let the person give the last word */
+            /* a new account: fill everything, then (robot-check box first, if any) let the person give the last word */
+            waiting = true; token++;
+            assist(w, cmd("page_kind"), k0 -> {
+                if (k0.optBoolean("widget") && !k0.optBoolean("widgetDone")) showWidget(w, () -> askSignupSubmit(w));
+                else askSignupSubmit(w);
+            });
+        });
+    }
+
+    private void askSignupSubmit(WebView w) {
+        {
             waiting = true; token++;
             say("ফরম ভরা হলো — শেষ বোতাম আপনাকে জিজ্ঞেস করে চাপব");
             new AlertDialog.Builder(this)
@@ -870,9 +1017,9 @@ public class FetchActivity extends AppCompatActivity {
                             schedule(3000);
                         });
                     })
-                    .setNegativeButton("না, আমি দেখব", (x, y) -> { waiting = false; auto = false; reveal("পাতাটা দেখুন — নিজে শেষ করুন।"); })
+                    .setNegativeButton("না", (x, y) -> { waiting = false; reveal("আপনি না বলেছেন, তাই অটো থামল।"); })
                     .show();
-        });
+        }
     }
 
     private static boolean risky(String m) { return m.matches("(?s).*(제출하시|접수하시|결제|삭제|탈퇴|전송하시|가입하시).*"); }
@@ -1019,7 +1166,7 @@ public class FetchActivity extends AppCompatActivity {
                 JSONObject val = new JSONObject(); val.put("name", n); val.put("dob", d); val.put("mob", p);
                 JSONObject c = cmd("authsubmit"); c.put("value", val);
                 agent(w, c, r -> {
-                    if (!r.optBoolean("ok")) { reveal("অনুরোধের বোতাম পাওয়া গেল না। পাতা দেখে \"인증 요청\" নিজে চাপুন।"); return; }
+                    if (!r.optBoolean("ok")) { reveal("যাচাইয়ের অনুরোধ পাঠানোর বোতাম পাওয়া গেল না।"); return; }
                     authPhase = 1; waiting = false; apAuthBox.setVisibility(View.GONE);
                     logStep("অনুমোদনের অনুরোধ পাঠানো হলো"); say("অনুরোধ যাচ্ছে…"); schedule(2500);
                 });
@@ -1150,6 +1297,8 @@ public class FetchActivity extends AppCompatActivity {
                 case "email": return d.optString("email");
                 case "id": return sid;
                 case "purpose": return "출입국관리사무소 제출";
+                case "father": case "mother": case "spouse": case "nid": case "brc": case "pno":
+                case "sur": case "giv": case "addr_bd": case "addr_kr": case "sex": return d.optString(key);
                 case "arc": return d.optString("arc").replaceAll("\\D", "");
                 case "arc6": { String x = d.optString("arc").replaceAll("\\D", ""); return x.length() >= 6 ? x.substring(0, 6) : x; }
                 case "arc7": { String x = d.optString("arc").replaceAll("\\D", ""); return x.length() == 13 ? x.substring(6) : ""; }
@@ -1169,7 +1318,126 @@ public class FetchActivity extends AppCompatActivity {
         });
     }
 
+    private JSONObject lastOutline = null;
+
+    /** the button the AI wants is the application's last "submit" */
+    private static boolean isSubmit(JSONObject o, int i) {
+        try {
+            JSONArray ls = o.optJSONArray("links"); if (ls == null) return false;
+            for (int j = 0; j < ls.length(); j++) {
+                JSONObject l = ls.optJSONObject(j);
+                if (l != null && l.optInt("i", -1) == i) {
+                    String t = l.optString("t").trim();
+                    return t.matches("(?is)^(final\\s*)?(submit|confirm\\s*(and|&)\\s*submit|submit\\s*application|apply\\s*now)\\b.*|.*(জমা\\s*দিন|제출하기|신청하기).*");
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private void askFinalSubmit(WebView w, int i) {
+        waiting = true; token++;
+        setPhase("submit");
+        say("📮 আবেদন জমা দেওয়ার জন্য তৈরি");
+        RunLog.push("শেষ জমার আগে আপনার অনুমতি চাওয়া হচ্ছে", "you");
+        new AlertDialog.Builder(this).setTitle("আবেদন জমা দেব?")
+                .setMessage("সব ঘর ভরা হয়েছে।\n\nএখন শেষ \"Submit\" বোতাম চাপলে আবেদনটা সাইটে জমা হয়ে যাবে। পরে আর বদলানো কঠিন।\n\nজমা দেব?")
+                .setCancelable(false)
+                .setPositiveButton("হ্যাঁ, জমা দিন", (x, y) -> { waiting = false; RunLog.push("আপনি \"হ্যাঁ, জমা দিন\" বললেন", "you"); doClick(w, i); })
+                .setNegativeButton("না, এখন না", (x, y) -> { waiting = false; reveal("আপনি না বলেছেন, তাই শেষ জমা দেওয়া হয়নি।"); })
+                .show();
+    }
+
+    /* ======== the site sent an activation link to the person's e-mail ======== */
+    private void showMailVerify(WebView w) {
+        mailAsked++;
+        waiting = true; token++;
+        setPhase("verify");
+        String mail = valueFor("email");
+        say("📧 ইমেইল যাচাই");
+        RunLog.problem("সাইট আপনার ইমেইলে একটা লিংক পাঠিয়েছে।", "ইমেইল খুলে লিংকটা চাপুন, তারপর অ্যাপে \"লিংকে চেপেছি\" চাপুন।", whereNow());
+        apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
+        if (apPeek != null) apPeek.setVisibility(View.GONE);
+        addRow(big("অ্যাকাউন্ট চালু করতে সাইট আপনার ইমেইলে" + (mail.isEmpty() ? "" : " (" + mail + ")") + " একটা লিংক পাঠিয়েছে।\n\nএই লিংকটা শুধু আপনিই চাপতে পারবেন।", 16, false), 0);
+        Button open = bigButton("📧 ইমেইল অ্যাপ খুলুন", PINE, Color.WHITE);
+        open.setOnClickListener(v -> {
+            try { startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Exception e) { Toast.makeText(this, "ইমেইল অ্যাপ পাওয়া গেল না — Gmail খুলুন", Toast.LENGTH_LONG).show(); }
+        });
+        addRow(open, 58);
+        addRow(big("লিংকটা চেপে থাকলে নিচের বোতাম চাপুন। অথবা লিংকটা কপি করে নিচের ঘরে দিন — অ্যাপ নিজেই খুলবে।", 14, false), 0);
+        final EditText link = new EditText(this); link.setHint("লিংক এখানে (ইচ্ছা হলে)"); link.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15); link.setSingleLine(true);
+        addRow(link, 56);
+        Button done = bigButton("✓ লিংকে চেপেছি / লিংক দিয়েছি — এগিয়ে চলো", Color.WHITE, PINE);
+        done.setOnClickListener(v -> {
+            String u = link.getText().toString().trim();
+            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            waiting = false; RunLog.resume();
+            if (!u.isEmpty()) {
+                if (!sameSite(u, w.getUrl())) { Toast.makeText(this, "এই লিংকটা এই সাইটের নয় — খোলা হলো না", Toast.LENGTH_LONG).show(); showMailVerify(w); return; }
+                logStep("ইমেইলের লিংক খোলা হলো");
+                history.put("the person gave the e-mail activation link and the app opened it; after activation, sign in");
+                w.loadUrl(u); say("অ্যাকাউন্ট চালু করছি…"); schedule(3500); return;
+            }
+            logStep("ইমেইল যাচাই হয়েছে — এবার লগইন");
+            history.put("the person activated the account from the e-mail link; now sign in with the saved login");
+            if (startUrl != null) w.loadUrl(startUrl);
+            say("এবার লগইন করছি…"); schedule(3000);
+        });
+        addRow(done, 60);
+    }
+
+    /** an activation link may only open the same site (e.g. *.epassport.gov.bd), never anything else */
+    private static boolean sameSite(String link, String cur) {
+        try {
+            String a = Uri.parse(link).getHost(), b = Uri.parse(cur == null ? "" : cur).getHost();
+            if (a == null || b == null || !link.startsWith("https://")) return false;
+            String[] p = b.split("\\.");
+            int keep = b.matches(".*\\.(gov|go|com|or|ac|org)\\.[a-z]{2}$") ? 3 : 2;
+            StringBuilder root = new StringBuilder();
+            for (int i = Math.max(0, p.length - keep); i < p.length; i++) root.append(i > Math.max(0, p.length - keep) ? "." : "").append(p[i]);
+            String r = root.toString();
+            return a.equals(r) || a.endsWith("." + r);
+        } catch (Exception e) { return false; }
+    }
+
+    /* ======== "I'm not a robot" box: only the person may tick it. Show just that box, then hide the page again ======== */
+    private Runnable widgetThen = null;
+    private TextView widgetBanner = null;
+    private void showWidget(WebView w, Runnable then) {
+        waiting = true; token++; widgetThen = then;
+        setPhase("verify");
+        logStep("রোবট-যাচাই বাক্স — আপনি টিক দেবেন");
+        RunLog.push("\"আমি রোবট নই\" বাক্সে আপনার টিক লাগবে", "you");
+        w.evaluateJavascript("(function(){var e=document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*=\"recaptcha\"],iframe[src*=\"hcaptcha\"],iframe[src*=\"turnstile\"]');if(e)e.scrollIntoView({block:'center'});})()", null);
+        if (apScroll != null) apScroll.setVisibility(View.GONE);
+        if (widgetBanner == null) {
+            widgetBanner = new TextView(this);
+            widgetBanner.setBackgroundColor(Color.parseColor("#0F3B36")); widgetBanner.setTextColor(Color.WHITE);
+            widgetBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17); widgetBanner.setTypeface(Typeface.DEFAULT_BOLD);
+            widgetBanner.setPadding(dp(16), dp(14), dp(16), dp(14)); widgetBanner.setGravity(Gravity.CENTER);
+            holder.addView(widgetBanner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        }
+        widgetBanner.setText("🧩 মাঝখানের \"I'm not a robot / আমি রোবট নই\" বাক্সে শুধু একটা টিক দিন।\nছবি চাইলে সেগুলো বেছে দিন। বাকিটা অ্যাপ করবে।");
+        widgetBanner.setVisibility(View.VISIBLE);
+        pollWidget(w, 0);
+    }
+    private void pollWidget(WebView w, int n) {
+        ui.postDelayed(() -> {
+            if (isFinishing()) return;
+            assist(w, cmd("page_kind"), k -> {
+                if (k.optBoolean("widgetDone") || !k.optBoolean("widget")) {
+                    if (widgetBanner != null) widgetBanner.setVisibility(View.GONE);
+                    if (apScroll != null) apScroll.setVisibility(View.VISIBLE);
+                    logStep("রোবট-যাচাই হয়ে গেছে");
+                    Runnable t = widgetThen; widgetThen = null; if (t != null) t.run();
+                } else if (n < 400) pollWidget(w, n + 1);
+            });
+        }, 1500);
+    }
+
     private void askAi(WebView w, JSONObject outline) {
+        lastOutline = outline;
         {
             new Thread(() -> {
                 String ans;
@@ -1196,7 +1464,7 @@ public class FetchActivity extends AppCompatActivity {
     private void act(WebView w, String ans) {
         JSONObject a;
         try { a = new JSONObject(ans); if (a.has("error")) throw new Exception(); }
-        catch (Exception e) { if (++fails > 2) reveal("AI-এর সাথে যোগাযোগ হলো না। পাতা দেখে নিজে শেষ করুন।"); else schedule(2500); return; }
+        catch (Exception e) { if (++fails > 2) reveal("AI-এর সাথে যোগাযোগ হলো না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"); else schedule(2500); return; }
         String d = a.optString("do");
         try {
             switch (d) {
@@ -1210,6 +1478,7 @@ public class FetchActivity extends AppCompatActivity {
                                 .setNegativeButton("না", (x, y) -> reveal("ঠিক আছে, শেষ বোতাম চাপা হয়নি।")).show();
                         return;
                     }
+                    if (a.optBoolean("final") || isSubmit(lastOutline, a.optInt("i"))) { askFinalSubmit(w, a.optInt("i")); return; }
                     doClick(w, a.optInt("i")); return;
                 }
                 case "choose": {
@@ -1226,6 +1495,7 @@ public class FetchActivity extends AppCompatActivity {
                     if (authPhase == 1) { showAuthWait(w); return; }
                     checkForm(w, () -> waitUser(fixBn(a.optString("reason_bn", "এখানে আপনার কাজ আছে।")) + "\n\nশেষ হলে নিচের বোতাম চাপুন।", "✓ হয়েছে, চালিয়ে যাও")); return;
                 case "done":
+                    setPhase("done");
                     if ("signup".equals(mode)) { finishSignup(); return; }
                     say("সনদ পাওয়া গেছে, PDF বানাচ্ছি…"); printToPdf(w); return;
                 default:
@@ -1241,7 +1511,7 @@ public class FetchActivity extends AppCompatActivity {
                 if (!r.optBoolean("ok")) { if (++fails > 2) reveal("বোতাম চাপা গেল না।"); else schedule(1500); return; }
                 String t = r.optString("t"); String key = (w.getUrl() == null ? "" : w.getUrl()) + "|" + t;
                 int n = clicks.containsKey(key) ? clicks.get(key) + 1 : 1; clicks.put(key, n);
-                if (n >= 3) { reveal("একই জায়গায় ঘুরছে, তাই অটো থামল। পাতা দেখে নিজে এগিয়ে \"🤖 অটো আবার চালু\" চাপুন।"); return; }
+                if (n >= 3) { reveal("একই জায়গায় ঘুরছে, তাই অটো থামল।"); return; }
                 fails = 0; logStep("\"" + t + "\" চাপা হলো"); say("এগোচ্ছি…");
                 schedule(2200);
             });

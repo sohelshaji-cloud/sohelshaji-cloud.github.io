@@ -93,6 +93,7 @@ public class HiKoreaPlugin extends Plugin {
         i.putExtra("name", call.getString("name", "document"));
         com.getcapacitor.JSArray st = call.getArray("steps", new com.getcapacitor.JSArray());
         i.putExtra("steps", st.toString());
+        i.putExtra("phases", call.getArray("phases", new com.getcapacitor.JSArray()).toString());
         i.putExtra("auto", Boolean.TRUE.equals(call.getBoolean("auto", true)));
         i.putExtra("data", call.getObject("data", new JSObject()).toString());
         i.putExtra("aiUrl", call.getString("aiUrl", ""));
@@ -137,6 +138,7 @@ public class HiKoreaPlugin extends Plugin {
         i.putExtra("genPw", Boolean.TRUE.equals(call.getBoolean("genPw", true)));
         com.getcapacitor.JSArray st = call.getArray("steps", new com.getcapacitor.JSArray());
         i.putExtra("steps", st.toString());
+        i.putExtra("phases", call.getArray("phases", new com.getcapacitor.JSArray()).toString());
         i.putExtra("auto", Boolean.TRUE.equals(call.getBoolean("auto", true)));
         i.putExtra("data", call.getObject("data", new JSObject()).toString());
         i.putExtra("aiUrl", call.getString("aiUrl", ""));

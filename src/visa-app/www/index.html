@@ -154,7 +154,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.7.1';
+const VERSION='4.8.0';
+/* owner's rule: in any list the person READS, ID numbers show only the last 4 (form inputs keep the full value) */
+const ID_KEYS=/^(nid|brc|passport_no|pno|arc|id_number)$/;
+function maskId(k,v){v=String(v==null?'':v);if(!ID_KEYS.test(k))return v;const c=v.replace(/[^0-9A-Za-z]/g,'');return c.length>4?'•••• '+c.slice(-4):v}
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -643,7 +646,7 @@ function bagRowHTML(m){
  return `<div class="card">
   <div class="row" style="border:0;min-height:auto;padding:0"><i>${ai?'📄':'🕓'}</i><span>${esc((ai&&ai.type_bn)||m.label||'কাগজ')}</span><em style="font-size:11px">${esc(catName(m.cat))} · ${ai?'✅':'⏳'}</em></div>
   ${ai&&ai.summary_bn?`<p class="lead">${esc(ai.summary_bn)}</p>`:''}
-  ${keys.length?`<div>${keys.map(k=>`<div class="kvx"><span class="k">${esc(window.Bag.FIELD_BN[k]||k)}</span><b class="v">${esc(fl[k])}</b></div>`).join('')}</div>`:''}
+  ${keys.length?`<div>${keys.map(k=>`<div class="kvx"><span class="k">${esc(window.Bag.FIELD_BN[k]||k)}</span><b class="v">${esc(maskId(k,fl[k]))}</b></div>`).join('')}</div>`:''}
   ${ai&&ai.number_last4?`<p class="ocr">নম্বরের শেষ ৪: ••••${esc(ai.number_last4)} — পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`:''}
   <div class="grid2">
    ${ai?'':`<button class="go small" data-bread="${m.id}">🤖 পড়ে রাখুন</button>`}
@@ -798,7 +801,7 @@ async function startEpass(){
   window.Track.note('পোর্টাল খোলা হচ্ছে — epassport.gov.bd','info');
   toast('অ্যাপ নিজে পোর্টালে ঢুকে ফর্ম ভরছে…');
   try{
-   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:(S.ef||{}).email||'',arc:(S.ef||{}).arc||(S.ef||{}).nid||''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
+   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,phases:R.phases||[],auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:(S.ef||{}).email||'',arc:(S.ef||{}).arc||(S.ef||{}).nid||''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
    if(r&&r.ok&&r.b64){
     const bin=atob(r.b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     const nm='epassport-application.pdf';
@@ -808,7 +811,7 @@ async function startEpass(){
     window.Track.note('✓ আবেদন ফর্ম নামানো ও সেভ হয়েছে','ok');window.Track.end('✓ ফর্ম সেভ হয়েছে — প্রিন্ট করে দূতাবাসে নিন');
    }else{
     const why=(r&&(r.error||r.msg||r.reason))||'';
-    window.Track.fail('পোর্টালে ফর্ম শেষ করা গেল না','আবার চেষ্টা করুন। বারবার না হলে 🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।',why);
+    window.Track.fail('পোর্টালে ফর্ম শেষ করা গেল না','আবার চেষ্টা করুন। বারবার না হলে 📨 সমস্যা জানান।',why);
     toast('শেষ করা গেল না'+(why?': '+why:' — আবার চেষ্টা করুন'));
    }
   }catch(e){
@@ -909,7 +912,7 @@ function drawBpass(){
    save();syncForm();
    const rows=window.Gather.rows(got);
    $('gatherBox').innerHTML=`<div class="card" style="border:2px solid var(--go)"><h2>⚡ ${bn(n)}টা তথ্য পাওয়া গেল</h2>
-    ${rows.length?`<div>${rows.map(r=>`<div class="kvx"><span class="k">${esc(r.bn)}</span><b class="v">${esc(r.v)}</b><span class="src">${esc(r.srcBn)}</span></div>`).join('')}</div>`:''}
+    ${rows.length?`<div>${rows.map(r=>`<div class="kvx"><span class="k">${esc(r.bn)}</span><b class="v">${esc(maskId(r.k,r.v))}</b><span class="src">${esc(r.srcBn)}</span></div>`).join('')}</div>`:''}
     ${got.missing.length?`<p class="ocr">এখনো পাওয়া যায়নি: ${got.missing.slice(0,8).map(k=>esc(window.Gather.BN[k]||k)).join(', ')} — কাগজ দিলে বা হাতে লিখলে আসবে।</p>`:''}</div>`;
    toast(n?'✓ '+bn(n)+'টা তথ্য সব জায়গা থেকে এসে ফরমে বসে গেছে':'কিছু পাওয়া গেল না — আগে কাগজ বা লগইন যোগ করুন');
   }catch(e){toast('পারল না: '+(e.message||e))}
@@ -932,6 +935,20 @@ function drawBpass(){
  f.innerHTML=`<button class="go full" id="epStart">▶ এক ক্লিকে আবেদন শুরু করুন</button>
   <button class="ghost full" id="epBack">🏠 হোমে ফিরুন</button>`;
  $('epStart').onclick=()=>{
+  /* everything the portal will need must be on the phone first — ask here, inside the app */
+  const e=S.ef||{},miss=[];
+  if(!e.sur&&!e.giv)miss.push('নাম');if(!e.dob)miss.push('জন্মতারিখ');if(!e.father)miss.push('বাবার নাম');if(!e.mother)miss.push('মায়ের নাম');
+  if(!e.nid&&!e.brc)miss.push('NID নম্বর');if(!e.phone)miss.push('মোবাইল নম্বর');if(!e.email)miss.push('ইমেইল (অ্যাকাউন্টের জন্য লাগবেই)');if(!e.addr_bd)miss.push('বাংলাদেশের স্থায়ী ঠিকানা');if(!e.addr_kr)miss.push('কোরিয়ার ঠিকানা');
+  if(miss.length){
+   /* a toast tells nobody anything — show it as a proper card with a way to fix it */
+   window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
+   window.Track.note('▶ আপনি আবেদন শুরু করলেন','you');
+   window.Track.fail('আবেদন শুরু করার আগে '+bn(miss.length)+'টা তথ্য দরকার: '+miss.join(' · '),
+     'পোর্টাল নিজেই এগুলো চাইবে, তাই আগে থেকেই ফোনে থাকা দরকার। 🗺️ ট্র্যাকিংয়ের নিচের "✍️ তথ্য পূরণ করুন" চেপে ঘরগুলো এক এক করে পূরণ করুন।','তথ্য অসম্পূর্ণ');
+   toast('⚠️ '+bn(miss.length)+'টা তথ্য বাকি — ট্র্যাকিংয়ে দেখুন');
+   open_('track');
+   return;
+  }
   /* the roadmap must appear the instant it is pressed — never a silent wait */
   window.Track.begin('bpass','ই-পাসপোর্ট',R.contact.site);
   window.Track.note('▶ আপনি আবেদন শুরু করলেন','you');
@@ -947,8 +964,10 @@ function clock(t){const d=new Date(t||Date.now());return bn(String(d.getHours())
 async function drawTrack(){
  const v=$('view'),f=$('foot');
  let st=null;try{st=await window.Track.read(false)}catch(e){}
- const foot=()=>{f.innerHTML=`<button class="ghost full" id="tkBack">🏠 হোমে ফিরুন</button>${st?`<button class="ghost full" id="tkClr">🧹 সব মুছে ফেলুন</button>`:''}`;
+ const needData=!!(st&&st.problem&&/তথ্য|নম্বর|ইমেইল|নাম|জন্মতারিখ|ঠিকানা|NID/i.test(String(st.problem.cause||'')+' '+String(st.problem.fix||'')));
+ const foot=()=>{f.innerHTML=`${needData?'<button class="full" id="tkFill">✍️ তথ্য পূরণ করুন</button>':''}<button class="ghost full" id="tkBack">🏠 হোমে ফিরুন</button>${st?`<button class="ghost full" id="tkClr">🧹 সব মুছে ফেলুন</button>`:''}`;
   $('tkBack').onclick=()=>open_('home');
+  if($('tkFill'))$('tkFill').onclick=()=>{open_('bpass');setTimeout(()=>{const first=[...$('view').querySelectorAll('[data-ef]')].find(i=>!String(i.value||'').trim());if(first){first.scrollIntoView({block:'center'});first.focus();first.style.outline='3px solid #e0a800'}},250)};
   if($('tkClr'))$('tkClr').onclick=async()=>{if(!confirm('ট্র্যাকিংয়ের ইতিহাস মুছে ফেলবেন?'))return;await window.Track.clear();drawTrack()};};
  if(!st){
   v.innerHTML=`<h1>🗺️ আবেদনের ট্র্যাকিং</h1>
@@ -997,7 +1016,7 @@ async function drawTrack(){
   const a=st.problem.act;
   if(a.go==='bag'){if(a.tab)S.bagTab=a.tab;open_('bag')}
   else if(a.go==='acct')open_('acct');
-  else if(a.url==='site'&&r.site)openUrl(r.site);
+  else if(a.report)location.href=('mailto:sohelshaji@gmail.com?subject='+encodeURIComponent('ভিসা সহায়ক সমস্যা')+'&body='+encodeURIComponent('কোথায় আটকাল: '+(st.problem.bn||'')+'\n'+(st.problem.at||'')));
   else toast('এই কাজটা নিজে করতে হবে');
  };
  foot();
