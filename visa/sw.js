@@ -1,5 +1,5 @@
-const C='visa-v4.1.0';
-const CORE=['./','index.html','js/form34.js','manifest.webmanifest','icons/icon-192.png','assets/form34.png','js/vault.js','js/recipes/e74.js','js/recipes/epassport.js'];
+const C='visa-v4.2.0';
+const CORE=['./','index.html','js/form34.js','manifest.webmanifest','icons/icon-192.png','assets/form34.png','js/vault.js','js/bag.js','js/recipes/e74.js','js/recipes/epassport.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

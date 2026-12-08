@@ -132,13 +132,14 @@ ul.ck li em{font-style:normal;display:inline-block;white-space:nowrap;font-size:
 <script src="js/recipes/e74.js"></script>
 <script src="js/recipes/epassport.js"></script>
 <script src="js/vault.js"></script>
+<script src="js/bag.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.1.0';
+const VERSION='4.2.0';
 const KEY='visa_e74_v1';
 const blank=()=>({st:0,ans:{},pts:{},docs:{},f:{},ver:{},maxSt:0});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
@@ -381,7 +382,7 @@ function preview(cv){const run=()=>Form34.drawPreview(cv,bgImg,S.f,{});if(bgImg&
 
 /* ---------- render ---------- */
 function steps(){const inApp=S.scr==='e74';$('steps').classList.toggle('hide',!inApp);$('stname').classList.toggle('hide',S.scr==='home');$('homeBtn').classList.toggle('hide',S.scr==='home');
- $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
+ $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='bag'?'আমার কাগজপত্র':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
  if(!inApp){$('stname').textContent='';return}
  const cur=PAGE_STEP[S.st];
  $('steps').innerHTML=STEPS.map((s,k)=>`<button aria-label="ধাপ ${bn(k+1)}: ${s}" class="${k<cur?'ok':k===cur?'on':''}" data-go="${k}"></button>`).join('');$('stname').textContent=`ধাপ ${bn(cur+1)} / ${bn(STEPS.length)}: ${PAGES[S.st]}`;
@@ -398,6 +399,7 @@ function draw(){if(S.scr==='exp')S.view='exp';else S.view='';steps();const v=$('
  if(S.scr==='hub'){drawHub();return}
  if(S.scr==='acct'){drawAcct();return}
  if(S.scr==='bpass'){drawBpass();return}
+ if(S.scr==='bag'){drawBag();return}
  if(S.view==='exp'||S.st===4)preloadOcr();
  if(S.view==='exp'){drawExp();return}
  /* 0 eligibility */
@@ -577,12 +579,12 @@ function openItem(id){
 function drawHome(){
  const v=$('view'),f=$('foot');
  v.innerHTML=`${notices().map(x=>`<div class="${x[0]}">${x[1]}</div>`).join('')}
- <div class="quick"><button class="dark" id="hMine">🗂 আমার কাগজ</button><button class="ghost" id="hExp">🛂 ভিসা চেক</button></div>
+ <div class="quick"><button class="dark" id="hBag">📁 আমার কাগজপত্র</button><button class="ghost" id="hMine">🗂 আমার কাগজ</button><button class="ghost" id="hExp">🛂 ভিসা চেক</button></div>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab==='kr'}" class="${S.tab==='kr'?'on':''}" data-tab="kr">🇰🇷 কোরিয়া</button><button role="tab" aria-selected="${S.tab==='bd'}" class="${S.tab==='bd'?'on':''}" data-tab="bd">🇧🇩 বাংলাদেশ</button></div>
  <div class="cats">${CATS[S.tab].map(c=>{const live=c.sub.flatMap(x=>x.items).filter(i=>i.id).length;return `<button class="cat" data-cat="${c.id}"><i>${c.ic}</i><b>${c.t}</b><small>${live?bn(live)+'টা চালু':'শীঘ্রই'}</small></button>`}).join('')}</div>`;
  v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();drawHome()});
  v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;open_('cat')});
- $('hMine').onclick=()=>open_('mine');$('hExp').onclick=()=>open_('exp');
+ $('hBag').onclick=()=>open_('bag');$('hMine').onclick=()=>open_('mine');$('hExp').onclick=()=>open_('exp');
 }
 function drawCat(){
  const v=$('view'),f=$('foot'),c=catOf(S.cat);if(!c)return open_('home');
@@ -612,6 +614,59 @@ function drawHub(){
  <div class="htabs" role="tablist">${[['docs','📄 কাগজ'],['talk','💬 জরুরি কথা'],['notice','📢 নোটিশ']].map(([k,t])=>`<button role="tab" aria-selected="${S.hubTab===k}" class="${S.hubTab===k?'on':''}" data-ht="${k}">${t}</button>`).join('')}</div>${body}`;
  v.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{S.hubTab=b.dataset.ht;save();drawHub()});
  f.innerHTML=`<button class="go full" id="hStart">${S.maxSt?`আবেদন চালিয়ে যান (ধাপ ${bn((PAGE_STEP[S.st]||0)+1)} / ৫)`:'▶ আবেদন শুরু করুন'}</button>`;$('hStart').onclick=()=>go(S.st||0);
+}
+/* ---------- 📁 আমার প্রয়োজনীয় কাগজপত্র (own papers folder — AI reads each paper once) ---------- */
+function bagRowHTML(m){
+ const ai=m.ai,fl=(ai&&ai.fields)||null;
+ const keys=fl?window.Bag.ORDER.filter(k=>fl[k]):[];
+ return `<div class="card">
+  <div class="row" style="border:0;min-height:auto;padding:0"><i>${ai?'📄':'🕓'}</i><span>${esc((ai&&ai.type_bn)||m.label||'কাগজ')}</span><em ${ai?'':'style="background:#eef2f1;color:var(--soft)"'}>${ai?'✅ পড়া হয়েছে':'পড়া হয়নি'}</em></div>
+  ${ai&&ai.summary_bn?`<p class="lead">${esc(ai.summary_bn)}</p>`:''}
+  ${keys.length?`<dl class="kv">${keys.map(k=>`<dt>${esc(window.Bag.FIELD_BN[k]||k)}</dt><dd>${esc(fl[k])}</dd>`).join('')}</dl>`:''}
+  ${ai&&ai.number_last4?`<p class="ocr">নম্বরের শেষ ৪: ••••${esc(ai.number_last4)} — পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`:''}
+  <div class="grid2">
+   ${ai?'':`<button class="go small" data-bread="${m.id}">🤖 পড়ে রাখুন</button>`}
+   <button class="ghost small" data-bsee="${m.id}">👁 কাগজ</button>
+   <button class="ghost small" data-bdel="${m.id}">🗑 মুছুন</button>
+  </div></div>`;
+}
+async function bagSee(id){
+ const m=window.Bag.get(id),u=await window.Bag.dataUrlOf(id);
+ if(!u)return toast('কাগজটা খোলা গেল না');
+ const isImg=/^image\//.test((m&&m.type)||'')||/\.(jpe?g|png|webp)$/i.test(u.slice(0,64));
+ $('sheetBody').innerHTML=`<h2>${esc((m&&m.label)||'কাগজ')}</h2>${isImg?`<img src="${u}" style="width:100%;border-radius:12px" alt="">`:`<p class="lead">PDF ফাইল। ফোনের ফাইল ম্যানেজার থেকে খুলতে হবে।</p>`}<button class="ghost full" id="bagSeeX">বন্ধ করুন</button>`;
+ $('sheet').classList.remove('hide');$('bagSeeX').onclick=()=>$('sheet').classList.add('hide');
+}
+async function bagAdd(files){
+ for(const file of files){
+  const id=await window.Bag.addFile(file,'','');
+  if(!id){toast('ফাইলটা রাখা গেল না');continue}
+  toast('রাখা হয়েছে — AI পড়ছে…');
+  try{await window.Bag.read(id);toast('✅ AI পড়ে মনে রেখেছে')}
+  catch(e){toast('AI পড়তে পারল না: '+(e.message||e)+' — "🤖 পড়ে রাখুন" দিয়ে আবার চেষ্টা করুন')}
+ }
+ drawBag();
+}
+function drawBag(){
+ const v=$('view'),f=$('foot');
+ const all=window.Bag.list(),st=window.Bag.stats();
+ v.innerHTML=`<h1>📁 আমার প্রয়োজনীয় কাগজপত্র</h1>
+ <p class="lead">আপনার সব কাগজ এখানে জমা রাখুন। অ্যাপ একবার পড়ে মনে রাখবে — এরপর কোনো আবেদনে আর ছবি/PDF থেকে আবার পড়তে হবে না, শুধু তথ্য নিয়ে নেবে।</p>
+ <div class="card"><div class="row" style="border:0;min-height:auto;padding:0"><i>📦</i><span>মোট ${bn(st.total)}টা কাগজ</span><em>${bn(st.done)}টা পড়া হয়েছে</em></div>
+  ${st.pending?`<p class="ocr">${bn(st.pending)}টা এখনো পড়া হয়নি — "🤖 পড়ে রাখুন" চাপুন।</p>`:''}</div>
+ <div class="grid2">
+  <label class="btn go small">📷 ছবি তুলুন<input type="file" accept="image/*" capture="environment" id="bagCam" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  <label class="btn ghost small">📁 ছবি / PDF দিন<input type="file" accept="image/*,application/pdf" multiple id="bagFile" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+ </div>
+ ${all.length?all.map(bagRowHTML).join(''):`<div class="card"><h2>এখনো খালি</h2><p class="lead">উপরের বাটন দিয়ে আপনার কাগজ রাখুন — পাসপোর্ট, রেজিস্ট্রেশন কার্ড, সার্টিফিকেট, চুক্তি, যেকোনো কিছু। ছবি বা PDF দুটোই চলবে।</p></div>`}
+ <p class="ocr">🔒 আপনার কাগজগুলো শুধু এই ফোনেই থাকে। AI শুধু একবার পড়ে তথ্য বের করে — কাগজের পূর্ণ নম্বর কোথাও রাখা হয় না।</p>`;
+ $('bagCam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
+ $('bagFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)bagAdd(fs)};
+ v.querySelectorAll('[data-bread]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='🤖 পড়ছে…';try{await window.Bag.read(b.dataset.bread);toast('✅ পড়া হয়েছে')}catch(e){toast('পারল না: '+(e.message||e))}drawBag()});
+ v.querySelectorAll('[data-bsee]').forEach(b=>b.onclick=()=>bagSee(b.dataset.bsee));
+ v.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async()=>{if(!confirm('এই কাগজটা মুছে ফেলবেন?'))return;await window.Bag.remove(b.dataset.bdel);toast('মুছে ফেলা হয়েছে');drawBag()});
+ f.innerHTML=`<button class="ghost full" id="bagBack">🏠 হোমে ফিরুন</button>`;
+ $('bagBack').onclick=()=>open_('home');
 }
 /* ---------- 🇧🇩 ই-পাসপোর্ট (দক্ষিণ কোরিয়া → সিউল দূতাবাস) ---------- */
 const EFIELDS=[
@@ -662,14 +717,27 @@ function drawBpass(){
  <div class="card"><h2>৩. আমার তথ্য</h2>
   <p class="lead" style="font-size:14px">পাসপোর্ট/NID মিলিয়ে হুবহু লিখুন (একবার)। ফোনেই থাকে — সাইটে বসাতে সাহায্য করবে।</p>
   ${EFIELDS.map(([k,t])=>`<label class="f"><span>${t}</span><input type="text" data-ef="${k}" value="${esc2(S.ef[k]||'')}" autocomplete="off"></label>`).join('')}
+  <button class="dark small full" id="efFromBag">📁 আমার কাগজপত্র থেকে নিন</button>
   <button class="ghost small full" id="efCopy">📋 সব তথ্য একসাথে কপি করুন</button></div>
- <div class="card"><h2>৪. ধাপে ধাপে কী হবে</h2><ul class="big">${R.steps.map((s,i)=>`<li>${bn(i+1)}. ${esc2(s)}</li>`).join('')}</ul></div>
- <div class="card"><h2>৫. দূতাবাস ও পোর্টাল</h2>
+ ${(R.signin&&R.signin.steps&&R.signin.steps.length)?`<div class="card"><h2>৪. পোর্টালে অ্যাকাউন্ট ও সাইন ইন</h2>
+  <p class="lead">${esc2(R.signin.ready||'')}</p>
+  <ul class="big">${R.signin.steps.map((s,i)=>`<li>${bn(i+1)}. ${String(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</li>`).join('')}</ul></div>`:''}
+ <div class="card"><h2>৫. ধাপে ধাপে কী হবে</h2><ul class="big">${R.steps.map((s,i)=>`<li>${bn(i+1)}. ${esc2(s)}</li>`).join('')}</ul></div>
+ <div class="card"><h2>৬. দূতাবাস ও পোর্টাল</h2>
   <p class="lead">${esc2(R.contact.t)}</p>
   <button class="ghost small full" id="epEmb">🏛️ দূতাবাসের সাইট খুলুন</button>
   <button class="ghost small full" id="epPor">🌐 পোর্টাল নিজে খুলুন</button></div>`;
  v.querySelectorAll('[data-ef]').forEach(i=>{const h=()=>{S.ef[i.dataset.ef]=i.value;save()};i.oninput=h;i.onchange=h});
  $('efCopy').onclick=()=>copy(EFIELDS.map(([k,t])=>t+': '+(S.ef[k]||'')).join('\n'));
+ $('efFromBag').onclick=()=>{
+  const v=window.Bag.values();let n=0;
+  if(v.name){const p=String(v.name).trim().split(/\s+/);if(p.length>1){S.ef.giv=p.slice(0,-1).join(' ');S.ef.sur=p.slice(-1)[0]}else S.ef.sur=v.name;n+=2}
+  const put=(k,val)=>{if(val){S.ef[k]=val;n++}};
+  put('father',v.father);put('mother',v.mother);put('dob',v.dob);put('addr_bd',v.address_bd);put('addr_kr',v.address_kr);put('phone',v.phone);put('email',v.email);
+  save();
+  if(!n)return toast('কাগজপত্রে এখনো কিছু পড়া হয়নি — আগে 📁 আমার কাগজপত্র থেকে "পড়ে রাখুন" চাপুন');
+  toast('✓ '+bn(n)+'টা তথ্য কাগজ থেকে বসানো হয়েছে');drawBpass();
+ };
  $('epEmb').onclick=()=>openUrl(R.contact.site);
  $('epPor').onclick=()=>openUrl(R.contact.portal);
  f.innerHTML=`<button class="go full" id="epStart">▶ এক ক্লিকে আবেদন শুরু করুন</button>
@@ -939,7 +1007,7 @@ $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  $('sheet').classList.remove('hide');$('sheetBody').querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.mt;S.cat=b.dataset.mc;closeSheet();open_('cat')});$('m_home').onclick=()=>{closeSheet();open_('home')};$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_ai').onclick=()=>{const u=prompt('AI সার্ভারের ঠিকানা (https://…workers.dev)',aiUrl());if(u===null)return;try{localStorage.setItem('visa_ai_url',u.trim())}catch(e){}closeSheet();draw();toast(u.trim()?'AI সংযোগ রাখা হয়েছে':'AI সংযোগ মুছে ফেলা হয়েছে')};$('m_x').onclick=closeSheet;$('m_x').focus()};
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass')open_('home');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
+if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass'||S.scr==='bag')open_('home');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
 
 draw();
 if('serviceWorker' in navigator&&!NATIVE&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

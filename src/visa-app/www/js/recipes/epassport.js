@@ -19,12 +19,14 @@ window.RECIPE_EPASS = {
       + 'Never pick a Bangladesh office/mission — that cancels the application. '
       + 'Fill the applicant details (name, father, mother, date of birth, NID or 17-digit birth registration number, present address in South Korea, permanent address in Bangladesh, phone, e-mail) exactly as on the NID or birth registration certificate and the existing passport, using the provided data. '
       + 'Choose booklet pages, validity and delivery method. '
+      + 'If the portal asks to sign in and there is no account yet, open the sign-up form and fill it (name, date of birth, e-mail, phone) and let the app supply the password from its own store; the person types the e-mail verification code and any security code (보안문자/captcha) themselves — never fill or guess those. After sign-in, continue to the application form. '
       + 'Then STOP: do not pay the fee and never press the final submit — the person does identity verification, the fee and the final submit. '
       + 'At the end open the completed application form and the summary sheet with the barcode and print them to PDF so they can be kept and taken to the embassy.'
   },
   /* what the person sees, step by step */
   steps: [
     'ইমেইল দিয়ে অ্যাকাউন্ট: নতুন অ্যাকাউন্ট খুলুন (আপনার ইমেইলে আসা কোড নিজে বসাবেন)।',
+    'সাইন ইন না থাকলে অ্যাপ নিজেই অ্যাকাউন্ট খুলে সাইন ইন করবে — কোড শুধু আপনি বসাবেন।',
     'আবেদনের ধরন বাছুন: নতুন ই-পাসপোর্ট, নাকি পুরনো পাসপোর্ট নবায়ন (Re-Issue)।',
     '"Are you applying from Bangladesh?" → না দিন। Country = South Korea, Mission = Seoul। ⚠️ ভুল মিশন দিলে আবেদন বাতিল হয়।',
     'আপনার তথ্য: NID মিলিয়ে হুবহু লিখুন (দেশে স্থায়ী ঠিকানা + কোরিয়ার বর্তমান ঠিকানা)।',
@@ -42,6 +44,17 @@ window.RECIPE_EPASS = {
     { k: 'pic', bn: 'ছবি', d: 'দূতাবাসেই তোলা হয় — নিজে আনার দরকার নেই।', need: 'auto' }
   ],
   /* things the app must warn about, in Bengali */
+  /* the portal account: the app signs up and signs in itself, the person only does the codes */
+  signin: {
+    ready: 'সাইন ইন-এর জন্য প্রস্তুত থাকুন — ফোন হাতে নিন। ইমেইলে আসা কোড/লিংক আপনার নিজে বসাতে হবে।',
+    steps: [
+      'আগে পোর্টালে অ্যাকাউন্ট আছে কি না দেখবে। না থাকলে অ্যাপ নিজেই সাইন আপের ফর্ম ভরে দেবে (নাম, জন্মতারিখ, ইমেইল, ফোন)।',
+      'ইমেইলে আসা ভেরিফিকেশন কোড বা লিংক **আপনি নিজে** বসাবেন — এটা কেউ আপনার হয়ে করতে পারে না।',
+      'পাসওয়ার্ড অ্যাপ নিজেই বানিয়ে ফোনের Keystore-এ রাখবে। আপনাকে মুখস্থ করতে হবে না, কোথাও দেখা যাবে না।',
+      'এরপর অ্যাপ নিজেই লগইন করে আবেদনের ফর্ম ভরতে শুরু করবে।',
+      'নিরাপত্তা কোড (보안문자 / captcha) ও OTP সবসময় আপনি নিজে টাইপ করবেন — অ্যাপ কখনো নিজে সমাধান করবে না।'
+    ]
+  },
   notice: [
     'MRP ৩১ ডিসেম্বর ২০২৬-এ বিশ্বব্যাপী বন্ধ — এখন শুধু ই-পাসপোর্ট হয়।',
     'NID/জন্মনিবন্ধনের সাথে নাম-জন্মতারিখে অমিল থাকলে আবেদন বাতিল হতে পারে — আগে মিলিয়ে নিন।',
