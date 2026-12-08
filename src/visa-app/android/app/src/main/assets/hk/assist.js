@@ -228,8 +228,26 @@
       widgetDone: (function () { var t = document.querySelector('textarea[name="g-recaptcha-response"],textarea[name="h-captcha-response"],input[name="cf-turnstile-response"]'); return !!(t && String(t.value || '').length > 20); })(),
       hasPassword: all('input[type=password]').some(function (i) { return visible(i); }),
       pwCount: all('input[type=password]').filter(function (i) { return visible(i); }).length,
-      login: /로그인|sign\s*in|log\s*in|login|লগ\s*ইন|প্রবেশ\s*করুন/i.test(tx) && !/회원\s*가입|sign\s*up|register|নিবন্ধন/i.test(tx),
-      signup: /회원\s*가입|sign\s*up|signup|register|create\s*(an\s*)?account|join\s*now|নতুন\s*নিবন্ধন|রেজিস্টার|অ্যাকাউন্ট\s*(খুলুন|তৈরি)|সদস্য\s*হন/i.test(tx)
+      /* Sign-in or sign-up is decided by the FORM itself (how many password boxes) and by the page's own
+         heading and submit button — never by the whole page text. A sign-in page that merely offers a
+         "Create an account" LINK must still count as sign-in, or the app would try to open a new account
+         for someone who already has one. */
+      login: (function () {
+        var pws = all('input[type=password]').filter(visible);
+        if (!pws.length || pws.length >= 2) return false;
+        var head = norm(((document.querySelector('h1,h2,h3,legend,caption') || {}).textContent || '') + ' ' + (document.title || ''));
+        var btn = all('button,input[type=submit]').filter(visible).map(function (b) { return norm(b.innerText || b.value || ''); }).join(' | ');
+        return /로그인|sign\s*in|log\s*in|login|লগ\s*ইন|প্রবেশ\s*করুন/i.test(head + ' ' + btn);
+      })(),
+      signup: (function () {
+        var pws = all('input[type=password]').filter(visible);
+        if (pws.length >= 2) return true;   /* password + confirm = an account form, whatever it is called */
+        var head = norm(((document.querySelector('h1,h2,h3,legend,caption') || {}).textContent || '') + ' ' + (document.title || ''));
+        var btn = all('button,input[type=submit]').filter(visible).map(function (b) { return norm(b.innerText || b.value || ''); }).join(' | ');
+        var t = head + ' | ' + btn;
+        if (/complete|confirm|success|done|thank|সফল|সম্পন্ন|ধন্যবাদ/i.test(head)) return false;  /* a "registration complete" page is not the form */
+        return /회원\s*가입|sign\s*up|signup|sign-up|register|create\s*(an\s*)?account|join\s*now|নতুন\s*নিবন্ধন|নিবন্ধন\s*করুন|রেজিস্টার|অ্যাকাউন্ট\s*(খুলুন|তৈরি)|সদস্য\s*হন/i.test(t);
+      })()
     });
   }
   if (A.cmd === 'id_fill') {

@@ -523,12 +523,54 @@ Reply with JSON only:
 }
 __name(learn, "learn");
 
+
+/* ---------- /report : the phone leaves a note whenever it gets stuck, so it can be read from here ----------
+   The app sends its own state (which page, what it saw, what it tried). Nothing personal is added by the
+   server, and the note expires by itself after 60 days. */
+async function reportPost(req, env) {
+  let p;
+  try { p = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
+  const at = new Date().toISOString();
+  const key = "r:" + at.replace(/[-:.]/g, "") + "-" + Math.random().toString(36).slice(2, 6);
+  const rec = {
+    at,
+    ver: String(p.version || p.ver || "").slice(0, 24),
+    site: String(p.site || "").slice(0, 160),
+    goal: String(p.goal || "").slice(0, 500),
+    where: String(p.where || "").slice(0, 240),
+    why: String(p.why || "").slice(0, 1500),
+    history: String(p.history || "").slice(0, 2500),
+    url: String(p.url || "").slice(0, 300),
+    seen: p.seen && typeof p.seen === "object" ? p.seen : null
+  };
+  if (!env.VISA_REPORTS) return json(req, { ok: false, error: "no store" }, 500);
+  try { await env.VISA_REPORTS.put(key, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 60 }); }
+  catch (e) { return json(req, { ok: false, error: "store failed" }, 500); }
+  return json(req, { ok: true, key });
+}
+__name(reportPost, "reportPost");
+async function reportsList(req, env) {
+  if (!env.VISA_REPORTS) return json(req, { error: "no store" }, 500);
+  const l = await env.VISA_REPORTS.list({ limit: 100 });
+  const keys = (l.keys || []).map((k) => k.name).sort().reverse().slice(0, 25);
+  const out = [];
+  for (const k of keys) {
+    const v = await env.VISA_REPORTS.get(k);
+    if (v) { try { out.push(JSON.parse(v)); } catch (e) { } }
+  }
+  return json(req, { ok: true, count: out.length, reports: out });
+}
+__name(reportsList, "reportsList");
+
 var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 8, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 9, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
+    /* the stuck-notes do not need the AI key or the model */
+    if (req.method === "POST" && url.pathname === "/report") return reportPost(req, env);
+    if (url.pathname === "/reports") return reportsList(req, env);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: "OPENROUTER_API_KEY is not set" }, 500);
     if (req.method === "POST" && url.pathname === "/check") return check(req, env);
     if (req.method === "POST" && url.pathname === "/act") return act(req, env);

@@ -406,6 +406,7 @@ public class FetchActivity extends AppCompatActivity {
         say("⚠ " + firstSentence(msg));
         /* the 🗺️ tracker screen must show this the moment it happens, with the way out */
         RunLog.problem(firstSentence(msg), fixHint(msg), whereNow());
+        sendNote(firstSentence(msg));
         apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
         /* one "report" button only — apPeek already sits at the bottom of the panel */
         if (apPeek != null) apPeek.setVisibility(View.GONE);
@@ -536,7 +537,42 @@ public class FetchActivity extends AppCompatActivity {
     }
 
     /** a picture of the hidden page + the step list, sent by the person to the developer (the person is not shown the page) */
+    /** Whenever the app gets stuck, leave a short note on the server too — then it can be read from the
+        Mac at any time (GET /reports) instead of waiting for a hand-sent e-mail. No personal data is added
+        here; it is the app's own state: which page, what it saw, what it tried. */
+    private void sendNote(String why) {
+        if (aiUrl == null || aiUrl.isEmpty()) return;
+        String w0 = "";
+        try { WebView w = activeWeb(); if (w != null && w.getUrl() != null) w0 = w.getUrl(); } catch (Exception ignored) { }
+        final String note;
+        try {
+            JSONObject b = new JSONObject();
+            try { b.put("version", BuildConfig.VERSION_NAME); } catch (Throwable ignored) { }
+            b.put("site", site == null ? "" : site);
+            b.put("goal", goal == null ? "" : goal);
+            b.put("why", why == null ? "" : why);
+            b.put("where", whereNow());
+            b.put("url", w0);
+            b.put("history", history == null ? "" : history.toString());
+            note = b.toString();
+        } catch (Exception e) { return; }
+        final String url = aiUrl.replaceAll("/$", "") + "/report";
+        final String key = appKey;
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setRequestMethod("POST"); c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setRequestProperty("X-App-Key", key);
+                try (OutputStream os = c.getOutputStream()) { os.write(note.getBytes(StandardCharsets.UTF_8)); }
+                c.getResponseCode();
+                c.disconnect();
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
     private void report(String why) {
+        sendNote(why);
         try {
             WebView w = activeWeb();
             int wd = Math.max(1, w.getWidth()), ht = Math.max(1, w.getHeight());

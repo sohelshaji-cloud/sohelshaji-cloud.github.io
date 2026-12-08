@@ -27,6 +27,7 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 - [x] **B. ই-পাসপোর্ট পুরো পথ (4.8.0, Claude)** — sign-up → e-mail activation → login → form → "হ্যাঁ, জমা দিন" → PDF. Code done, NOT yet tested on a real phone (the site blocks server/datacenter IPs with "Access Denied", so only a phone can test it).
 - [x] **B2. Hermes: server deploy — DONE (2026-12-08 19:45 KST, worker v7).** `server/worker.js` copied to ~/visa-ai and deployed (Version `8b4a8665-b083-44e5-a70e-ca7b74e6c9c5`). `/health` → `version:7`. The new value keys (sur, giv, father, mother, spouse, nid, brc, pno, addr_bd, addr_kr), the `"final":true` rule and the `/why` prompt fix are live. Old copy kept as `~/visa-ai/worker.js.bak-*`.
 - [ ] **B3. ই-পাসপোর্ট আসল ফোনে পরীক্ষা (4.8.1)** — Sohel runs `_transfer/VisaSohayok-4.8.1.apk`; fix exactly the screen where it stops. Tested live on epassport.gov.bd (Mac built-in browser, Korean IP) up to the hCaptcha box on "Step 2: e-mail"; beyond it only a human can go.
+- [x] **G. সাইন-আপ নিজেই হবে (Hermes, app 4.8.3) — DONE.** Owner: "সাইন আপ করতে হবে সেই ভাবে আগাও." `FetchActivity.siteStep`-এ গার্ড ছিল `if (existingHint || !triedSignupLink) { askHaveAccount(...); return; }` — `triedSignupLink` শুরুতে false, তাই সেভ করা লগইন না থাকলে অ্যাপ **সবসময়** জিজ্ঞেস করে থেমে যেত, আর ঠিক নিচের কোড (সাইটের নিজের সাইন-আপ পাতা খুলে অ্যাকাউন্ট বানানো) **কখনো চলত না**; তার নিচে ২২ লাইন মরা কোড ছিল `if (true) return;`-এর আড়ালে। এখন: সেভ করা লগইন না থাকলে অ্যাপ **নিজেই** সাইন-আপ পাতায় গিয়ে অ্যাকাউন্ট বানায়; পাসওয়ার্ড চায় শুধু তখনই যখন সাইট নিজেই বলে ইমেইলটা আগেই নিবন্ধিত (`existingHint`)। কোনো পাতায় সাইন-আপ লিংক সত্যিই না থাকলে জিজ্ঞেস করে — সাইন-ইন ফরমে নতুন পাসওয়ার্ড কখনো ভরে না। রেসিপিতে `'/authorization/sign-up': [{form:true}]` এখন আসল ধাপ (AI-এর হাতে ছাড়া নয়)।
 - [x] **B4. Hermes: server /act — DONE (worker v8).** (1) the goal was cut to 500 letters (`p.goal.slice(0, 500)`) so the long e-passport rules never reached the model — now 2000. (2) indices are accepted as strings: `"f":"2"` was the real cause of the phantom `unknown`s, and an `unknown` reply now carries the model's own words back in `raw`, so a wrong answer can be read instead of guessed at. Verified live on `/act`.
 - [ ] **C. হাইকোরিয়া ফি** — HiKoreaActivity.showPage() still shows the real fee page (the last exception to "আসল পাতা দেখাবেই না"). Goal: open the card/pay app directly; the app never takes card details.
 - [ ] **D. E-7-4 TOPIK / 홈택스** — real-phone runs of FETCH income/tax/ko (www/index.html FETCH map) and fix what stalls.
@@ -36,6 +37,15 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-09 07:11 KST · Hermes · 4.8.3 (versionCode 33) — the app makes the account itself
+
+- Owner: "সাইন আপ করতে হবে সেই ভাবে আগাও" (sign-up has to happen — go that way).
+- **The stall (real bug).** `FetchActivity.siteStep` guarded with `if (existingHint || !triedSignupLink) { askHaveAccount(...); return; }`. `triedSignupLink` starts false, so on a sign-in page with nothing saved the app ALWAYS stopped to ask "do you have an account?" — and the block directly below it, the one that opens the site's own sign-up page and makes the account, could never run. Under that sat 22 lines of dead code behind `if (true) return;`.
+- **Fix.** Nothing saved → the app goes ahead, opens the site's own sign-up page and creates the account. It asks for a password only when the site itself reports the e-mail is already registered (`existingHint`) — self-correcting. If a page genuinely has no sign-up link, it asks rather than typing a brand-new password into a sign-in form, so nothing wrong is ever submitted. Dead code removed.
+- Recipe: `'/authorization/sign-up': [{ form: true }]` is now a real step, not left to the AI.
+- Verified: recipe + app JS pass `node --check`; `FetchActivity`/`CredStore` javac-clean apart from android-jar artifacts; APK 4.8.3 signed (`7975f0d59e9cfe5e65f53c407e63ef5107838a5a9138ceacafa8b9207350a76c`) with the sign-up plan present inside it, CI run `ff11444`, live.
+- NOT verified: the sign-up on a real phone (task B3/G). Safety rules untouched: robot pictures, SMS codes, identity approval, fee and the final submit stay with the person.
 
 ### 2026-12-08 21:27 KST · Hermes · 4.8.2 (versionCode 32) — the app reads the internet and follows it
 
