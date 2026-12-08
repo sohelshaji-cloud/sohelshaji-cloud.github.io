@@ -33,10 +33,44 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 - [ ] **D. E-7-4 TOPIK / 홈택스** — real-phone runs of FETCH income/tax/ko (www/index.html FETCH map) and fix what stalls.
 - [x] **E. সার্ভার /why — DONE (Hermes, worker v7).** The prompt now forbids telling the person to open the site ("never say open the site in your browser / use a PC"); `fix_bn` must be a step the app takes next, and `manual:true` is only for "no app on this phone can finish this" (go somewhere in person, or the site refuses automated browsers). Test: `/why` on a login page → "অ্যাপে আপনার ইমেইল এবং নতুন পাসওয়ার্ড দিয়ে 'নিবন্ধন করুন' বোতামে চাপ দিন", `manual:false`.
 - [x] **F. ইন্টারনেট থেকে শিখে নাও (/learn) — DONE (Hermes, worker v8 + app 4.8.2).** Owner asked that the app read the internet about how the e-passport application works, treat it as data, then sign in and follow it. Server `/learn` reads the site through the reader proxy `r.jina.ai` (the site refuses our own IPs with Akamai "Access Denied"; the proxy fetches from its own addresses), follows that page's own help/instruction links, falls back to Wikipedia, and turns it all into a Bengali plan plus one hint per page. App: 🛂 screen → "🌐 সাইট পড়ে শিখে নাও"; learned hints join the recipe's hint table, so the autopilot uses them first and also sends them to `/act` as `learn`. Verified: read 2 real epassport.gov.bd pages, returned 5 steps + hints + docs.
+- [x] **G. সাইন-আপ নিজেই হবে — DONE (4.8.3 + 4.8.4).** The app now makes the account instead of asking, and `page_kind` no longer mistakes a sign-in page with a "Create an account" link for a sign-up page.
+- [x] **H. পরীক্ষার যন্ত্র — DONE (4.8.4).** `tools/pagetest/` (fake e-passport + how-to). Run it before every reader change; it catches this class of bug without the real site.
+- [x] **I. সাবেজ এন্ড — DONE (worker v9).** `POST /report` + `GET /reports` on the KV namespace `VISA_REPORTS`; the app sends its stuck-state automatically.
+- [ ] **J. ফোনে 4.8.4 পরীক্ষা** — install, run 🛂 ই-পাসপোর্ট, and read `GET /reports` (or the 📨 button) to see exactly where it stops. The rig cannot cover the real site's Angular/ng-select behaviour or its hCaptcha.
+- [ ] **K. রেসিপি বাড়ানো** — after J, add the pages the real site shows as real `plans` entries so the AI is needed less often.
 - [ ] **F2. /learn on the real phone** — press "🌐 সাইট পড়ে শিখে নাও" and check the plan it shows. The reader proxy rate-limits in bursts (429); a retry line exists — watch whether it holds up.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-09 08:53 KST · Hermes · 4.8.4 (versionCode 34) — a fake e-passport to test against, and the sign-in/sign-up mix-up fixed
+
+Owner: "আমার apps এখনো সাইনআপ করা শিখে নাই … প্রয়োজনে সাবেজ এন্ড যুক্ত করো … ধীরে ধীরে পুরা এপ্স কমপ্লিট কর।"
+
+- **The real gap was that nothing could be tested.** epassport.gov.bd answers our IPs with Akamai "Access
+  Denied", so the sign-up/sign-in logic had never once been run. `tools/pagetest/` is now a stand-in with
+  the same shapes (landing / sign-in with one password box AND a "Create an account" link / account form
+  with two password boxes / registration-complete / e-mail-taken), and `tools/pagetest/README.md` says how
+  to run it and what each page must produce. Uses the app's own reader (`window.__AS` + eval, exactly what
+  `FetchActivity.assist()` does).
+- **The bug it found (fixed).** `page_kind` read the `signup`/`login` flags from the WHOLE PAGE TEXT, so a
+  sign-in page that merely offers a "Create an account" link came back `signup=true, login=false` — and the
+  app went off to open a NEW account for someone who already had one. The flags are now decided by the form
+  itself (how many password boxes), the page's own heading (h1/h2/h3/legend/caption + title) and its submit
+  button — never by stray link text. A "registration complete" page is no longer read as a sign-up form.
+  Verified on the rig: landing → not a login page; sign-in → sign in; account form → make the account;
+  registration-complete → wait for the person; e-mail-taken → ask for the password. Fill/click checked too
+  (cred_form users:1 pw:2 confirm:true; cred_fill filled 5; cred_send clicked "Create Account").
+- **Backend added (worker v9, Version `439be635-e070-4847-b48e-6d79a7e88ad8`).** The app now leaves a short
+  note on the server whenever it gets stuck — `POST /report` stores it in a KV namespace (`VISA_REPORTS`,
+  id `5787096bcd7f4355b06cba6d1ec40436`), `GET /reports` (with X-App-Key) lists the last 25. No more waiting
+  for a hand-sent e-mail to see where the phone stopped. New: `wrangler.toml` now carries the KV binding.
+- Verified: recipe/app JS/assist.js pass `node --check`; FetchActivity javac-clean bar android-jar artifacts;
+  APK 4.8.4 signed (`fa9169ee6e129309e309c484459b8184eae1875a6995bac3465cc2173bcca259`) with the fix present
+  inside it; CI run `6414f3d`; live. (First CI run failed — `BuildConfig` is not generated for this module;
+  the version now comes from the package manager.)
+- NOT verified: any of it on a real phone. Safety rules untouched: robot pictures, SMS codes, identity
+  approval, fee and the final submit stay with the person; the page is never shown.
 
 ### 2026-12-09 07:11 KST · Hermes · 4.8.3 (versionCode 33) — the app makes the account itself
 

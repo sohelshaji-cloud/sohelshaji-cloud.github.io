@@ -114,7 +114,7 @@ public class FetchActivity extends AppCompatActivity {
     private final Map<String, Integer> clicks = new HashMap<>();
     private int steps = 0, fails = 0, token = 0;
     private String idFilledUrl = null, carrierChosen = null, codeKind = null;
-    private boolean otpRequested = false, credsFilled = false, triedSignupLink = false;
+    private boolean otpRequested = false, credsFilled = false, triedSignupLink = false, nudged = false;
     private int mailAsked = 0;
     private LinearLayout apPanel, apInputBox, apCarriers, bottomBar;
     private ScrollView guideBox;
@@ -438,6 +438,11 @@ public class FetchActivity extends AppCompatActivity {
     }
 
     /** host + title of the page the app is on — so a stalled report says WHERE, not just what */
+    /** one value out of the JSON the app was started with (the recipe and the person's data) */
+    private String dataStr(String k) {
+        try { return new JSONObject(data == null ? "{}" : data).optString(k, ""); } catch (Exception e) { return ""; }
+    }
+
     private String whereNow() {
         try {
             WebView w = activeWeb(); if (w == null) return "";
@@ -1730,6 +1735,21 @@ public class FetchActivity extends AppCompatActivity {
                 if (!r.optBoolean("ok")) { if (++fails > 2) reveal("বোতাম চাপা গেল না।"); else schedule(1500); return; }
                 String t = r.optString("t"); String key = (w.getUrl() == null ? "" : w.getUrl()) + "|" + t;
                 int n = clicks.containsKey(key) ? clicks.get(key) + 1 : 1; clicks.put(key, n);
+                /* Many government portals wire their big buttons with JavaScript the hidden WebView never
+                   follows, so the click lands but the page never moves. Don't press it a third time and
+                   don't give up: go straight to the address the recipe already knows. */
+                if (n >= 2 && !nudged) {
+                    String lu = dataStr("_startUrl"); if (lu.isEmpty()) lu = dataStr("_loginUrl");
+                    if (!lu.isEmpty()) {
+                        nudged = true;
+                        logStep("বোতাম কাজ করছে না — সোজা আবেদন পাতায় যাচ্ছি");
+                        say("এই বোতাম কাজ করছে না, অ্যাপ সোজা আবেদন পাতায় যাচ্ছে…");
+                        history.put("the page's own button did not move the page: went straight to " + lu);
+                        w.loadUrl(lu);
+                        schedule(3500);
+                        return;
+                    }
+                }
                 if (n >= 3) { reveal("একই জায়গায় ঘুরছে, তাই অটো থামল।"); return; }
                 fails = 0; logStep("\"" + t + "\" চাপা হলো"); say("এগোচ্ছি…");
                 schedule(2200);

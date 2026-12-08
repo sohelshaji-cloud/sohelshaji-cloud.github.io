@@ -21,6 +21,9 @@ window.RECIPE_EPASS = {
     site: 'epassport',
     url: 'https://www.epassport.gov.bd/landing',
     loginUrl: 'https://www.epassport.gov.bd/authorization/login',
+    /* "Directly to online application" on the landing page is wired with JS the WebView never follows;
+       this is where it actually goes (checked: /authorization/enter-email redirects here). */
+    startUrl: 'https://www.epassport.gov.bd/onboarding',
     desktop: true,
     country: 'South Korea',
     mission: 'Seoul',
