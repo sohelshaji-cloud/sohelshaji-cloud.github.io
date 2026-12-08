@@ -351,22 +351,135 @@ public class FetchActivity extends AppCompatActivity {
         if (apCarriers != null) apCarriers.setVisibility(View.GONE);
         apMain.setVisibility(View.GONE);
         say("⚠ " + firstSentence(msg));
+        /* the 🗺️ tracker screen must show this the moment it happens, with the way out */
+        RunLog.problem(firstSentence(msg), fixHint(msg), "");
         apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
+        /* one "report" button only — apPeek already sits at the bottom of the panel */
+        if (apPeek != null) apPeek.setVisibility(View.GONE);
         addRow(big("অ্যাপ এখানে থেমে আছে। নিচের যেকোনো একটা চাপুন।", 16, false), 0);
+        addRow(big(fixHint(msg), 15, false), 0);
         Button again = bigButton("🔄 আবার চেষ্টা", PINE, Color.WHITE);
-        again.setOnClickListener(v -> { apAuthBox.setVisibility(View.GONE); waiting = false; fails = 0; clicks.clear(); steps = Math.min(steps, 40); say("আবার চেষ্টা করছি…"); schedule(500); });
+        again.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); waiting = false; fails = 0; clicks.clear(); steps = Math.min(steps, 40);
+            RunLog.resume();
+            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            say("আবার চেষ্টা করছি…"); schedule(500);
+        });
         addRow(again, 60);
         Button other = bigButton("🧭 অন্যভাবে চেষ্টা", Color.WHITE, PINE);
         other.setOnClickListener(v -> {
             apAuthBox.setVisibility(View.GONE); waiting = false; fails = 0; clicks.clear(); steps = Math.min(steps, 40);
+            RunLog.resume();
+            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
             history.put("the last route failed: try a different menu or link");
             WebView w = activeWeb(); if (w.canGoBack()) w.goBack();
             say("অন্য পথ খুঁজছি…"); schedule(1800);
         });
         addRow(other, 56);
-        Button rep = bigButton("📨 সমস্যা জানান", Color.WHITE, PINE);
-        rep.setOnClickListener(v -> report(msg));
-        addRow(rep, 56);
+        /* the escape hatch: show the real page so the person can finish it by hand */
+        Button mine = bigButton("🌐 আমি নিজে করে দিচ্ছি", Color.WHITE, PINE);
+        mine.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); waiting = false;
+            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            auto = false;                       /* so reveal() shows the page instead of looping back here */
+            RunLog.more("ব্যক্তি নিজে সাইটটা করছেন");
+            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে শেষ করুন। অ্যাপ তথ্য কপি করে দেবে।");
+        });
+        addRow(mine, 56);
+        askWhy(msg);
+    }
+
+    /** in plain Bengali: what to do about this particular stall */
+    private String fixHint(String msg) {
+        String m = msg == null ? "" : msg;
+        if (m.contains("তথ্য অ্যাপে নেই"))
+            return "📁 কাগজপত্রে গিয়ে ওই তথ্যটা হাতে লিখে দিন, তারপর আবার চালান।";
+        if (m.contains("আইডি বানানো"))
+            return "🔑 আগে অ্যাকাউন্ট (আইডি) বানানো শেষ করুন, তারপর আবার চালান।";
+        if (m.contains("যোগাযোগ") || m.contains("ইন্টারনেট"))
+            return "📶 ইন্টারনেট দেখে আবার চেষ্টা করুন।";
+        if (m.contains("পাতা"))
+            return "🌐 সাইটের পাতা বদলে গেছে — নিজে সাইটে গিয়ে শেষ করুন।";
+        return "🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।";
+    }
+
+    /** ask the AI to explain, in Bengali, what this hidden page is asking for */
+    private void askWhy(String msg) {
+        if (aiUrl == null || aiUrl.isEmpty()) return;
+        WebView w = activeWeb(); if (w == null) return;
+        JSONObject c;
+        try { c = cmd("read"); } catch (Exception e) { return; }
+        agent(w, c, r -> {
+            final JSONObject o = r == null ? null : r.optJSONObject("outline");
+            if (o == null) return;
+            new Thread(() -> {
+                String ans = null;
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("site", site); body.put("goal", goal); body.put("failed", msg == null ? "" : msg);
+                    body.put("history", history); body.put("outline", o);
+                    HttpURLConnection c2 = (HttpURLConnection) new URL(aiUrl.replaceAll("/$", "") + "/why").openConnection();
+                    c2.setRequestMethod("POST"); c2.setConnectTimeout(15000); c2.setReadTimeout(45000); c2.setDoOutput(true);
+                    c2.setRequestProperty("Content-Type", "application/json");
+                    c2.setRequestProperty("X-App-Key", appKey);
+                    try (OutputStream os = c2.getOutputStream()) { os.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+                    InputStream is = c2.getResponseCode() < 400 ? c2.getInputStream() : c2.getErrorStream();
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n;
+                    while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                    ans = bo.toString("UTF-8");
+                } catch (Exception e) { ans = null; }
+                final String a = ans;
+                ui.post(() -> whyDone(a));
+            }).start();
+        });
+    }
+
+    /** show the AI's explanation on both the app panel and the 🗺️ tracker */
+    private void whyDone(String ans) {
+        if (ans == null || !waiting) return;
+        try {
+            JSONObject j = new JSONObject(ans);
+            String cause = j.optString("cause_bn", ""), fix = j.optString("fix_bn", "");
+            if (cause.isEmpty() && fix.isEmpty()) return;
+            if (!cause.isEmpty()) say("⚠ " + fixBn(cause));
+            RunLog.problem(cause.isEmpty() ? firstSentence(apMsg.getText().toString()) : fixBn(cause),
+                    fix.isEmpty() ? fixHint("") : fixBn(fix), "");
+            if (apAuthBox != null && apAuthBox.getVisibility() == View.VISIBLE) {
+                apAuthBox.removeAllViews();
+                addRow(big("অ্যাপ এখানে থেমে আছে। নিচের যেকোনো একটা চাপুন।", 16, false), 0);
+                if (!cause.isEmpty()) addRow(big("কারণ: " + fixBn(cause), 15, false), 0);
+                if (!fix.isEmpty()) addRow(big("সমাধান: " + fixBn(fix), 15, false), 0);
+                recreateStuckButtons();
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** the three ways on, rebuilt after the AI answer replaces the first draft */
+    private void recreateStuckButtons() {
+        Button again = bigButton("🔄 আবার চেষ্টা", PINE, Color.WHITE);
+        again.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); waiting = false; fails = 0; clicks.clear(); steps = Math.min(steps, 40);
+            RunLog.resume(); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            say("আবার চেষ্টা করছি…"); schedule(500);
+        });
+        addRow(again, 60);
+        Button other = bigButton("🧭 অন্যভাবে চেষ্টা", Color.WHITE, PINE);
+        other.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); waiting = false; fails = 0; clicks.clear(); steps = Math.min(steps, 40);
+            RunLog.resume(); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            history.put("the last route failed: try a different menu or link");
+            WebView w = activeWeb(); if (w.canGoBack()) w.goBack();
+            say("অন্য পথ খুঁজছি…"); schedule(1800);
+        });
+        addRow(other, 56);
+        Button mine = bigButton("🌐 আমি নিজে করে দিচ্ছি", Color.WHITE, PINE);
+        mine.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); waiting = false;
+            if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            auto = false; RunLog.more("ব্যক্তি নিজে সাইটটা করছেন");
+            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে শেষ করুন। অ্যাপ তথ্য কপি করে দেবে।");
+        });
+        addRow(mine, 56);
     }
 
     /** a picture of the hidden page + the step list, sent by the person to the developer (the person is not shown the page) */

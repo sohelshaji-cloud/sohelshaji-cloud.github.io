@@ -142,6 +142,19 @@
       }
       r.events.sort(function (a, b) { return a.t - b.t; });
       if (r.events.length > 160) r.events = r.events.slice(-160);
+      /* the app itself got stuck: its own cause + way out wins over anything guessed here */
+      if (j.problem && j.problem.bn) {
+        r.problem = {
+          bn: String(j.problem.bn),
+          fix: String(j.problem.fix || ''),
+          at: '', native: true,
+          phase: phaseOf(j.problem.bn) || r.cur,
+          act: { t: '🌐 নিজে সাইটে যান', url: 'site' }
+        };
+      } else if (r.problem && r.problem.native) {
+        r.problem = null;   /* the app moved on */
+      }
+      if (j.more) r.more = String(j.more);
       r.pulled = Date.now();
       save(r);
     } catch (e) { }
@@ -165,10 +178,14 @@
     for (var i = 0; i < ph.length; i++) if (r.phaseAt[ph[i].k]) curIdx = i;
     if (r.cur) for (var j = 0; j < ph.length; j++) if (ph[j].k === r.cur && j > curIdx) curIdx = j;
     var badK = (r.problem && !r.endedAt) ? r.problem.phase : null;
+    var badIdx = -1;
+    for (var bi = 0; bi < ph.length; bi++) if (ph[bi].k === badK) badIdx = bi;
     var steps = ph.map(function (p, i) {
       var stt;
-      if (badK && p.k === badK) stt = 'bad';
-      else if (i < curIdx || (r.endedAt && i <= curIdx)) stt = 'ok';
+      if (badIdx >= 0) {
+        /* the run stopped at badIdx: everything before it did happen, nothing after it did */
+        stt = i < badIdx ? 'ok' : i === badIdx ? 'bad' : 'todo';
+      } else if (i < curIdx || (r.endedAt && i <= curIdx)) stt = 'ok';
       else if (i === curIdx) stt = r.endedAt ? 'ok' : 'run';
       else stt = 'todo';
       return { k: p.k, t: p.t, bn: p.bn, at: r.phaseAt[p.k] || 0, st: stt };

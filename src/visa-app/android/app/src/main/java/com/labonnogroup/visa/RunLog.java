@@ -27,13 +27,37 @@ public final class RunLog {
     private static String runId = "";
     private static String site = "";
     private static long startedAt = 0;
+    /* when the app cannot go on, this is the plain-Bengali cause + what to do about it. The 🗺️ tracker
+       screen reads it and shows it the moment it happens, so a stall is never silent. */
+    private static String pBn = "", pFix = "", pDetail = "", pMore = "";
 
     public static synchronized void start(String id, String siteName) {
         runId = id == null ? "" : id;
         site = siteName == null ? "" : siteName;
         startedAt = System.currentTimeMillis();
         lines.clear();
+        pBn = ""; pFix = ""; pDetail = ""; pMore = "";
         push("কাজ শুরু করা হলো", "start");
+    }
+
+    /** the app is stuck: record the cause and the way out, so both the app panel and the 🗺️ tracker show it */
+    public static synchronized void problem(String bn, String fix, String detail) {
+        pBn = bn == null ? "" : bn;
+        pFix = fix == null ? "" : fix;
+        pDetail = detail == null ? "" : detail;
+        push("⚠ " + pBn, "warn");
+    }
+
+    /** a longer explanation that arrived after the first one (e.g. from the AI) */
+    public static synchronized void more(String bn) {
+        if (bn == null || bn.trim().isEmpty()) return;
+        pMore = bn.trim();
+        push("ℹ " + pMore, "info");
+    }
+
+    public static synchronized void resume() {
+        pBn = ""; pFix = ""; pDetail = ""; pMore = "";
+        push("▶ আবার চেষ্টা করছি…", "info");
     }
 
     public static synchronized void push(String msg, String kind) {
@@ -48,6 +72,7 @@ public final class RunLog {
 
     public static synchronized void clear() {
         lines.clear(); runId = ""; site = ""; startedAt = 0;
+        pBn = ""; pFix = ""; pDetail = ""; pMore = "";
     }
 
     public static synchronized String json() {
@@ -66,6 +91,12 @@ public final class RunLog {
                 a.put(e);
             }
             o.put("lines", a);
+            if (!pBn.isEmpty()) {
+                JSONObject pr = new JSONObject();
+                pr.put("bn", pBn); pr.put("fix", pFix); pr.put("detail", pDetail); pr.put("more", pMore);
+                o.put("problem", pr);
+            }
+            if (pMore != null && !pMore.isEmpty()) o.put("more", pMore);
         } catch (Exception ignored) { }
         return o.toString();
     }

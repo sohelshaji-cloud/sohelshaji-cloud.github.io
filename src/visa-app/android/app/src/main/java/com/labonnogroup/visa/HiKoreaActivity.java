@@ -714,7 +714,9 @@ public class HiKoreaActivity extends AppCompatActivity {
             apKind = null; closeInput();
             int cut = msg.indexOf('।');
             String first = cut > 0 ? msg.substring(0, cut + 1) : msg;
-            askButton("⚠ " + first + "\nআবার চেষ্টা করুন। না হলে নিচে \"📨 সমস্যা জানান\" চাপুন।", "🔄 আবার চেষ্টা", () -> { apMsg.setText("আবার চেষ্টা করছি…"); schedule(800); });
+            /* the 🗺️ tracker must show this the moment it happens, with the way out */
+            RunLog.problem(first, "🌐 নিজে সাইটে গিয়ে হাতে করুন — অ্যাপ তথ্য কপি করে দেবে।", "");
+            askButton("⚠ " + first + "\nআবার চেষ্টা করুন। না হলে নিচে \"📨 সমস্যা জানান\" চাপুন।", "🔄 আবার চেষ্টা", () -> { RunLog.resume(); apMsg.setText("আবার চেষ্টা করছি…"); schedule(800); });
             return;
         }
         showPage(msg);
