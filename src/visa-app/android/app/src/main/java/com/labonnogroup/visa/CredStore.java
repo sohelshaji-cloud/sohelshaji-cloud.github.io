@@ -151,6 +151,22 @@ public final class CredStore {
         return out.toString();
     }
 
+    /** the entry saved for this host, if any — used to log in without asking the person again */
+    public static String findFor(Context c, String host) throws Exception {
+        if (host == null) return null;
+        String h = host.toLowerCase().replaceFirst("^www\\.", "").trim();
+        if (h.isEmpty()) return null;
+        String bare = h.contains(".") ? h.substring(0, h.indexOf('.')) : h;
+        JSONArray a = entries(c);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject e = a.optJSONObject(i);
+            if (e == null) continue;
+            String hay = (e.optString("label", "") + " " + e.optString("note", "") + " " + e.optString("user", "")).toLowerCase();
+            if (hay.contains(h) || (bare.length() > 3 && hay.contains(bare))) return e.optString("id");
+        }
+        return null;
+    }
+
     /** the real user + secret for one entry — only when the person asks to see it */
     public static JSONObject reveal(Context c, String id) throws Exception {
         JSONArray a = entries(c);

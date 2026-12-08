@@ -729,7 +729,135 @@ public class FetchActivity extends AppCompatActivity {
                 } else showCode(w, "otp");
                 return;
             }
+            if (k.optBoolean("login") || k.optBoolean("signup")) { siteStep(w, k.optBoolean("signup")); return; }
             authStep(w, k);
+        });
+    }
+
+    /* ============ any site (not just HiKorea): log in with the saved login, or make an account ============ */
+
+    /** the app reached a sign-in or a sign-up page on some other site */
+    private void siteStep(WebView w, boolean signup) {
+        String host = "";
+        try { host = Uri.parse(w.getUrl() == null ? "" : w.getUrl()).getHost(); } catch (Exception ignored) { }
+        if (host == null) host = "";
+        final String fhost = host;
+
+        String entryId = null;
+        try { entryId = CredStore.findFor(this, host); } catch (Exception ignored) { }
+        if (entryId != null) {
+            String u = null, p = null;
+            try {
+                JSONObject r = CredStore.reveal(this, entryId);
+                if (r != null) { u = r.optString("user"); p = r.optString("secret"); }
+            } catch (Exception ignored) { }
+            if (u != null && !u.isEmpty()) {
+                logStep("রাখা লগইন পাওয়া গেল — বসাচ্ছি");
+                say("আপনার রাখা লগইন দিয়ে ঢুকছি…");
+                fillCredOnSite(w, u, p == null ? "" : p, false);
+                return;
+            }
+        }
+        if (signup) { makeAccount(w, fhost); return; }
+
+        /* no account saved for this site yet */
+        waiting = true; token++;
+        say("এই সাইটে আগে অ্যাকাউন্ট খুলতে হবে");
+        RunLog.problem("এই সাইটে আপনার কোনো অ্যাকাউন্ট (লগইন) সেভ করা নেই।",
+                "অ্যাপ আপনার সেভ করা নম্বর/ইমেইল দিয়ে নতুন অ্যাকাউন্ট বানিয়ে দিতে পারে — নিচের বোতাম চাপুন।", "");
+        apAuthBox.removeAllViews(); apAuthBox.setVisibility(View.VISIBLE);
+        if (apPeek != null) apPeek.setVisibility(View.GONE);
+        addRow(big("এই সাইটে আপনার অ্যাকাউন্ট নেই।\nঅ্যাপ নিজেই একটা বানিয়ে দেবে?", 17, false), 0);
+        Button mk = bigButton("🔑 হ্যাঁ, অ্যাকাউন্ট বানাও", PINE, Color.WHITE);
+        mk.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            waiting = false; RunLog.resume(); makeAccount(w, fhost);
+        });
+        addRow(mk, 60);
+        Button mine = bigButton("🌐 না, আমি নিজে করব", Color.WHITE, PINE);
+        mine.setOnClickListener(v -> {
+            apAuthBox.setVisibility(View.GONE); if (apPeek != null) apPeek.setVisibility(View.VISIBLE);
+            waiting = false; auto = false; RunLog.more("ব্যক্তি নিজে অ্যাকাউন্ট খুলছেন");
+            reveal("পাতাটা এখন দেখানো হচ্ছে — আপনি নিজে অ্যাকাউন্ট খুলুন। তারপর 🔑 লগইন ও নাম্বারে সেটা রেখে দিন, পরেরবার অ্যাপ নিজেই ঢুকবে।");
+        });
+        addRow(mine, 56);
+    }
+
+    /** build an account out of the saved phone / e-mail and put it in the phone vault */
+    private void makeAccount(WebView w, String host) {
+        String phone = "", email = "";
+        try {
+            JSONObject j = new JSONObject(data);
+            phone = j.optString("phone", j.optString("mob", "")).replaceAll("\\D", "");
+            email = j.optString("email", "").trim();
+        } catch (Exception ignored) { }
+        if (phone.isEmpty() && email.isEmpty()) {
+            reveal("আপনার নম্বর বা ইমেইল সেভ করা নেই। আগে 🔑 লগইন ও নাম্বারে গিয়ে একটা যোগ করুন, তারপর আবার চালান।");
+            return;
+        }
+        final String fphone = phone, femail = email;
+        assist(w, cmd("cred_form"), f -> {
+            boolean asPhone = f.optBoolean("phoneId", false);
+            String id = asPhone && !fphone.isEmpty() ? fphone : (!femail.isEmpty() ? femail : fphone);
+            sid = id;
+            spw = makePassword();
+            final String fid = id, fpw = spw;
+            new AlertDialog.Builder(this)
+                    .setTitle("নতুন অ্যাকাউন্ট বানাচ্ছি")
+                    .setMessage("সাইট: " + host + "\n\nলগইন (আইডি): " + fid + "\nপাসওয়ার্ড: " + fpw
+                            + "\n\nঅ্যাপ এটা শুধু এই ফোনের তালাবদ্ধ জায়গায় রাখবে, কোথাও পাঠাবে না।\n\nশেষ \"জমা/সদস্য হন\" বোতামটা চাপার আগে আপনাকে জিজ্ঞেস করা হবে।")
+                    .setCancelable(false)
+                    .setPositiveButton("ঠিক আছে, এগিয়ে চলো", (x, y) -> {
+                        try {
+                            JSONObject e = new JSONObject();
+                            e.put("kind", "site"); e.put("label", host);
+                            e.put("user", fid); e.put("secret", fpw);
+                            e.put("note", "অ্যাপ নিজে বানিয়েছে · " + host);
+                            CredStore.saveEntry(this, e);
+                            logStep("নতুন অ্যাকাউন্ট রাখা হলো: " + host);
+                            RunLog.more("নতুন অ্যাকাউন্ট বানানো হলো — " + host + " (লগইন: " + fid + ")");
+                        } catch (Exception ex) { }
+                        fillCredOnSite(w, fid, fpw, true);
+                    })
+                    .setNegativeButton("না", (x, y) -> { spw = null; reveal("আপনি বাতিল করলেন।"); })
+                    .show();
+        });
+    }
+
+    /** put the login + password into the hidden page; for a new account the LAST button is only pressed on হ্যাঁ */
+    private void fillCredOnSite(WebView w, String id, String pw, boolean signup) {
+        JSONObject c = cmd("cred_fill");
+        try { c.put("id", id); c.put("pw", pw == null ? "" : pw); } catch (Exception ignored) { }
+        assist(w, c, r -> {
+            if (!r.optBoolean("ok")) { reveal("এই পাতায় লগইন বা পাসওয়ার্ডের ঘর পাওয়া গেল না।"); return; }
+            logStep("লগইন-পাসওয়ার্ড বসানো হলো");
+            if (!signup) {
+                say("লগইন চাপছি…");
+                JSONObject s2 = cmd("cred_send");
+                try { s2.put("kind", "login"); } catch (Exception ignored) { }
+                ui.postDelayed(() -> assist(w, s2, r2 -> { logStep(r2.optBoolean("ok") ? "লগইন চাপা হলো" : "লগইন বোতাম পাওয়া গেল না"); schedule(2500); }), 500);
+                return;
+            }
+            /* a new account: fill everything, then let the person give the last word */
+            waiting = true; token++;
+            say("ফরম ভরা হলো — শেষ বোতাম আপনাকে জিজ্ঞেস করে চাপব");
+            new AlertDialog.Builder(this)
+                    .setTitle("অ্যাকাউন্ট বানানো শেষ করব?")
+                    .setMessage("ফরমের সব ঘর ভরা হয়েছে।\n\nএখন \"সদস্য হন / জমা দিন\" বোতামটা চাপব?\n\n(কোনো OTP বা পরিচয় যাচাই এলে সেটা আপনাকেই করতে হবে।)")
+                    .setCancelable(false)
+                    .setPositiveButton("হ্যাঁ, জমা দাও", (x, y) -> {
+                        waiting = false;
+                        JSONObject s2 = cmd("cred_send");
+                        try { s2.put("kind", "signup"); } catch (Exception ignored) { }
+                        assist(w, s2, r2 -> {
+                            if (r2.optBoolean("blocked")) { reveal("ঝুঁকির বোতাম ছিল, চাপা হলো না।"); return; }
+                            logStep(r2.optBoolean("ok") ? "অ্যাকাউন্ট জমা দেওয়া হলো" : "জমা বোতাম পাওয়া গেল না");
+                            say("জমা দেওয়া হলো — সাইটের উত্তরের অপেক্ষা…");
+                            schedule(3000);
+                        });
+                    })
+                    .setNegativeButton("না, আমি দেখব", (x, y) -> { waiting = false; auto = false; reveal("পাতাটা দেখুন — নিজে শেষ করুন।"); })
+                    .show();
         });
     }
 
@@ -999,7 +1127,12 @@ public class FetchActivity extends AppCompatActivity {
                 case "name": return (d.optString("sur") + " " + d.optString("giv")).trim();
                 case "dob": return dob;
                 case "dob6": return dob.length() == 8 ? dob.substring(2) : dob;
-                case "mob": return d.optString("mob").replaceAll("\\D", "");
+                case "mob": case "phone": {
+                    String m = d.optString("mob", "");
+                    if (m.isEmpty()) m = d.optString("phone", "");
+                    return m.replaceAll("\\D", "");
+                }
+                case "email_id": return d.optString("email", "");
                 case "email": return d.optString("email");
                 case "id": return sid;
                 case "purpose": return "출입국관리사무소 제출";

@@ -33,7 +33,7 @@
     ['input', 'change', 'keyup'].forEach(function (e) { el.dispatchEvent(new Event(e, { bubbles: true })); });
   }
   function out(o) { return JSON.stringify(o); }
-  var CAP = /보안\s*문자|자동\s*입력\s*방지|입력\s*확인|captcha|security/i;
+  var CAP = /보안\s*문자|자동\s*입력\s*방지|입력\s*확인|captcha|security|নিরাপত্তা\s*(কোড|সংখ্যা|অক্ষর)|ছবির\s*(অক্ষর|কোড|সংখ্যা)|যাচাই\s*কোড|কোডটি\s*লিখুন/i;
   function captchaInput() { return all('input[type=text],input[type=tel],input[type=number],input:not([type])').filter(function (i) { return visible(i) && CAP.test(labelNear(i)); })[0]; }
 
   if (A.cmd === 'captcha') {
@@ -56,7 +56,7 @@
   }
 
   /* SMS code (인증번호) */
-  var OTP = /인증\s*번호|승인\s*번호|otp|verification\s*code/i;
+  var OTP = /인증\s*번호|승인\s*번호|otp|one[-\s]?time|verification|verify\s*code|sms\s*code|mobile\s*code|যাচাই\s*(নম্বর|কোড)|ভেরিফিকেশন\s*(কোড|নম্বর)|ওটিপি|এসএমএস\s*কোড|কোডটি\s*লিখুন/i;
   function otpInput() { return all('input').filter(function (i) { return visible(i) && isText(i) && OTP.test(labelNear(i)); })[0]; }
   function btnNear(el, re) {
     var scope = el ? (el.closest('tr,div,form,table') || el.ownerDocument.body) : document.body;
@@ -66,18 +66,18 @@
   }
   if (A.cmd === 'otp_state') {
     var oi = otpInput();
-    var req = btnNear(oi, /인증\s*번호\s*(요청|받기|발송|전송)|인증\s*요청|문자\s*발송/);
-    var phone = all('input').filter(function (i) { return visible(i) && isText(i) && /휴대\s*(폰|전화)|전화\s*번호|phone|mobile/i.test(labelNear(i)) && !OTP.test(labelNear(i)); });
+    var req = btnNear(oi, /인증\s*번호\s*(요청|받기|발송|전송)|인증\s*요청|문자\s*발송|send\s*(the\s*)?(code|otp|sms)|get\s*(the\s*)?code|request\s*(code|otp)|resend|কোড\s*(পাঠান|পাঠাও|নিন|আসবে)|ওটিপি\s*(পাঠান|পাঠাও)|নম্বরটা\s*পাঠান/i);
+    var phone = all('input').filter(function (i) { return visible(i) && isPhoneInput(i) && !OTP.test(labelNear(i)); });
     return out({ otp: !!oi, request: !!req, phone: phone.length });
   }
   if (A.cmd === 'otp_request') {
     var mob = String(D.mob || '').replace(/\D/g, ''), parts = mob.length === 11 ? [mob.slice(0, 3), mob.slice(3, 7), mob.slice(7)] : [];
-    var phs = all('input').filter(function (i) { return visible(i) && isText(i) && /휴대\s*(폰|전화)|전화\s*번호|phone|mobile/i.test(labelNear(i)) && !OTP.test(labelNear(i)); });
+    var phs = all('input').filter(function (i) { return visible(i) && isPhoneInput(i) && !OTP.test(labelNear(i)); });
     if (phs.length === 1) setv(phs[0], mob);
     else if (phs.length >= 3 && parts.length) phs.slice(0, 3).forEach(function (p, i) { setv(p, parts[i]); });
     else if (phs.length === 2 && parts.length) { setv(phs[0], parts[1]); setv(phs[1], parts[2]); }
     all('select').forEach(function (s) { if (/휴대|전화|phone/.test(labelNear(s)) && parts.length) for (var i = 0; i < s.options.length; i++) if (s.options[i].text.trim() === parts[0]) { s.value = s.options[i].value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
-    var rb = btnNear(otpInput(), /인증\s*번호\s*(요청|받기|발송|전송)|인증\s*요청|문자\s*발송/);
+    var rb = btnNear(otpInput(), /인증\s*번호\s*(요청|받기|발송|전송)|인증\s*요청|문자\s*발송|send\s*(the\s*)?(code|otp|sms)|get\s*(the\s*)?code|request\s*(code|otp)|resend|কোড\s*(পাঠান|পাঠাও|নিন|আসবে)|ওটিপি\s*(পাঠান|পাঠাও)|নম্বরটা\s*পাঠান/i);
     if (!rb) return out({ ok: false });
     rb.click(); return out({ ok: true, filledPhone: phs.length > 0 && !!mob });
   }
@@ -87,6 +87,95 @@
     var cb = btnNear(oi2, /^(확인|인증\s*확인|인증하기|완료|다음)$/);
     if (cb) cb.click();
     return out({ ok: true, clicked: !!cb });
+  }
+
+  /* ---- any site: sign in / sign up with the saved login, and read the picture code and SMS code ---- */
+  function formOf(el) { try { return el.closest('form') || el.ownerDocument.body; } catch (e) { return el.ownerDocument.body; } }
+  function pwFields() { return all('input[type=password]').filter(function (i) { return visible(i) && !i.disabled && !i.readOnly; }); }
+  function isUserInput(i) {
+    if (!visible(i) || i.disabled || i.readOnly) return false;
+    var t = (i.type || 'text').toLowerCase();
+    if (t !== 'text' && t !== 'email' && t !== 'tel' && t !== 'number' && t !== '') return false;
+    var L = labelNear(i);
+    if (OTP.test(L) || CAP.test(L)) return false;
+    return /아이디|이메일|메일|user|login|email|e-mail|phone|mobile|মোবাইল|ফোন|ইমেইল|ইউজার|আইডি/i.test(L);
+  }
+  function isPhoneInput(i) {
+    if (!isUserInput(i)) return false;
+    var L = labelNear(i);
+    if (/아이디|user\s*id|login\s*id|이메일|email|e-mail|ইমেইল|ইউজার|আইডি/i.test(L)) return false;
+    return /휴대|전화|phone|mobile|cell|মোবাইল|ফোন|হ্যান্ডফোন/i.test(L);
+  }
+  /* one page can hold more than one form (a sign-in box plus a sign-up box). Work only inside the form
+     that fits what we are doing: for a new account the one with the most password boxes (it has a
+     "repeat password"), otherwise the first one with a password box. */
+  function credScope() {
+    var pws = pwFields();
+    if (!pws.length) return null;
+    if (A.kind !== 'signup') return formOf(pws[0]);
+    var forms = [], seen = [];
+    pws.forEach(function (p) { var f = formOf(p); if (seen.indexOf(f) < 0) { seen.push(f); forms.push(f); } });
+    /* a form that still has an EMPTY password box is the one we have not used yet */
+    var live = forms.filter(function (f) {
+      return pws.some(function (p) { return formOf(p) === f && !String(p.value || ''); });
+    });
+    if (live.length) forms = live;
+    var best = forms[forms.length - 1], bestN = -1;
+    forms.forEach(function (f) {
+      var n = pws.filter(function (p) { return formOf(p) === f; }).length;
+      if (n > bestN) { bestN = n; best = f; }
+    });
+    return best;
+  }
+  function inScope(f, sel) {
+    if (!f) return [];
+    return Array.prototype.filter.call(f.querySelectorAll(sel), function (i) { return visible(i) && !i.disabled && !i.readOnly; });
+  }
+  function scopedUser(f) { return inScope(f, 'input').filter(isUserInput); }
+  function scopedPw(f) { return inScope(f, 'input[type=password]'); }
+  function scopedConfirm(f, pws) {
+    if (pws.length >= 2) return pws[1];
+    return inScope(f, 'input').filter(function (i) {
+      return (i.type || '') !== 'password' && /(re[-\s]?type|confirm|again|repeat|재입력|확인\s*비밀번호|আবার\s*লিখুন|পুনরায়)/i.test(labelNear(i));
+    })[0] || null;
+  }
+  if (A.cmd === 'cred_form') {
+    var f0 = credScope(); if (!f0) return out({ ok: false, pw: 0 });
+    var u0 = scopedUser(f0), p0 = scopedPw(f0);
+    return out({ ok: true, users: u0.length, pw: p0.length, confirm: !!scopedConfirm(f0, p0),
+      userLabel: u0.length ? labelNear(u0[0]).slice(0, 60) : '', phoneId: u0.length ? isPhoneInput(u0[0]) : false });
+  }
+  if (A.cmd === 'cred_fill') {
+    var f1 = credScope(); if (!f1) return out({ ok: false, filled: 0 });
+    var n = 0, pws1 = scopedPw(f1), us1 = scopedUser(f1);
+    var id = String(A.id || ''), pw = String(A.pw || '');
+    if (us1.length && id) { setv(us1[0], id); n++; }
+    if (pws1.length && pw) { setv(pws1[0], pw); n++; }
+    var cf1 = scopedConfirm(f1, pws1);
+    if (cf1 && pw) { setv(cf1, pw); n++; }
+    inScope(f1, 'input[type=checkbox]').forEach(function (c) {
+      var L = labelNear(c);
+      if (!c.checked && /동의|약관|agree|accept|terms|সম্মত|শর্ত|স্বীকার/i.test(L) && !/미동의|하지\s*않|do\s*not/i.test(L)) { c.click(); n++; }
+    });
+    return out({ ok: n > 0, filled: n });
+  }
+  if (A.cmd === 'cred_send') {
+    var f2 = credScope();
+    var scope2 = f2 || document.body;
+    var re = A.kind === 'signup'
+      ? /^(가입하기|회원가입|가입\s*완료|확인|다음|완료|sign\s*up|signup|sign-up|register|create\s*account|join|submit|continue)$/i
+      : /^(로그인|확인|다음|전송|sign\s*in|signin|log\s*in|login|submit|continue)$/i;
+    /* Bengali button words carry a verb ("নিবন্ধন করুন"), so match them anywhere in the label */
+    var bn = A.kind === 'signup'
+      ? /নিবন্ধন|রেজিস্টার|সদস্য\s*হন|অ্যাকাউন্ট\s*(খুলুন|তৈরি)|জমা\s*দিন|শুরু\s*করুন/i
+      : /লগ\s*ইন|লগইন|প্রবেশ|সাইন\s*ইন|জমা\s*দিন/i;
+    function hit(x) { var L = norm(x.innerText || x.value || ''); return visible(x) && (re.test(L) || bn.test(L)); }
+    var list = Array.prototype.filter.call(scope2.querySelectorAll('button,input[type=submit],input[type=button],a'), hit);
+    if (!list.length) list = all('button,input[type=submit],input[type=button],a').filter(hit);
+    if (!list.length) return out({ ok: false });
+    var b = list[0], L2 = norm(b.innerText || b.value || '');
+    if (/결제|삭제|탈퇴|payment|delete|withdraw|মুছুন|বাতিল|cancel/i.test(L2)) return out({ ok: false, blocked: true });
+    b.click(); return out({ ok: true, label: L2.slice(0, 40) });
   }
 
   /* identity check pages on any site (본인인증 popups): fill name, birth date, phone; report what still needs the person */
@@ -100,7 +189,11 @@
       push: /PASS\s*앱|앱에서\s*(인증|승인)|푸시|push/i.test(tx) && !otpInput(),
       idform: inputsBy(/이름|성명|name/i).length + inputsBy(/생년\s*월일|birth/i).length + inputsBy(/휴대\s*(폰|전화)|전화\s*번호|phone/i, OTP).length,
       carrier: all('input[type=radio],select,button,a').some(function (e) { return visible(e) && /SKT|KT|LG\s*U\+?|알뜰폰|통신사/.test(norm(e.innerText || e.value || '') + ' ' + labelNear(e)); }),
-      done: /인증\s*(이\s*)?(완료|성공)|인증되었습니다/.test(tx)
+      done: /인증\s*(이\s*)?(완료|성공)|인증되었습니다/.test(tx),
+      hasPassword: all('input[type=password]').some(function (i) { return visible(i); }),
+      pwCount: all('input[type=password]').filter(function (i) { return visible(i); }).length,
+      login: /로그인|sign\s*in|log\s*in|login|লগ\s*ইন|প্রবেশ\s*করুন/i.test(tx) && !/회원\s*가입|sign\s*up|register|নিবন্ধন/i.test(tx),
+      signup: /회원\s*가입|sign\s*up|signup|register|create\s*(an\s*)?account|join\s*now|নতুন\s*নিবন্ধন|রেজিস্টার|অ্যাকাউন্ট\s*(খুলুন|তৈরি)|সদস্য\s*হন/i.test(tx)
     });
   }
   if (A.cmd === 'id_fill') {
