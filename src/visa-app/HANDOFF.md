@@ -44,6 +44,33 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-09 09:19 KST · Hermes · 4.8.6 (versionCode 36) — never hand a page the recipe knows to the AI
+
+Sohel: "ভালো করে চেক করো কাজের কাজ কিছুই হয়না". He was right, and the phone's own report on 4.8.5 said why:
+
+```
+url:  https://www.epassport.gov.bd/landing
+why:  এই পাতায় অ্যাপ বুঝতে পারছে না কী করতে হবে।
+hist: "Directly to online application" চাপা হল       <- ONCE, not twice
+```
+
+- **4.8.5's nudge never fired.** It waited for a second identical click; the app never clicked twice — after
+  the first click `/act` returned answers the app could not use, the failure counter ran out, and it stopped.
+- **The real HTML** (read through the reader proxy) shows the button was never the problem:
+  `<a class="instruction-panel__description-title ..." href="./onboarding"><div> Directly to online
+  application </div><img src="/assets/icons/keyboard-arrow-right-blue.svg"></a>` — a plain, working link.
+  A page that simple should never have been left to a language model.
+- **Three fixes.** (1) `/landing` is now a recipe plan — `{"click":"Directly to online application"}` — so
+  the app clicks it itself, every time, before the AI is asked. (2) `stuck()` tries the address the recipe
+  knows (`startUrl`, else `loginUrl`) before it shows the person a stop card. (3) every `/act` answer is
+  written into the run history (`AI→click i=12 "…"`), so the next report shows *why* a step failed.
+- Verified on the rig: the landing plan returns `{"ok":true,"res":["click Directly to online application"]}`
+  and the page really navigates to onboarding; the onboarding plan really sets radio No, country
+  KOREA REPUBLIC OF, mission SEOUL and clicks Continue. APK 4.8.6 signed
+  (`b6e893f4f4a431338aad5d9fde9f95c4a9b8290f48529099904045d8105474fe`) with the landing plan inside it, CI `b8cc6af`, live.
+- **Rule for the next agent:** if the recipe can do a page, the recipe does it. The AI is a fallback for
+  pages nobody has written yet — never the first answer on a page we already know.
+
 ### 2026-12-09 09:03 KST · Hermes · 4.8.5 (versionCode 35) — the landing button does nothing, so go straight past it
 
 Sohel sent a phone screenshot (08:56 KST, ধাপ ১/৯) and said "এই সমস্যা থেকে বের হও". The new `/report`

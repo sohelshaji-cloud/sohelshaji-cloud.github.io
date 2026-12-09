@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android blocks plain http outright (ERR_CLEARTEXT_NOT_PERMITTED). These government portals still
+     link to http addresses in places, and the WebView must be able to follow them. Cleartext is allowed
+     for THESE DOMAINS ONLY — everything else in the app stays https-only. And the WebView upgrades an
+     http address on these hosts to https first (see FetchActivity.httpToHttps), so this is a safety net,
+     not the normal path. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">epassport.gov.bd</domain>
+        <domain includeSubdomains="true">hikorea.go.kr</domain>
+        <domain includeSubdomains="true">hometax.go.kr</domain>
+    </domain-config>
+</network-security-config>

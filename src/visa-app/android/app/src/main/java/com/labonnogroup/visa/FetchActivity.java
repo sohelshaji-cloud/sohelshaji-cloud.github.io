@@ -45,6 +45,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceError;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
@@ -459,6 +460,20 @@ public class FetchActivity extends AppCompatActivity {
     /** one value out of the JSON the app was started with (the recipe and the person's data) */
     private String dataStr(String k) {
         try { return new JSONObject(data == null ? "{}" : data).optString(k, ""); } catch (Exception e) { return ""; }
+    }
+
+    /** the sites this app operates are https; their own plain-http links are sent to https instead */
+    private static final String[] HTTPS_HOSTS = {"epassport.gov.bd", "hikorea.go.kr", "hometax.go.kr", "gov.bd"};
+    private static String httpToHttps(String u) {
+        if (u == null) return "";
+        if (!u.startsWith("http://")) return u;
+        String rest = u.substring(7);
+        for (String h : HTTPS_HOSTS) {
+            if (rest.equals(h) || rest.startsWith(h + "/") || rest.startsWith(h + ":") || rest.startsWith(h + "?") || rest.equals("www." + h) || rest.startsWith("www." + h + "/")) {
+                return "https://" + rest;
+            }
+        }
+        return u;
     }
 
     private String whereNow() {
@@ -2019,8 +2034,22 @@ public class FetchActivity extends AppCompatActivity {
     private class Client extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             String u = req.getUrl().toString();
+            /* a few government pages still link to plain http, which Android refuses outright
+               (ERR_CLEARTEXT_NOT_PERMITTED). Take the https address instead. */
+            String up = httpToHttps(u);
+            if (!up.equals(u)) { view.loadUrl(up); return true; }
             if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("about:") || u.startsWith("javascript:")) return false;
             return openExternal(u);
+        }
+        @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+            try {
+                if (req == null || !req.isForMainFrame() || view != activeWeb()) return;
+                String d = err == null ? "" : String.valueOf(err.getDescription());
+                logStep("সাইট লোড হলো না: " + d);
+                history.put("page load failed on " + req.getUrl() + " — " + d);
+                sendNote("সাইট লোড হলো না: " + d);
+                if (auto && !revealed && !waiting) stuck("সাইটটি লোড হচ্ছে না। " + d);
+            } catch (Exception ignored) { }
         }
         @Override public void onPageFinished(WebView view, String url) {
             view.evaluateJavascript(PRINT_HOOK, null);
