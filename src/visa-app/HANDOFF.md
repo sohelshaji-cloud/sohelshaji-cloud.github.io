@@ -44,6 +44,31 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-09 10:19 KST · Hermes · 4.8.7 (versionCode 37) — the portal's http links are no longer blocked
+
+**The 4.8.6 landing fix worked.** Sohel's phone went from stalling on the landing page to **step 8 of 9**:
+portal ✅, account login ✅, verification ✅ — i.e. **sign-up, login and the e-mail activation all
+succeeded**, and the app was on the form step. It then showed `(ERR_CLEARTEXT_NOT_PERMITTED)`.
+
+- **Cause.** Android refuses plain `http://` outright on targetSdk 36. The portal links to an http address
+  somewhere in the form flow, and there was no network security config at all (the `res/xml/config.xml` in
+  the tree is a leftover Cordova config, referenced by nothing).
+- **Fix.** A real `res/xml/network_security_config.xml`: `base-config cleartextTrafficPermitted="false"`,
+  with a `domain-config` allowing cleartext **only** for `epassport.gov.bd`, `hikorea.go.kr` and
+  `hometax.go.kr` (includeSubdomains). Wired into the manifest. This covers every route into an http
+  address, including server redirects, which `shouldOverrideUrlLoading` never sees. On top of that,
+  `FetchActivity.httpToHttps` upgrades an http address on those hosts to https before loading, so the net
+  is rarely reached.
+- **Load errors are no longer silent.** `onReceivedError` (main frame) now writes the page and the reason
+  into the run history, sends it to `POST /report`, and shows the app's own Bengali card. This failure
+  appeared on screen but never reached `/reports` — that gap is why the diagnosis took a screenshot.
+- Verified inside the shipped APK: the manifest references `networkSecurityConfig` (UTF-16 string pool) and
+  the compiled resource (`res/8G.xml` — aapt2 renames it) contains `cleartextTrafficPermitted` plus all
+  three domains. APK 4.8.7 signed (`8a8ad8f7a85d29f8c8bf2ab2579f6f4261f64a02676027dfc213650dcab403bf`),
+  CI `79b1dad`, live.
+- NOT verified: whether the form step then completes. Next thing to watch is the ng-select boxes on the
+  application form (the rig uses plain `<select>`, the real site uses Angular ng-select).
+
 ### 2026-12-09 09:19 KST · Hermes · 4.8.6 (versionCode 36) — never hand a page the recipe knows to the AI
 
 Sohel: "ভালো করে চেক করো কাজের কাজ কিছুই হয়না". He was right, and the phone's own report on 4.8.5 said why:

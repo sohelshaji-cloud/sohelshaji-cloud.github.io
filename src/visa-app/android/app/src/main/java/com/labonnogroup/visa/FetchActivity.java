@@ -463,16 +463,16 @@ public class FetchActivity extends AppCompatActivity {
     }
 
     /** the sites this app operates are https; their own plain-http links are sent to https instead */
-    private static final String[] HTTPS_HOSTS = {"epassport.gov.bd", "hikorea.go.kr", "hometax.go.kr", "gov.bd"};
+    private static final String[] HTTPS_HOSTS = {"gov.bd", "go.kr"};
     private static String httpToHttps(String u) {
         if (u == null) return "";
         if (!u.startsWith("http://")) return u;
         String rest = u.substring(7);
-        for (String h : HTTPS_HOSTS) {
-            if (rest.equals(h) || rest.startsWith(h + "/") || rest.startsWith(h + ":") || rest.startsWith(h + "?") || rest.equals("www." + h) || rest.startsWith("www." + h + "/")) {
-                return "https://" + rest;
-            }
-        }
+        int cut = rest.length();
+        for (int i = 0; i < rest.length(); i++) { char c = rest.charAt(i); if (c == '/' || c == '?' || c == '#' || c == ':') { cut = i; break; } }
+        String host = rest.substring(0, cut).toLowerCase();
+        if (host.startsWith("www.")) host = host.substring(4);
+        for (String h : HTTPS_HOSTS) if (host.equals(h) || host.endsWith("." + h)) return "https://" + rest;
         return u;
     }
 
@@ -1482,7 +1482,11 @@ public class FetchActivity extends AppCompatActivity {
         agent(w, cm, r -> {
             busy = false;
             if (r.optBoolean("ok")) { logStep("এই পাতার কাজ অ্যাপ নিজেই সারল"); fails = 0; schedule(2500); }
-            else { history.put("page plan stopped at step " + r.optInt("at") + " (" + r.optString("why") + ")"); schedule(1200); }
+            else {
+                /* say WHAT it stopped on and what it had already managed, so one report is enough */
+                history.put("plan stopped at step " + r.optInt("at") + " (" + r.optString("why") + ") done=" + r.optString("res"));
+                schedule(1200);
+            }
         });
         return true;
     }
