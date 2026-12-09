@@ -153,7 +153,9 @@ public class FetchActivity extends AppCompatActivity {
                     if (v.isEmpty()) { reveal("খালি রাখলে হবে না।"); return; }
                     if ("email".equals(key)) v = cleanEmail(v); else v = v.replaceAll("\\D", "");
                     putProfile(key, v);
-                    JSONObject c = cmd("text"); c.put("i", 0); c.put("value", v);
+                    /* JSONObject.put throws; this runs inside a lambda, which cannot declare it */
+                    JSONObject c = cmd("text");
+                    try { c.put("i", 0); c.put("value", v); } catch (Exception e) { reveal("বসাতে গেল না।"); return; }
                     agent(w, c, r -> { logStep("আপনার দেওয়া তথ্য বসানো হলো"); fails = 0; schedule(700); });
                 })
                 .setNegativeButton("থামাও", (x, y) -> reveal("আপনি থামাতে বললেন।"))
