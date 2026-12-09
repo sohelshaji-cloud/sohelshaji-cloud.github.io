@@ -47,13 +47,52 @@ These come from real mistakes in this folder. Follow them every session.
 - [x] **I. সাবেজ এন্ড — DONE (worker v9).** `POST /report` + `GET /reports` on the KV namespace `VISA_REPORTS`; the app sends its stuck-state automatically.
 - [x] **J1. ফোনে 4.8.4 — DONE (found the landing-button bug).** Sohel's phone looped on "Directly to online application"; the report arrived via `GET /reports` and is quoted in the log.
 - [x] **J2. Step 2 e-mail loop — FIXED (Claude, 4.8.9).** Cause (from the 4.8.8 report): e-mail saved with a capital letter (phone keyboard); the portal accepts only lower case. Now cleaned everywhere (Java `cleanEmail`, assist.js, the app's e-mail box), and the same box typed 3 times → stop with the site's own error line (`siteRefused`).
-- [ ] **J3. Hermes: phone run of 4.8.9, then the next wall.** Sohel installs `_transfer/VisaSohayok-4.8.9.apk` (old e-mail is cleaned automatically). Expected next pages: Step 3 sign-up (`/authorization/sign-up`: Full name, Given name, Surname, contact-code ng-select, Mobile Number with "+82" prefix, two passwords, hCaptcha, "Create Account") → `/authorization/registration-confirm` (activation e-mail) → login. Read `/reports` after each run; fix only what the history shows; test the fix on the real page from the Mac (rule 3).
-- [ ] **J4. Hermes: make reports self-explaining.** `seen` is `null` in every report. Fill it with the page outline at the moment of the stop (labels of inputs, button texts, the site's error lines — never typed values or passwords). Then a report alone is enough to fix the next page.
+- [ ] **J3. Hermes: phone run, then the next wall — NOT ticked (no 4.8.9 report yet).** No newer `/reports` entry than 4.8.8 exists, so the sign-up wall is unproven and nothing was changed blind (rule 3). The real sign-up form's fields were read out of the site's own bundle (`298.d219c1f7cd23a80f.js`): email, password, password-confirm, full-name, given-name, surname, phone-number (customPrefix), Contact-Code ng-select, recaptcha, button `Create Account`. `tools/realtest/` now holds a read-only probe for Claude to run on the REAL pages (this Mac's IP is Akamai-blocked). Sohel installs `_transfer/VisaSohayok-4.9.0.apk` (old e-mail is cleaned automatically). Expected next pages: Step 3 sign-up (`/authorization/sign-up`: Full name, Given name, Surname, contact-code ng-select, Mobile Number with "+82" prefix, two passwords, hCaptcha, "Create Account") → `/authorization/registration-confirm` (activation e-mail) → login. Read `/reports` after each run; fix only what the history shows; test the fix on the real page from the Mac (rule 3).
+- [x] **J4. Hermes: make reports self-explaining (4.9.0) — DONE (rig-tested).** `sendNote()` now reads the page with agent.js `'seen'` before posting and carries `seen` = {host, path, title, fields[label+type+filled-flag], buttons, errors}. Passwords are never listed; e-mail/long-digit runs are masked. Also fixed: `askWhy()` called a non-existent `cmd("read")`, so the `/why` Bengali explanation never ran — now `cmd("outline")`. Tested with the app's own reader on tools/pagetest mock (taken.html's plain-`<p>` error line is now captured). NOT yet seen in a phone `/reports` entry.
 - [ ] **K. রেসিপি বাড়ানো** — after J, add the pages the real site shows as real `plans` entries so the AI is needed less often.
 - [ ] **F2. /learn on the real phone** — press "🌐 সাইট পড়ে শিখে নাও" and check the plan it shows. The reader proxy rate-limits in bursts (429); a retry line exists — watch whether it holds up.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-09 16:10 KST · Hermes · 4.9.0 (versionCode 40) — J4: reports explain themselves; `/why` was dead
+
+- **Rule 1 first.** `GET /reports`: the newest entry is still **4.8.8** (2026-12-09T01:59Z) — **no 4.8.9
+  report has arrived**. Its whole history is the Step-2 loop at `/authorization/enter-email` (the e-mail
+  retyped 12×, the site's "Invalid email address syntax. Use @ and only lower case letters."), i.e. exactly
+  the cause Claude fixed in 4.8.9. Nothing newer exists, so **J3 is not ticked** and no fix was made blind.
+- **J4 — `seen` was `null` in every report.** The app never sent it (the worker already stores `p.seen`).
+  `FetchActivity.sendNote()` now reads the page with a new `agent.js` command `'seen'` and carries
+  `seen` = host, path, title, `fields` (label + tag + type + filled *flag*), `buttons`, `errors` (the site's
+  own error lines). Never a typed value or a password: password boxes are not listed, and e-mail / long digit
+  runs are masked even inside a label or an error line. Errors are collected from `.error`/`role=alert` boxes
+  **and** from short visible lines that read like the site complaining (real portals often show the message as
+  plain text).
+- **Bug fixed on the stuck path.** `askWhy()` called `cmd("read")`, but `agent.js` has no `read` command — it
+  fell through to `{ok:false}`, so the `/why` Bengali "কারণ / সমাধান" **never ran** on any stall. Now
+  `cmd("outline")`.
+- **Tested on the rig** (tools/pagetest mock, driven by the app's own reader — same window.__AG/__AS eval):
+  signup → `seen.fields` = fullname/given/surname/mobile/cc + `Create Account`, `hasPassword:true`, no password
+  listed; taken → `seen.errors` caught "There already is an account using this e-mail address…"; login →
+  `login:true`; `page_kind` unchanged for all.
+- **J3 — NOT done, deliberately.** With no 4.8.9 report there is nothing to fix against (rule 3). For evidence
+  I read the REAL sign-up component out of the site's own Angular bundle
+  (`main.f6e273644a53f1aa.js` → chunk `298.d219c1f7cd23a80f.js`): reactive form fixes `email`, `password`,
+  `confirmPassword` (name `password-confirm`), `fullName` (`full-name`), `givenName` (`given-name`), `surname`,
+  `phoneNumber` (`phone-number`, customPrefix), `phoneCode` (label **Contact Code**, a *searchable* ng-select),
+  recaptcha, submit button `SignUpPage.Buttons.CreateAccount`. This Mac's IP is Akamai-blocked (curl **and**
+  headless browser) and the reader proxy cannot render the Angular SPA, so the real page cannot be exercised
+  here.
+- **Hand-off for the real-page check (rule 3):** `tools/realtest/` — `python3 tools/realtest/build.py` inlines
+  the app's CURRENT `agent.js`+`assist.js` into `probe.js`; run it in the desktop app's browser on the real
+  `/landing`, `/onboarding`, `/authorization/enter-email`, `/authorization/sign-up`, `/authorization/login`
+  pages and paste the JSON back. Read-only: it types nothing and never solves the hCaptcha.
+- Verified: CI run **34** (`daa0644`) success; APK signed with the real key
+  (`SHA256: 847e44bd…77c3`); `_transfer/VisaSohayok-4.9.0.apk` sha256 `790334ad…2079` **=** the live
+  `visa/app/VisaSohayok.apk`; `assets/hk/agent.js` inside the shipped APK contains the `seen` command;
+  `assets/public/index.html` = `VERSION 4.9.0`.
+- NOT verified: any of it on a phone. Sohel installs `_transfer/VisaSohayok-4.9.0.apk`, runs 🛂 ই-পাসপোর্ট
+  once (he ticks the hCaptcha), and the next `/reports` entry is the only proof.
 
 ### 2026-12-09 15:50 KST · Claude · 4.8.9 (versionCode 39) — the Step 2 e-mail loop
 - Read `/reports`: both 4.8.8 runs (10:49 and 10:59 KST) stopped on `/authorization/enter-email`. History: hCaptcha ticked ✅, e-mail typed, Continue, then `AI→text "re-entering the email address in lowercase…"` ×12 → 70-step guard.
