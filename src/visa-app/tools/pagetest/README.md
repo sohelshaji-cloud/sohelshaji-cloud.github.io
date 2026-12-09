@@ -27,7 +27,8 @@ window.__AS={cmd:'page_kind'}; window.__HK_DATA={}; eval(x.responseText)
 
 | page | must say | what the app then does |
 |------|----------|------------------------|
-| `landing.html` | no password box | not a login page — the AI keeps navigating |
+| `landing.html` | no password box | **the recipe clicks "Directly to online application" itself** (never the AI) |
+| `onboarding.html` | — | radio "No", country KOREA, mission SEOUL, Continue |
 | `login.html` | `hasPassword`, `pwCount 1`, `login:true`, `signup:false` | sign in with the saved login |
 | `signup.html` | `pwCount 2`, `signup:true` | make the account |
 | `confirm.html` | `mailverify:true` | ask the person for the activation link |
@@ -36,3 +37,19 @@ window.__AS={cmd:'page_kind'}; window.__HK_DATA={}; eval(x.responseText)
 A sign-in page that merely *offers* a "Create an account" link must still count as sign-in. That was a real
 bug: the flags were read from the whole page text, so the app tried to open a new account for someone who
 already had one.
+
+## The plans (run before the AI, at most 3x per page)
+
+```js
+// landing: the real page has <a href="./onboarding"><div>Directly to online application</div></a>
+{"cmd":"plan", "ops":[{"click":"Directly to online application"}]}     // -> navigates to onboarding
+// onboarding
+{"cmd":"plan", "ops":[{"radio":"^\\s*No\\b"},{"choose":"Country","value":"KOREA, REPUBLIC OF"},
+                      {"choose":"Mission","value":"SEOUL"},{"click":"^Continue$"}]}
+```
+
+Drive `plan` through `agent.js` the same way (`window.__AG` + eval). Both were checked against these
+mocks: the click really navigates, and the three onboarding fields really end up filled.
+
+**Never leave a page the recipe knows to the AI.** The landing page was handed to the model, which
+stalled there three times in a row and stopped the run — even though simply clicking the link works.

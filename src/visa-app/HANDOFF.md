@@ -36,12 +36,40 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 - [x] **G. সাইন-আপ নিজেই হবে — DONE (4.8.3 + 4.8.4).** The app now makes the account instead of asking, and `page_kind` no longer mistakes a sign-in page with a "Create an account" link for a sign-up page.
 - [x] **H. পরীক্ষার যন্ত্র — DONE (4.8.4).** `tools/pagetest/` (fake e-passport + how-to). Run it before every reader change; it catches this class of bug without the real site.
 - [x] **I. সাবেজ এন্ড — DONE (worker v9).** `POST /report` + `GET /reports` on the KV namespace `VISA_REPORTS`; the app sends its stuck-state automatically.
-- [ ] **J. ফোনে 4.8.4 পরীক্ষা** — install, run 🛂 ই-পাসপোর্ট, and read `GET /reports` (or the 📨 button) to see exactly where it stops. The rig cannot cover the real site's Angular/ng-select behaviour or its hCaptcha.
+- [x] **J1. ফোনে 4.8.4 — DONE (found the landing-button bug).** Sohel's phone looped on "Directly to online application"; the report arrived via `GET /reports` and is quoted in the log.
+- [ ] **J. ফোনে 4.8.5 পরীক্ষা** — install, run 🛂 ই-পাসপোর্ট, and read `GET /reports` (or the 📨 button) to see exactly where it stops. The rig cannot cover the real site's Angular/ng-select behaviour or its hCaptcha.
 - [ ] **K. রেসিপি বাড়ানো** — after J, add the pages the real site shows as real `plans` entries so the AI is needed less often.
 - [ ] **F2. /learn on the real phone** — press "🌐 সাইট পড়ে শিখে নাও" and check the plan it shows. The reader proxy rate-limits in bursts (429); a retry line exists — watch whether it holds up.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-09 09:03 KST · Hermes · 4.8.5 (versionCode 35) — the landing button does nothing, so go straight past it
+
+Sohel sent a phone screenshot (08:56 KST, ধাপ ১/৯) and said "এই সমস্যা থেকে বের হও". The new `/report`
+backend paid for itself on its first real use — the phone's own note said:
+
+```
+ver 4.8.4 · url https://www.epassport.gov.bd/landing
+why: একই জায়গায় ঘুরছে, তাই অটো থামল।
+hist: "Directly to online application" চাপা হল  (twice)
+```
+
+- **Cause.** Reading the real landing page through the reader proxy showed "Directly to online application"
+  has **no href at all** — it is wired with JavaScript the hidden WebView never follows. `doClick` pressed
+  it, saw the same address, pressed it again, then hit the `n >= 3` guard and gave up.
+- **Fix.** After the **second** identical click that does not move the page, the app stops pressing and
+  loads the address the recipe already knows: `flow.startUrl` (`_startUrl`) first, else `flow.loginUrl`
+  (`_loginUrl`). For the e-passport, `startUrl = https://www.epassport.gov.bd/onboarding` — verified by
+  fetch: `/authorization/enter-email` **redirects to `/onboarding`**, and `/authorization/login` (the real
+  "Sign in" target on the landing page) answers 200.
+- Verified: recipe + app JS pass `node --check`; `FetchActivity`/`CredStore` javac-clean bar android-jar
+  artifacts; APK 4.8.5 signed (`d2b9e9fc32db1e9bcb02679a67f36022a6997113865a7be3b027cd6c35b74c1b`) with
+  `startUrl` and `_startUrl` present inside it; CI run `b5f0f5c`; live.
+- NOT verified: on the phone. The next thing to watch is whether `/onboarding` renders and whether the
+  country/mission `choose` steps find their ng-select boxes. Safety rules untouched.
+- **Lesson for the next agent:** `POST /report` + `GET /reports` now shows exactly where the phone stopped.
+  Ask Sohel to press 📨 সমস্যা জানান, then read `/reports` — do not guess.
 
 ### 2026-12-09 08:53 KST · Hermes · 4.8.4 (versionCode 34) — a fake e-passport to test against, and the sign-in/sign-up mix-up fixed
 

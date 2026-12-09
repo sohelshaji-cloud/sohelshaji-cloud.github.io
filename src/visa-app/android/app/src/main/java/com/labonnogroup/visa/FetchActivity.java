@@ -399,6 +399,24 @@ public class FetchActivity extends AppCompatActivity {
     }
 
     private void stuck(String msg) {
+        /* Before asking the person anything: if the app has not yet tried the address the recipe knows,
+           go there. Many portals hide their real entry behind a JS button the hidden WebView never
+           follows, and giving up on the landing page is exactly what happened in the field. */
+        if (!nudged) {
+            String lu = dataStr("_startUrl"); if (lu.isEmpty()) lu = dataStr("_loginUrl");
+            WebView w = activeWeb();
+            String cur = (w == null || w.getUrl() == null) ? "" : w.getUrl();
+            if (!lu.isEmpty() && !cur.startsWith(lu)) {
+                nudged = true;
+                logStep("আটকে গেছে — সোজা আবেদন পাতায় যাচ্ছি");
+                say("এই পাতা ধরে এগোনো যাচ্ছে না, অ্যাপ সোজা আবেদন পাতায় যাচ্ছে…");
+                history.put("stuck here \"" + cur + "\": went straight to " + lu);
+                fails = 0; clicks.clear();
+                w.loadUrl(lu);
+                schedule(4000);
+                return;
+            }
+        }
         waiting = true; token++;
         if (apInputBox != null) apInputBox.setVisibility(View.GONE);
         if (apCarriers != null) apCarriers.setVisibility(View.GONE);
@@ -1684,6 +1702,14 @@ public class FetchActivity extends AppCompatActivity {
         try { a = new JSONObject(ans); if (a.has("error")) throw new Exception(); }
         catch (Exception e) { if (++fails > 2) reveal("AI-এর সাথে যোগাযোগ হলো না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"); else schedule(2500); return; }
         String d = a.optString("do");
+        /* record what the AI actually answered, so a report from the phone shows why a step failed */
+        try {
+            StringBuilder hb = new StringBuilder("AI→").append(d);
+            if (a.has("i")) hb.append(" i=").append(a.optInt("i"));
+            if (a.has("why")) hb.append(" \"").append(a.optString("why")).append("\"");
+            String hs = hb.toString(); if (hs.length() > 140) hs = hs.substring(0, 140);
+            history.put(hs);
+        } catch (Exception ignored) { }
         try {
             switch (d) {
                 case "click": {

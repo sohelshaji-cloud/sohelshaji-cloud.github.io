@@ -30,6 +30,9 @@ window.RECIPE_EPASS = {
     goal: 'New Bangladesh e-Passport application from South Korea (Bangladesh Mission SEOUL) up to the final submit. Fill boxes with "do":"text" keys (name, sur, giv, father, mother, spouse, dob, mob, email, nid, brc, pno, addr_bd, addr_kr) and drop-downs with "do":"choose"; unknown box = "unknown". Press Save and continue / Continue after each part. Never type card details; never pick a Bangladesh office.',
     /* sure steps for pages the app knows; the AI only does what is left */
     plans: {
+      /* the landing page's "Directly to online application" is a real <a href="./onboarding"> … but if the
+         AI is asked about this page it stalls, so the app clicks it itself, every time. */
+      '/landing': [{ click: 'Directly to online application' }],
       '/onboarding': [{ radio: '^\\s*No\\b' }, { choose: 'country', value: 'KOREA, REPUBLIC OF' }, { choose: 'mission', value: 'SEOUL' }, { click: '^Continue$' }],
       '/authorization/enter-email': [{ text: 'e-?mail', key: 'email' }, { click: '^Continue$' }],
       /* the app makes the account itself — it does not stop to ask (owner: "সাইন আপ করতে হবে সেই ভাবে আগাও") */
