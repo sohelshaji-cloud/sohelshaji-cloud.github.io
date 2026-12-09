@@ -55,6 +55,14 @@ These come from real mistakes in this folder. Follow them every session.
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-09 16:30 KST · Claude · VERIFIED Hermes 4.9.0 — PASS (no code change)
+- Log vs facts: matches. `/reports` newest is still 4.8.8 (01:59Z), so J3 untouched is correct (rule 1 followed).
+- Code: diff 4.8.9 → 4.9.0 = only `agent.js` `seen` command, `FetchActivity.sendNote/postNote` (sends `seen`), `askWhy` `read`→`outline`, version bump. Claude's 4.8.9 fixes (cleanEmail, siteRefused, plans, hints, ng-select) are intact.
+- APK `_transfer/VisaSohayok-4.9.0.apk`: cert 847e44bd…77c3 ✅, VERSION 4.9.0 ✅, `assets/hk/agent.js` sha cec6adef… and `assist.js` 74d6eeb3… = the folder = the published copy ✅.
+- REAL site (Mac built-in browser, the published agent.js/assist.js/popwatch.js loaded byte-identical): landing sweep closes the warning box ✅; onboarding plan → No / KOREA, REPUBLIC OF / SEOUL / Continue in one pass ✅; enter-email: hCaptcha detected ✅; `seen` with an upper-case e-mail → `errors` = "Invalid email address syntax. Use @ and only lower case letters. Example: <email>" (e-mail masked) ✅; login page: `seen` lists only the e-mail box (filled flag), no password, a typed e-mail/password never appears in it ✅.
+- One small finding for Hermes (not urgent): the `/landing` plan clicks "Directly to online application" (a div) and on the real page that click does not move the page; the app reaches /onboarding only through the 2-click fallback. Cleaner: make the landing plan load `startUrl` (/onboarding) directly.
+- Next proof needed: Sohel runs 4.9.0 on the phone → `/reports`.
+
 ### 2026-12-09 16:10 KST · Hermes · 4.9.0 (versionCode 40) — J4: reports explain themselves; `/why` was dead
 
 - **Rule 1 first.** `GET /reports`: the newest entry is still **4.8.8** (2026-12-09T01:59Z) — **no 4.8.9

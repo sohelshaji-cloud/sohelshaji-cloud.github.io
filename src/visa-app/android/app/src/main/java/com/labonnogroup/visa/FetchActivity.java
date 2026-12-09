@@ -116,12 +116,66 @@ public class FetchActivity extends AppCompatActivity {
     private final Map<String, Integer> textTries = new HashMap<>();
 
     /** the site keeps refusing what the app typed: read the site's own error line and stop with it (no endless retyping) */
+    /** just the page, without the query string, so a changed ?t= does not look like a new attempt */
+    private String pathOf(WebView w) {
+        String u = w.getUrl() == null ? "" : w.getUrl();
+        int q = u.indexOf('?'); if (q >= 0) u = u.substring(0, q);
+        int h = u.indexOf('#'); if (h >= 0) u = u.substring(0, h);
+        return u;
+    }
+
+    /** the app does not have this value — ask the person on the app's own screen instead of looping */
+    private void askForValue(WebView w, String key) { askForValue(w, key, null); }
+
+    /**
+     * Ask the person for a single value. Used both when the app has nothing for the box and when the
+     * site has refused what the app had — the second case is what used to loop for ever.
+     */
+    private void askForValue(WebView w, String key, String siteSaid) {
+        final String what = "email".equals(key) ? "ইমেইল" : "mob".equals(key) ? "মোবাইল নম্বর" : "এই ঘরের তথ্য";
+        final EditText ed = new EditText(this);
+        ed.setInputType("email".equals(key) ? InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                : "mob".equals(key) ? InputType.TYPE_CLASS_PHONE : InputType.TYPE_CLASS_TEXT);
+        ed.setHint("email".equals(key) ? "apnar@gmail.com" : "01XXXXXXXXX");
+        String cur = valueFor(key);
+        if (!cur.isEmpty()) ed.setText(cur);
+        int pad = (int) (getResources().getDisplayMetrics().density * 16);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0); box.addView(ed);
+        String msg = siteSaid == null || siteSaid.isEmpty()
+                ? "অ্যাপের কাছে এই তথ্য নেই। আপনি লিখে দিন, অ্যাপ বসিয়ে দেবে।"
+                : "সাইট আপনার দেওয়া " + what + " নিচ্ছে না।\n\nসাইট বলছে: " + siteSaid + "\n\nঠিক করে লিখে দিন।";
+        new AlertDialog.Builder(this)
+                .setTitle(what + " দিন")
+                .setMessage(msg).setView(box).setCancelable(false)
+                .setPositiveButton("বসাও", (x, y) -> {
+                    String v = ed.getText().toString().trim();
+                    if (v.isEmpty()) { reveal("খালি রাখলে হবে না।"); return; }
+                    if ("email".equals(key)) v = cleanEmail(v); else v = v.replaceAll("\\D", "");
+                    putProfile(key, v);
+                    JSONObject c = cmd("text"); c.put("i", 0); c.put("value", v);
+                    agent(w, c, r -> { logStep("আপনার দেওয়া তথ্য বসানো হলো"); fails = 0; schedule(700); });
+                })
+                .setNegativeButton("থামাও", (x, y) -> reveal("আপনি থামাতে বললেন।"))
+                .show();
+    }
+
+    /** remember a value the person typed, so the next page finds it too */
+    private void putProfile(String key, String v) {
+        try {
+            JSONObject d = new JSONObject(data);
+            d.put("mob".equals(key) ? "phone" : key, v);
+            if ("mob".equals(key)) d.put("mob", v);
+            data = d.toString();
+        } catch (Exception ignored) { }
+    }
+
     private void siteRefused(WebView w, String key) {
         w.evaluateJavascript("(function(){var t=(document.body.innerText||'').split('\\n').filter(function(l){return /invalid|required|must|incorrect|not valid|error|ভুল|잘못|올바르지/i.test(l)}).slice(0,2).join(' | ');return t.slice(0,240)})()", v -> {
             String msg = unquote(v); if (msg == null || "null".equals(msg)) msg = "";
             history.put("site refused the value for " + key + (msg.isEmpty() ? "" : ": " + msg));
-            String what = "email".equals(key) ? "ইমেইল" : "mob".equals(key) ? "মোবাইল নম্বর" : "এই ঘরের তথ্য";
-            stuck("সাইট আপনার " + what + " নিচ্ছে না।" + (msg.isEmpty() ? "" : " সাইট বলছে: " + msg));
+            logStep("সাইট মানছে না — আপনাকে জিজ্ঞেস করছি");
+            askForValue(w, key, msg);
         });
     }
     private int steps = 0, fails = 0, token = 0;
@@ -1485,6 +1539,20 @@ public class FetchActivity extends AppCompatActivity {
             if (ps != null) { java.util.Iterator<String> it = ps.keys(); while (it.hasNext()) { String k = it.next(); if (url.contains(k) && k.length() > bl) { plan = ps.optJSONArray(k); bl = k.length(); } } }
         } catch (Exception ignored) { }
         if (plan == null || plan.length() == 0) return false;
+        /* {goto:'_startUrl'} — a page whose next address is known does not need a click that may not move
+           the page (the landing page on the real site: clicking the div does nothing, the address works) */
+        try {
+            String g0 = plan.optJSONObject(0) == null ? "" : plan.optJSONObject(0).optString("goto");
+            if (!g0.isEmpty()) {
+                String dest = new JSONObject(data).optString(g0, "");
+                String here = w.getUrl() == null ? "" : w.getUrl();
+                if (dest.isEmpty() || dest.equals(here) || dest.equals(here + "/")) return false;
+                logStep("সোজা পরের পাতায় যাচ্ছি");
+                history.put("plan went straight to " + dest);
+                w.loadUrl(dest);
+                return true;
+            }
+        } catch (Exception ignored) { }
         String key = url.replaceAll("[?#].*$", "");
         int n = planRuns.containsKey(key) ? planRuns.get(key) : 0;
         if (n >= 3) return false;
@@ -1780,14 +1848,22 @@ public class FetchActivity extends AppCompatActivity {
                     }); return;
                 }
                 case "text": {
-                    String tkey = (w.getUrl() == null ? "" : w.getUrl()) + "|f" + a.optInt("f") + "|" + a.optString("key");
-                    int tn = textTries.containsKey(tkey) ? textTries.get(tkey) + 1 : 1; textTries.put(tkey, tn);
-                    if (tn >= 3) { siteRefused(w, a.optString("key")); return; }
+                    /* the page also refuses a value it *thinks* is invalid; the point is to stop
+                       re-typing the same thing for ever and ask the person instead */
                     String v = valueFor(a.optString("key"));
-                    if (v.isEmpty()) { checkForm(w, () -> stuck("এই ঘরের তথ্য অ্যাপে নেই।")); return; }
+                    if (v.isEmpty()) { checkForm(w, () -> askForValue(w, a.optString("key"))); return; }
+                    String tkey = pathOf(w) + "|" + a.optString("key") + "|" + v;
+                    int tn = textTries.containsKey(tkey) ? textTries.get(tkey) + 1 : 1; textTries.put(tkey, tn);
                     JSONObject c = cmd("text"); c.put("i", a.optInt("f")); c.put("value", v);
                     agent(w, c, r -> {
-                        if (r.optBoolean("ok")) { logStep(r.has("t") ? "বাছাই: " + r.optString("t") : "ঘর পূরণ হলো"); schedule(600); }
+                        String got = r.optString("got", v);
+                        if (r.optBoolean("ok")) {
+                            logStep(r.has("t") ? "বাছাই: " + r.optString("t") : "ঘর পূরণ হলো");
+                            /* if the site still says the box is wrong after 3 identical attempts, stop
+                               guessing — this is what turned one bad value into 15 silent retries */
+                            if (tn >= 3) { siteRefused(w, a.optString("key")); return; }
+                            schedule(600);
+                        }
                         else checkForm(w, () -> { if (++fails > 2) stuck("এই ঘরটা অ্যাপ পূরণ করতে পারছে না।"); else schedule(1500); });
                     }); return;
                 }

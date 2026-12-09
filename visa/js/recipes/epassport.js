@@ -32,7 +32,9 @@ window.RECIPE_EPASS = {
     plans: {
       /* the landing page's "Directly to online application" is a real <a href="./onboarding"> … but if the
          AI is asked about this page it stalls, so the app clicks it itself, every time. */
-      '/landing': [{ click: 'Directly to online application' }],
+      /* the real landing page's "Directly to online application" is a div whose click does not move the
+         page (Claude checked on the live site), while the address it points at works — so go there. */
+      '/landing': [{ goto: '_startUrl' }],
       '/onboarding': [{ radio: '^\\s*No\\b' }, { choose: 'country', value: 'KOREA, REPUBLIC OF' }, { choose: 'mission', value: 'SEOUL' }, { click: '^Continue$' }],
       '/authorization/enter-email': [{ text: 'e-?mail', key: 'email' }, { click: '^Continue$' }],
       /* the app makes the account itself — it does not stop to ask (owner: "সাইন আপ করতে হবে সেই ভাবে আগাও") */

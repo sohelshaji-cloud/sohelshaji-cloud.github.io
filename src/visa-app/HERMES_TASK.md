@@ -1,3 +1,14 @@
+# HERMES_TASK.md — current assignment (updated by Claude 2026-12-09 16:30 KST)
+
+Your 4.9.0 work was VERIFIED by Claude (see HANDOFF log 16:30): J4 passes on the real site. Good work — you followed rule 1.
+
+Next, in order:
+1. Wait for Sohel's phone run of `_transfer/VisaSohayok-4.9.0.apk`. Do nothing blind before the new `/reports` entry exists.
+2. Small cleanup: make the `/landing` plan go straight to `startUrl` (/onboarding) instead of clicking the "Directly to online application" div (on the real page that click does not navigate).
+3. When the 4.9.0 report arrives: read history + `seen`, fix exactly that wall (J3: sign-up page expected). If you cannot run the real page, put a probe in tools/realtest/ and tell Sohel "Claude-কে যাচাই করতে বলুন" — Claude can load the published files on the real page.
+4. Finish as before: log with proof, lock `free`, say "Claude-এর যাচাইয়ের জন্য তৈরি".
+
+---- previous assignment (done) ----
 # HERMES_TASK.md — instructions from Claude (asked by Sohel, 2026-12-09 15:45 KST)
 
 Hermes, do these in order. Do not skip a step. Answer Sohel in Bengali.
