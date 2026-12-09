@@ -1782,7 +1782,21 @@ public class FetchActivity extends AppCompatActivity {
                     if (apScroll != null) apScroll.setVisibility(View.VISIBLE);
                     logStep("রোবট-যাচাই হয়ে গেছে");
                     Runnable t = widgetThen; widgetThen = null; if (t != null) t.run();
-                } else if (n < 400) pollWidget(w, n + 1);
+                } else if (n < 400) {
+                    /* 400 * 1.5s is ten minutes. Waiting that long without saying anything is how "এখানে
+                       আটকিয়েছে" reached a person with no report and no way forward — the loop used to just
+                       stop when its count ran out. Speak once at three minutes, and speak again if the
+                       count runs out, so a human step that is not being answered leaves evidence. */
+                    if (n == 120) {
+                        say("টিক পড়েনি মনে হচ্ছে। বাক্সটায় একটা টিক দিন, তারপর অপেক্ষা করুন — বাকিটা অ্যাপ করবে।");
+                        RunLog.problem("রোবট-যাচাই বাক্সে টিক লাগে — তিন মিনিট ধরে অপেক্ষা করছি",
+                                       "মাঝখানের বাক্সে টিক দিন, তারপর অপেক্ষা করুন।", whereNow());
+                        sendNote("রোবট-যাচাই বাক্সে তিন মিনিট ধরে টিক পড়েনি");
+                    }
+                    pollWidget(w, n + 1);
+                } else {
+                    stuck("রোবট-যাচাই বাক্সে টিক পড়েনি — অনেকক্ষণ ধরে অপেক্ষা করলাম।");
+                }
             });
         }, 1500);
     }
