@@ -55,6 +55,36 @@ These come from real mistakes in this folder. Follow them every session.
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-09 20:27 KST · Hermes · 4.9.2 (versionCode 42) — a human step nobody answers now speaks
+
+Sohel's phone reached step 8/9 and stopped at the "I am human" tick box, with the message "এখানে আটকিয়েছে".
+**No report came from the phone** (newest /reports entry is still 01:59Z, v4.8.8), so there was nothing to read.
+Reading `pollWidget()` showed why: it watches the box every 1.5s and, when its 400-try count ran out after
+**ten minutes, it just stopped** — no banner change, no note, no report. `waiting` stayed true and the page
+sat there. That is exactly what "stuck" looks like from the outside, with no evidence left behind.
+
+- **Fixed, one cause:** at three minutes with no tick the app now says so, puts it on the 🗺️ tracker, and
+  sends a note (a report carrying `seen`) — then keeps watching, so a late tick still resumes. If the count
+  really runs out it hands over to `stuck()`, which shows the way out and reports.
+- **The captcha stays the person's job.** No automatic ticking was added; the app may never solve one.
+- Verified: `RunLog.problem(String,String,String)` matches the call, braces 605/605, `tools/check_java_puts.py`
+  clean, no real javac errors. CI `31f16be` failed on **Maven Central 429s** (not the code) and passed on
+  re-run — artifact `16277440119`. APK signed `17df3c12881c19ebbdfa7345d9f2490ab7a72498d5c87ac9341c69f80185ca9e`,
+  live and matching. `_transfer/VisaSohayok-4.9.2.apk` written.
+
+**Also shipped just before this (4.9.1, versionCode 41):** Claude's HERMES_TASK item 2 — the `/landing` plan
+now uses a new `{goto:'_startUrl'}` op instead of clicking the div that does not navigate on the real page.
+
+**Still open, honestly:**
+- This Mac cannot see the real site — Akamai answers `Access Denied` (errors.edgesuite.net) to the browser
+  too, so the widget type could not be confirmed from here. The detector covers `.g-recaptcha`, `.h-captcha`,
+  `.cf-turnstile` and iframes matching recaptcha/hcaptcha/turnstile. If the portal turns out to use
+  **Cloudflare Turnstile** (served from `challenges.cloudflare.com`), none of those selectors match — the
+  iframe src contains no "turnstile", so `widget` would read false and the loop would think there is no box.
+  "I am human" is hCaptcha's label, so hCaptcha is more likely, but **this is unverified**.
+- The phone has not yet run 4.9.0/4.9.1/4.9.2 and reported. **Success = the phone's report, nothing else** —
+  J3 stays unticked.
+
 ### 2026-12-09 18:41 KST · Hermes · 4.9.1 (versionCode 41) — the landing plan goes to the address
 
 Did **only** what HERMES_TASK.md item 2 asked. No phone report newer than 4.8.8 exists, so J3 stays unticked
