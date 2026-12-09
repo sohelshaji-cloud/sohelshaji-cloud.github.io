@@ -113,6 +113,17 @@ public class FetchActivity extends AppCompatActivity {
     private String data = "{}", aiUrl = "", appKey = "", goal = "", site = "", agentJs = "", assistJs = "";
     private final JSONArray history = new JSONArray();
     private final Map<String, Integer> clicks = new HashMap<>();
+    private final Map<String, Integer> textTries = new HashMap<>();
+
+    /** the site keeps refusing what the app typed: read the site's own error line and stop with it (no endless retyping) */
+    private void siteRefused(WebView w, String key) {
+        w.evaluateJavascript("(function(){var t=(document.body.innerText||'').split('\\n').filter(function(l){return /invalid|required|must|incorrect|not valid|error|ভুল|잘못|올바르지/i.test(l)}).slice(0,2).join(' | ');return t.slice(0,240)})()", v -> {
+            String msg = unquote(v); if (msg == null || "null".equals(msg)) msg = "";
+            history.put("site refused the value for " + key + (msg.isEmpty() ? "" : ": " + msg));
+            String what = "email".equals(key) ? "ইমেইল" : "mob".equals(key) ? "মোবাইল নম্বর" : "এই ঘরের তথ্য";
+            stuck("সাইট আপনার " + what + " নিচ্ছে না।" + (msg.isEmpty() ? "" : " সাইট বলছে: " + msg));
+        });
+    }
     private int steps = 0, fails = 0, token = 0;
     private String idFilledUrl = null, carrierChosen = null, codeKind = null;
     private boolean otpRequested = false, credsFilled = false, triedSignupLink = false, nudged = false;
@@ -505,7 +516,7 @@ public class FetchActivity extends AppCompatActivity {
         if (aiUrl == null || aiUrl.isEmpty()) return;
         WebView w = activeWeb(); if (w == null) return;
         JSONObject c;
-        try { c = cmd("read"); } catch (Exception e) { return; }
+        try { c = cmd("outline"); } catch (Exception e) { return; }
         agent(w, c, r -> {
             final JSONObject o = r == null ? null : r.optJSONObject("outline");
             if (o == null) return;
@@ -581,7 +592,19 @@ public class FetchActivity extends AppCompatActivity {
     private void sendNote(String why) {
         if (aiUrl == null || aiUrl.isEmpty()) return;
         String w0 = "";
-        try { WebView w = activeWeb(); if (w != null && w.getUrl() != null) w0 = w.getUrl(); } catch (Exception ignored) { }
+        WebView w = null;
+        try { w = activeWeb(); if (w != null && w.getUrl() != null) w0 = w.getUrl(); } catch (Exception ignored) { }
+        /* J4: a report must explain itself. Read the page outline first (field labels + types, button
+           texts, the site's own visible error lines) and carry it as `seen`. agent.js never reads a
+           typed value or a password, so a report shows the wall without a screenshot. */
+        if (w == null) { postNote(why, w0, null); return; }
+        final String fw0 = w0;
+        try {
+            agent(w, cmd("seen"), r -> postNote(why, fw0, r == null ? null : r.optJSONObject("seen")));
+        } catch (Exception e) { postNote(why, fw0, null); }
+    }
+
+    private void postNote(String why, String w0, JSONObject seen) {
         final String note;
         try {
             JSONObject b = new JSONObject();
@@ -594,6 +617,7 @@ public class FetchActivity extends AppCompatActivity {
             b.put("where", whereNow());
             b.put("url", w0);
             b.put("history", history == null ? "" : history.toString());
+            if (seen != null) b.put("seen", seen);
             note = b.toString();
         } catch (Exception e) { return; }
         final String url = aiUrl.replaceAll("/$", "") + "/report";
@@ -1023,7 +1047,7 @@ public class FetchActivity extends AppCompatActivity {
         try {
             JSONObject j = new JSONObject(data);
             phone = j.optString("phone", j.optString("mob", "")).replaceAll("\\D", "");
-            email = j.optString("email", "").trim();
+            email = cleanEmail(j.optString("email", ""));
         } catch (Exception ignored) { }
         if (phone.isEmpty() && email.isEmpty()) { askForContact(w, host); return; }
         makeAccount2(w, host, phone, email);
@@ -1047,7 +1071,7 @@ public class FetchActivity extends AppCompatActivity {
                 .setView(box).setCancelable(false)
                 .setPositiveButton("রাখো, এগিয়ে চলো", (x, y) -> {
                     String p = ep.getText().toString().replaceAll("\\D", "");
-                    String m = ee.getText().toString().trim().replace("'", "").replace("\"", "");
+                    String m = cleanEmail(ee.getText().toString().replace("'", "").replace("\"", ""));
                     if (p.isEmpty() && m.isEmpty()) { reveal("নম্বর বা ইমেইল ছাড়া অ্যাকাউন্ট খোলা যাবে না।"); return; }
                     saveContact(p, m);
                     makeAccount2(w, host, p, m);
@@ -1419,6 +1443,11 @@ public class FetchActivity extends AppCompatActivity {
         } catch (Exception ignored) { }
     }
 
+    /** e-mail as sites accept it: no spaces, no invisible characters, lower case (epassport.gov.bd refuses capitals) */
+    static String cleanEmail(String e) {
+        return e == null ? "" : e.replaceAll("[\\s\\u200B-\\u200D\\uFEFF]", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
     private String valueFor(String key) {
         try {
             JSONObject d = new JSONObject(data);
@@ -1432,8 +1461,7 @@ public class FetchActivity extends AppCompatActivity {
                     if (m.isEmpty()) m = d.optString("phone", "");
                     return m.replaceAll("\\D", "");
                 }
-                case "email_id": return d.optString("email", "");
-                case "email": return d.optString("email");
+                case "email_id": case "email": return cleanEmail(d.optString("email", ""));
                 case "id": return sid;
                 case "purpose": return "출입국관리사무소 제출";
                 case "father": case "mother": case "spouse": case "nid": case "brc": case "pno":
@@ -1752,6 +1780,9 @@ public class FetchActivity extends AppCompatActivity {
                     }); return;
                 }
                 case "text": {
+                    String tkey = (w.getUrl() == null ? "" : w.getUrl()) + "|f" + a.optInt("f") + "|" + a.optString("key");
+                    int tn = textTries.containsKey(tkey) ? textTries.get(tkey) + 1 : 1; textTries.put(tkey, tn);
+                    if (tn >= 3) { siteRefused(w, a.optString("key")); return; }
                     String v = valueFor(a.optString("key"));
                     if (v.isEmpty()) { checkForm(w, () -> stuck("এই ঘরের তথ্য অ্যাপে নেই।")); return; }
                     JSONObject c = cmd("text"); c.put("i", a.optInt("f")); c.put("value", v);

@@ -176,7 +176,7 @@
         var L = labelNear(i);
         if (OTP.test(L) || CAP.test(L)) return;
         var v = '';
-        if (/e-?mail|이메일|ইমেইল/i.test(L) || i.type === 'email') v = A.email;
+        if (/e-?mail|이메일|ইমেইল/i.test(L) || i.type === 'email') v = String(A.email || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '').toLowerCase();
         else if (isPh) { v = String(A.phone || '').replace(/\D/g, ''); if (/^\+/.test(pre) && v) v = pre + v.replace(/^0/, ''); }
         else if (/given\s*name|first\s*name/i.test(L)) v = A.giv;
         else if (/surname|last\s*name|family\s*name/i.test(L)) v = A.sur;

@@ -154,7 +154,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.8.8';
+const VERSION='4.9.0';
 /* owner's rule: in any list the person READS, ID numbers show only the last 4 (form inputs keep the full value) */
 const ID_KEYS=/^(nid|brc|passport_no|pno|arc|id_number)$/;
 function maskId(k,v){v=String(v==null?'':v);if(!ID_KEYS.test(k))return v;const c=v.replace(/[^0-9A-Za-z]/g,'');return c.length>4?'•••• '+c.slice(-4):v}
@@ -801,7 +801,7 @@ async function startEpass(){
   window.Track.note('পোর্টাল খোলা হচ্ছে — epassport.gov.bd','info');
   toast('অ্যাপ নিজে পোর্টালে ঢুকে ফর্ম ভরছে…');
   try{
-   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,phases:R.phases||[],auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:(S.ef||{}).email||'',arc:(S.ef||{}).arc||'',_loginUrl:R.flow.loginUrl||'',_startUrl:R.flow.startUrl||'',_hints:R.flow.hints||{},_plans:R.flow.plans||{},_learn:(window.VisaLearnt&&window.VisaLearnt())?JSON.stringify(window.VisaLearnt()).slice(0,1800):''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
+   const r=await P.HiKorea.fetchDoc({url:R.flow.url,title:'ই-পাসপোর্ট · আবেদন ফর্ম',name:'epassport-application',steps:R.steps,phases:R.phases||[],auto:!!aiUrl(),data:Object.assign({},S.f,S.ef||{},{mob:(S.ef||{}).phone||'',phone:(S.ef||{}).phone||'',email:String((S.ef||{}).email||'').replace(/[\s\u200B-\u200D\uFEFF]/g,'').toLowerCase(),arc:(S.ef||{}).arc||'',_loginUrl:R.flow.loginUrl||'',_startUrl:R.flow.startUrl||'',_hints:R.flow.hints||{},_plans:R.flow.plans||{},_learn:(window.VisaLearnt&&window.VisaLearnt())?JSON.stringify(window.VisaLearnt()).slice(0,1800):''}),aiUrl:aiUrl(),appKey:APP_KEY,goal:R.flow.goal,site:R.flow.site});
    if(r&&r.ok&&r.b64){
     const bin=atob(r.b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     const nm='epassport-application.pdf';
@@ -875,7 +875,7 @@ function drawBpass(){
   <div id="detBox"></div></div>`;
 
  function syncForm(){v.querySelectorAll('[data-ef]').forEach(i=>{i.value=S.ef[i.dataset.ef]||''})}
- v.querySelectorAll('[data-ef]').forEach(i=>{const h=()=>{S.ef[i.dataset.ef]=i.value;save()};i.oninput=h;i.onchange=h});
+ v.querySelectorAll('[data-ef]').forEach(i=>{if(i.dataset.ef==='email'){i.type='email';i.autocapitalize='off';i.spellcheck=false}const h=()=>{S.ef[i.dataset.ef]=i.dataset.ef==='email'?String(i.value).replace(/[\s\u200B-\u200D\uFEFF]/g,'').toLowerCase():i.value;save()};i.oninput=h;i.onchange=()=>{h();if(i.dataset.ef==='email')i.value=S.ef.email}});
 
  function fillFromBag(vv){
   let n=0;

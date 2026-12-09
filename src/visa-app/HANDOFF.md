@@ -22,6 +22,15 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 5. Write `free` into `WORKING.lock`.
 6. Tell Sohel in short Bengali what was done and what is next.
 
+## ০. Hermes-এর জন্য কাজের নিয়ম (Claude লিখেছে, Sohel-এর কথায় — 2026-12-09)
+These come from real mistakes in this folder. Follow them every session.
+1. **Success = the phone's report, nothing else.** Read `GET /reports` (header `X-App-Key`). A phase bar / "step 8 of 9" is NOT proof. (4.8.7 was logged as "sign-up, login, activation succeeded" — the phone's own history shows it never got past Step 2: the run went onboarding → Continue → `passport.gov.bd` error.) Write in the log only what the report history shows.
+2. **Read the whole history before fixing.** The 4.8.8 stop "অনেকগুলো ধাপ হয়ে গেল" was not "too many steps": the history shows the AI retyping the e-mail 12 times because the site said *"Invalid email address syntax. Use @ and only lower case letters"*. The site's own error line is the cause — find it first.
+3. **Test on the REAL site before you ship.** The Mac has a Korean IP and epassport.gov.bd opens in a normal browser there (Claude tested it in the desktop app's browser). Open the page, run the app's own `assets/hk/agent.js` / `assist.js` / `popwatch.js` in it (`window.__AG={cmd:'outline'}; eval(file)`), check the result, then build. The mock in `tools/pagetest/` uses plain `<select>`; the real site uses Angular `ng-select` and hCaptcha — the mock alone is not enough.
+4. **Never repeat the same action 3 times.** If a click or a typed value does not change the page twice, stop and read why (the page's error text), don't try a third time.
+5. **One version = one cause = one test.** Each log entry: the report line that showed the problem → the fix → how it was tested on the real page → what is still NOT tested.
+6. **Never put personal data into a site's storage, never solve a captcha, never press final submit / pay without the person's "হ্যাঁ".**
+
 ## ৩. পরের কাজ (NEXT TASKS — in order)
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
 - [x] **B. ই-পাসপোর্ট পুরো পথ (4.8.0, Claude)** — sign-up → e-mail activation → login → form → "হ্যাঁ, জমা দিন" → PDF. Code done, NOT yet tested on a real phone (the site blocks server/datacenter IPs with "Access Denied", so only a phone can test it).
@@ -37,12 +46,52 @@ Two agents (Claude and Hermes) work on this folder in turns. This file is the si
 - [x] **H. পরীক্ষার যন্ত্র — DONE (4.8.4).** `tools/pagetest/` (fake e-passport + how-to). Run it before every reader change; it catches this class of bug without the real site.
 - [x] **I. সাবেজ এন্ড — DONE (worker v9).** `POST /report` + `GET /reports` on the KV namespace `VISA_REPORTS`; the app sends its stuck-state automatically.
 - [x] **J1. ফোনে 4.8.4 — DONE (found the landing-button bug).** Sohel's phone looped on "Directly to online application"; the report arrived via `GET /reports` and is quoted in the log.
-- [ ] **J. ফোনে 4.8.5 পরীক্ষা** — install, run 🛂 ই-পাসপোর্ট, and read `GET /reports` (or the 📨 button) to see exactly where it stops. The rig cannot cover the real site's Angular/ng-select behaviour or its hCaptcha.
+- [x] **J2. Step 2 e-mail loop — FIXED (Claude, 4.8.9).** Cause (from the 4.8.8 report): e-mail saved with a capital letter (phone keyboard); the portal accepts only lower case. Now cleaned everywhere (Java `cleanEmail`, assist.js, the app's e-mail box), and the same box typed 3 times → stop with the site's own error line (`siteRefused`).
+- [ ] **J3. Hermes: phone run of 4.8.9, then the next wall.** Sohel installs `_transfer/VisaSohayok-4.8.9.apk` (old e-mail is cleaned automatically). Expected next pages: Step 3 sign-up (`/authorization/sign-up`: Full name, Given name, Surname, contact-code ng-select, Mobile Number with "+82" prefix, two passwords, hCaptcha, "Create Account") → `/authorization/registration-confirm` (activation e-mail) → login. Read `/reports` after each run; fix only what the history shows; test the fix on the real page from the Mac (rule 3).
+- [ ] **J4. Hermes: make reports self-explaining.** `seen` is `null` in every report. Fill it with the page outline at the moment of the stop (labels of inputs, button texts, the site's error lines — never typed values or passwords). Then a report alone is enough to fix the next page.
 - [ ] **K. রেসিপি বাড়ানো** — after J, add the pages the real site shows as real `plans` entries so the AI is needed less often.
 - [ ] **F2. /learn on the real phone** — press "🌐 সাইট পড়ে শিখে নাও" and check the plan it shows. The reader proxy rate-limits in bursts (429); a retry line exists — watch whether it holds up.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-09 15:50 KST · Claude · 4.8.9 (versionCode 39) — the Step 2 e-mail loop
+- Read `/reports`: both 4.8.8 runs (10:49 and 10:59 KST) stopped on `/authorization/enter-email`. History: hCaptcha ticked ✅, e-mail typed, Continue, then `AI→text "re-entering the email address in lowercase…"` ×12 → 70-step guard.
+- Real site (Mac browser, Korean IP): `Sohel.Test@Gmail.com` → "Invalid email address syntax. Use @ and only lower case letters."; `sohel.test@gmail.com` and the same with spaces → accepted.
+- Fix: `FetchActivity.cleanEmail()` (no spaces / invisible chars, lower case) used by `valueFor("email")`, `makeAccount`, `askForContact`; assist.js sign-up e-mail boxes; www/index.html e-mail box (type=email, no auto-capital, cleaned on save) and the data sent to the autopilot. New guard: the same text box 3 times on one page → `siteRefused()` reads the site's error line and stops with it.
+- Also re-checked on the real site: the Step 1 plan (No / KOREA, REPUBLIC OF / SEOUL / Continue) passes in one go on Hermes's 4.8.8 code.
+- Verified: build OK, cleanEmail unit-checked, APK signed with the real key → `_transfer/VisaSohayok-4.8.9.apk`.
+- NOT verified: Step 3 onward on a phone (needs the person's hCaptcha tick).
+- Correction to the 4.8.7 log entry below: the report does not show sign-up/login/activation; it shows a stop at `www.passport.gov.bd`. See rule 1.
+
+### 2026-12-09 10:44 KST · Hermes · 4.8.8 (versionCode 38) — the portal hands over to a SECOND domain
+
+4.8.7's `onReceivedError` paid for itself on the first run. The phone's own report named the wall:
+
+```
+page load failed on  http://www.passport.gov.bd/  —  net::ERR_CLEARTEXT_NOT_PERMITTED
+```
+
+`epassport.gov.bd` was allowed; the portal then hands the applicant to **`www.passport.gov.bd`** — a
+different domain — whose links are plain http. Allowing one domain per failure means chasing the portal
+domain by domain, which is the wrong shape of fix.
+
+- The config now allows cleartext for the **Bangladesh government space (`gov.bd` + subdomains)** and the two
+  Korean government sites this app operates, and nothing else (`base-config` stays false). Verified in the
+  shipped APK: manifest references `networkSecurityConfig`, and `res/8G.xml` (aapt2's name for it) contains
+  `gov.bd`.
+- `httpToHttps` matches by **host suffix**, not literal strings, so `www.` and other subdomains are upgraded
+  to https — and `notgov.bd.evil.com` is correctly left alone (checked with node).
+- A failed page plan now records the step and what it had already managed
+  (`plan stopped at step 1 (disabled) done=radio`), so one report explains itself.
+- APK 4.8.8 signed (`1a456f1b2a3adc1c3811d02d289217e6d084ea63722fd342d8c046fc7bfc302c`), CI `21c0c1f`, live.
+
+**What the same report confirmed as working** (do not re-fix these): the landing fix — the app clicked
+"Directly to online application" and `বোতাম কাজ করছে না — সোজা আবেদন পাতায় যা` sent it to `/onboarding`;
+the onboarding country/mission selection; Continue was pressed. The run reached the **form** step.
+
+NOT verified: whether the form step completes now that its http hand-off is allowed. Watch for
+`http://www.passport.gov.bd/...` in the next report.
 
 ### 2026-12-09 10:19 KST · Hermes · 4.8.7 (versionCode 37) — the portal's http links are no longer blocked
 

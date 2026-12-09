@@ -1,5 +1,5 @@
 /* Generic autopilot hands for any government site (홈택스, TOPIK, HiKorea signup …).
-   Input: window.__AG = {cmd:'outline'|'click'|'choose'|'text', i, value}
+   Input: window.__AG = {cmd:'outline'|'seen'|'click'|'choose'|'text', i, value}
    Output: JSON string. The page outline holds only button texts and field labels, never typed values or passwords.
    Never clicks payment, logout or delete items. */
 (function () {
@@ -150,7 +150,43 @@
       links: cl.map(function (c, i) { return { i: i, tag: c.el.tagName.toLowerCase(), t: c.t }; }), inputs: fs,
       hasPassword: all('input[type=password]').some(visible) } });
   }
-  /* identity check (간편인증): the PERSON chooses the app; the app only shows the choices and fills the form */
+  /* J4 — a report must explain itself. A compact, safe picture of the page at the moment the app
+     stops: field labels + types, button texts, and the site's own visible error lines. A typed value
+     is NEVER read: passwords are not listed at all, and e-mail addresses / long digit runs are masked
+     even inside a label or an error line. */
+  function scrub(s) {
+    return norm(s)
+      .replace(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>')
+      .replace(/\b\d{6,}\b/g, '<num>')
+      .slice(0, 160);
+  }
+  if (A.cmd === 'seen') {
+    var sfields = fields().slice(0, 60).map(function (f) {
+      if (isCombo(f)) return { tag: 'ng-select', type: 'combo', label: scrub(labelNear(f)), disabled: comboDisabled(f) };
+      return { tag: f.tagName.toLowerCase(), type: (f.type || ''), label: scrub(labelNear(f)), filled: !!f.value };
+    });
+    var sbuttons = [];
+    clickables().slice(0, 80).forEach(function (c) { var t = scrub(c.t); if (t && sbuttons.indexOf(t) < 0) sbuttons.push(t); });
+    var serrors = [];
+    all('[role=alert],[aria-live=polite],[aria-live=assertive],.error,.error-message,.error-msg,.invalid-feedback,.text-danger,.alert,.alert-danger,.alert-warning,.help-block,mat-error,.ng-invalid-feedback,.form-error,.field-error,small.error,span.error').forEach(function (e) {
+      if (!visible(e)) return;
+      var t = scrub(e.innerText || e.textContent || '');
+      if (t.length > 2 && t.length < 160 && serrors.indexOf(t) < 0) serrors.push(t);
+    });
+    /* many portals (Angular reactive forms included) show the error as plain text, not in an .error box —
+       keep any short visible line that reads like the site complaining, so the reason is never lost */
+    var ETXT = /invalid|already|exist|required|must\s|error|not\s+(match|valid|found|available)|failed|wrong|incorrect|cannot|unable|re-?enter|try\s+again|too\s+(short|long)|at\s+least|ভুল|নয়|আগেই|আছে|ব্যর্থ|সঠিক/i;
+    docs().map(function (d) { return d.body ? d.body.innerText : ''; }).join('\n').split('\n').forEach(function (line) {
+      var t = scrub(line);
+      if (t.length > 4 && t.length < 160 && ETXT.test(t) && serrors.indexOf(t) < 0) serrors.push(t);
+    });
+    return out({ seen: {
+      host: location.hostname, path: location.pathname, title: document.title.slice(0, 80),
+      fields: sfields, buttons: sbuttons, errors: serrors.slice(0, 12),
+      hasPassword: all('input[type=password]').some(visible)
+    } });
+  }
+  /* identity check (간편인증): the person chooses the app; the app only shows the choices and fills the form */
   function bodyText() { return docs().map(function (d) { return d.body ? d.body.innerText : ''; }).join('\n'); }
   var APP_RE = /^(카카오\s*톡|카카오톡|통신사\s*PASS|PASS|네이버|NAVER|토스|toss|삼성\s*패스|페이코|PAYCO|국민\s*인증서|KB\s*국민|신한\s*인증서|하나\s*인증서|우리\s*인증서|NH\s*인증서|IBK\s*인증서|카카오\s*뱅크|뱅크\s*샐러드|드림\s*인증|농협|신한|하나|우리|KB|Kakao\s*Talk|금융\s*인증서|공동\s*인증서)$/i;
   if (A.cmd === 'authapps') {
