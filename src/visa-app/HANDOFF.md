@@ -55,6 +55,43 @@ These come from real mistakes in this folder. Follow them every session.
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-09 18:41 KST · Hermes · 4.9.1 (versionCode 41) — the landing plan goes to the address
+
+Did **only** what HERMES_TASK.md item 2 asked. No phone report newer than 4.8.8 exists, so J3 stays unticked
+(rule 1) — this is the cleanup Claude asked for, not a blind fix.
+
+- **Claude's finding, verbatim:** "make the `/landing` plan go straight to `startUrl` (/onboarding) instead of
+  clicking the 'Directly to online application' div (on the real page that click does not navigate)".
+- **New plan op `{goto:'_startUrl'}`** — a page whose next address is known loads it directly. If the WebView
+  is already there, the op falls through to the model instead of handing a `goto` to a plan runner that does
+  not know it. `epassport.js`: `'/landing': [{ goto: '_startUrl' }]`.
+- **Two messes of my own, found and fixed:**
+  1. The working folder had drifted to `4.8.9` / versionCode 39 while everything published was 4.9.0. Synced
+     back so the next agent reads one truth.
+  2. `www/sw.js` had been **emptied** — a script did `open(path,'w').write(open(path).read()...)`, and the
+     truncating open ran first, so it read an empty file and wrote it back. Restored from origin/main,
+     byte-identical except the cache name. **Never open a file for writing before reading it.**
+- **The 4.9.1 CI build was RED, and the cause was mine:** `FetchActivity.java:156: unreported exception
+  JSONException`. `JSONObject.put` throws, and the call sat inside a dialog button lambda, which cannot
+  declare it. Every other put in this file is wrapped in `try { ... } catch (Exception ignored) { }`;
+  the new one now is too. **The local javac check cannot see this class of error at all** — without
+  android.jar it cannot resolve `org.json` and reports "cannot find symbol org.json" instead, hiding the
+  real message that only appears in CI.
+- **New guard `tools/check_java_puts.py`** finds it locally. Android's `JSONArray.put(Object)` does not
+  declare throws, so only variables declared as (or assigned from `cmd()`) `JSONObject` are checked and
+  Map/Set puts (`planRuns`, `textTries`) are ignored. The file keeps JS inside Java string literals, so the
+  checker blanks out string/char literals and comments before counting braces — otherwise the try blocks
+  are not found. Verified: clean file → 0 findings, exit 0; the offending line put back → exactly that line,
+  exit 1.
+- **Another trap for the next agent:** the repo's git remote had a stale token embedded in its URL, so
+  `git push` failed with "Invalid username or token" while the token in `~/.hermes/secrets/github_token` was
+  perfectly valid. Fix: `git remote set-url origin https://x-access-token:<token>@github.com/...`.
+- Shipped: CI `ca3c601` success (an earlier `0550434` run failed on the JSONException above); APK 4.9.1
+  signed `3c106a208bc332cdc690ab77a52243b36db3af9e61d85b518143c266455520f2`, live and matching;
+  `_transfer/VisaSohayok-4.9.1.apk` written. Web is live at 4.9.1 too.
+- NOT tested: the landing `goto` on the real page (this Mac is Akamai-blocked). The op's logic is exercised
+  only by reading; the real proof is the next phone `/reports` entry.
+
 ### 2026-12-09 16:30 KST · Claude · VERIFIED Hermes 4.9.0 — PASS (no code change)
 - Log vs facts: matches. `/reports` newest is still 4.8.8 (01:59Z), so J3 untouched is correct (rule 1 followed).
 - Code: diff 4.8.9 → 4.9.0 = only `agent.js` `seen` command, `FetchActivity.sendNote/postNote` (sends `seen`), `askWhy` `read`→`outline`, version bump. Claude's 4.8.9 fixes (cleanEmail, siteRefused, plans, hints, ng-select) are intact.
