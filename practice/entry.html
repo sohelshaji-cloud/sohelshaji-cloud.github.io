@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>연습용 출입 체크리스트</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"Noto Sans KR",sans-serif;background:#ebe7e0;color:#222}
+  .practice{background:#7a1fa2;color:#fff;text-align:center;font-size:13px;padding:6px 8px;font-weight:700}
+  header{background:#2f6b3a;color:#fff;padding:12px 14px;font-size:18px;font-weight:800;display:flex;gap:10px;align-items:center}
+  header .back{cursor:pointer;font-size:22px;line-height:1}
+  main{padding:14px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .big{display:block;width:100%;padding:16px;border-radius:12px;border:0;background:#2f6b3a;color:#fff;font-size:17px;font-weight:700;margin:10px 0;cursor:pointer;text-align:center}
+  .big.gray{background:#9a9a9a}
+  input[type=text]{width:100%;padding:12px;border:2px solid #2f6b3a;border-radius:10px;font-size:16px}
+  .hint{font-size:13px;color:#666;margin-top:8px}
+  .emp{padding:12px;border-bottom:1px solid #eee;cursor:pointer}
+  .sec{font-weight:800;margin:14px 0 6px}
+  .q{background:#fff;border-radius:10px;padding:12px;margin-bottom:8px}
+  .q p{margin:0 0 8px;font-size:15px}
+  .opts{display:flex;gap:8px}
+  .opt{flex:1;text-align:center;padding:11px;border:2px solid #ccc;border-radius:10px;cursor:pointer;font-weight:700;user-select:none}
+  .opt.on{border-color:#2f6b3a;background:#2f6b3a;color:#fff}
+  .opt.on.bad{border-color:#c62828;background:#c62828}
+  canvas{width:100%;height:140px;background:#fafafa;border:2px dashed #bbb;border-radius:10px;touch-action:none}
+  .row{display:flex;gap:8px} .row .big{margin:6px 0}
+  .ok{font-size:20px;font-weight:800;color:#2f6b3a;text-align:center;padding:20px 0}
+  .bad{color:#c62828}
+  .log{font-size:12px;color:#555;white-space:pre-line}
+  .small{font-size:13px;color:#555}
+  .savedsig{max-width:100%;border:1px solid #ddd;border-radius:8px;background:#fafafa}
+</style>
+</head>
+<body>
+<div class="practice">🧪 연습용 테스트 페이지 · 실제 회사 제출 아님<br>অনুশীলনের পেজ — কিছুই কোম্পানিতে যায় না</div>
+<div id="app"></div>
+
+<script>
+// Practice copy for testing the AutoJoma app. Stores nothing anywhere except this phone's browser.
+const K_EMP = 'practice_emp', K_SIG = 'practice_sig', K_DONE = 'practice_entry_done', K_LOG = 'practice_log';
+const NAMES = ['SOHEL MD', '김민수', '이영희', '박철수', 'RAHMAN ABDUL', 'NGUYEN VAN AN', '최지은'];
+const Q = [
+  ['h', '발열·감기·호흡기 증상(기침, 인후통 등)이 있습니까?'],
+  ['h', '설사·구토·복통 증상이 있습니까?'],
+  ['h', '손·팔에 상처, 화농, 피부질환이 있습니까?'],
+  ['w', '위생복, 위생모, 위생화, 마스크는 청결한 상태입니까?'],
+  ['w', '손세척·소독을 했고, 손톱은 짧게 정리·매니큐어 없음입니까?'],
+  ['w', '장신구(반지·시계·귀걸이·목걸이) 미착용, 개인물품(휴대폰·지갑·컵 등) 반입 없음입니까?']
+];
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const today = () => new Date().toISOString().slice(0, 10);
+const now = () => new Date().toTimeString().slice(0, 5);
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function log(msg) { const l = (ls(K_LOG) || '').split('\n').filter(Boolean); l.unshift(today() + ' ' + now() + ' ' + msg); ls(K_LOG, l.slice(0, 20).join('\n')); }
+function head(title, back) { return '<header>' + (back ? '<span class="back" id="back">‹</span>' : '') + title + '</header>'; }
+
+function home() {
+  app.innerHTML = head('출입 체크리스트') +
+    '<main><div class="card" style="text-align:center"><b>주식회사 연습농산 (테스트)</b><br><span class="small">현장출입 시 꼭 현장출입 체크리스트를 작성해 주세요!</span></div>' +
+    '<button class="big" id="goEmp">직원 출입 체크리스트 작성</button>' +
+    '<button class="big gray" disabled>방문자 체크리스트 작성 (연습에서는 없음)</button>' +
+    '<div class="card"><b>연습 기록 / অনুশীলনের রেকর্ড</b><div class="log">' + (ls(K_LOG) || '아직 없음') + '</div>' +
+    '<div class="row"><button class="big gray" id="resetAll">이름·서명 초기화 (처음 상태로)</button></div></div></main>';
+  $('#goEmp').addEventListener('click', start);
+  $('#resetAll').addEventListener('click', () => { [K_EMP, K_SIG, K_DONE, K_LOG].forEach(k => ls(k, null)); home(); });
+}
+
+function start() {
+  if (!ls(K_EMP)) return pickName();
+  const d = ls(K_DONE);
+  if (d && d.startsWith(today())) return already(d.slice(11));
+  form();
+}
+
+function pickName() {
+  app.innerHTML = head('직원 출입 체크리스트', true) +
+    '<main><div class="sec">이름 검색 (두 글자 이상)</div><input type="text" id="nm" placeholder="이름 입력">' +
+    '<div class="hint">사원 명단에서 본인을 선택하세요. 선택한 이름은 이 폰에 기억됩니다.</div><div class="card" id="res" style="display:none;padding:0"></div></main>';
+  $('#back').addEventListener('click', home);
+  $('#nm').addEventListener('input', e => {
+    const v = e.target.value.trim().toUpperCase();
+    const r = $('#res');
+    if (v.length < 2) { r.style.display = 'none'; return; }
+    const hit = NAMES.filter(n => n.toUpperCase().includes(v));
+    r.style.display = 'block';
+    r.innerHTML = hit.length ? hit.map(n => '<div class="emp" data-n="' + n + '">' + n + '</div>').join('') : '<div class="emp">검색 결과가 없습니다.</div>';
+    r.querySelectorAll('.emp[data-n]').forEach(el => el.addEventListener('click', () => { ls(K_EMP, el.dataset.n); log('이름 선택: ' + el.dataset.n); form(); }));
+  });
+}
+
+function already(time) {
+  app.innerHTML = head('직원 출입 체크리스트', true) +
+    '<main><div class="card" style="text-align:center"><b>' + ls(K_EMP) + '</b>님<br>오늘 이미 작성했습니다 (' + time + ')</div>' +
+    '<button class="big" id="yes">예, 맞습니다</button>' +
+    '<button class="big gray" id="again">다시 작성 (연습용)</button></main>';
+  $('#back').addEventListener('click', home);
+  $('#yes').addEventListener('click', home);
+  $('#again').addEventListener('click', form);
+}
+
+function form() {
+  const name = ls(K_EMP), saved = ls(K_SIG);
+  const ans = {};
+  let ink = false;
+  let h = head('직원 출입 체크리스트', true) + '<main><div class="card"><span class="small">성명</span> <b>' + name + '</b> · <span class="small">일자 ' + today() + '</span></div>';
+  h += '<div class="sec">■ 건강상태</div>';
+  Q.forEach((q, i) => {
+    if (i === 3) h += '<div class="sec">■ 위생복장 · 개인위생</div>';
+    h += '<div class="q"><p>' + (i + 1) + '. ' + q[1] + '</p><div class="opts">' +
+      '<div class="opt" data-i="' + i + '" data-v="1"><span>예</span></div>' +
+      '<div class="opt" data-i="' + i + '" data-v="0"><span>아니오</span></div></div></div>';
+  });
+  h += '<div class="sec">■ 서명</div><div class="card">' +
+    (saved ? '<div class="small">저장된 서명</div><img class="savedsig" src="' + saved + '"><div class="row"><button class="big gray" id="redo">재작성</button></div>'
+           : '<canvas id="sig"></canvas><div class="row"><button class="big gray" id="clr">지우기</button></div><div class="hint">서명은 이 폰에 저장되어 다음부터 다시 그리지 않아도 됩니다.</div>') +
+    '<div class="small" style="margin-top:8px">위 내용이 사실임을 확인합니다.</div></div>' +
+    '<button class="big" id="done">작성 완료</button></main>';
+  app.innerHTML = h;
+  $('#back').addEventListener('click', home);
+  document.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => {
+    const i = +o.dataset.i, v = +o.dataset.v;
+    ans[i] = v;
+    o.parentNode.querySelectorAll('.opt').forEach(x => x.classList.remove('on', 'bad'));
+    o.classList.add('on');
+    const bad = Q[i][0] === 'h' ? v === 1 : v === 0;
+    if (bad) o.classList.add('bad');
+  }));
+  if (saved) {
+    $('#redo').addEventListener('click', () => { ls(K_SIG, null); form(); });
+  } else {
+    const c = $('#sig'), x = c.getContext('2d');
+    const fit = () => { c.width = c.clientWidth; c.height = c.clientHeight; x.lineWidth = 3; x.lineCap = 'round'; };
+    fit();
+    let down = false;
+    const pos = e => { const r = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [t.clientX - r.left, t.clientY - r.top]; };
+    const s = e => { down = true; const [a, b] = pos(e); x.beginPath(); x.moveTo(a, b); e.preventDefault(); };
+    const m = e => { if (!down) return; const [a, b] = pos(e); x.lineTo(a, b); x.stroke(); ink = true; e.preventDefault(); };
+    const u = () => { down = false; };
+    c.addEventListener('mousedown', s); c.addEventListener('mousemove', m); window.addEventListener('mouseup', u);
+    c.addEventListener('touchstart', s, { passive: false }); c.addEventListener('touchmove', m, { passive: false }); c.addEventListener('touchend', u);
+    $('#clr').addEventListener('click', () => { x.clearRect(0, 0, c.width, c.height); ink = false; });
+  }
+  $('#done').addEventListener('click', () => {
+    for (let i = 0; i < Q.length; i++) if (ans[i] === undefined) return alert((i + 1) + '번 항목에 답해 주세요.');
+    if (!saved && !ink) return alert('서명을 해주세요.');
+    if (!confirm('제출하시겠습니까?')) return;
+    if (!saved) ls(K_SIG, $('#sig').toDataURL('image/png'));
+    const bad = Q.some((q, i) => q[0] === 'h' ? ans[i] === 1 : ans[i] === 0);
+    ls(K_DONE, today() + ' ' + now());
+    log('출입 제출 ' + (bad ? '(이상 항목 있음)' : '(정상)') + ' 답: ' + Q.map((q, i) => ans[i] ? '예' : '아니오').join(','));
+    result(bad);
+  });
+}
+
+function result(bad) {
+  app.innerHTML = head('직원 출입 체크리스트') + '<main><div class="card">' +
+    (bad ? '<div class="ok bad">이상 항목이 있습니다.<br>관리자 확인 후 작업하세요!</div>' : '<div class="ok">정상 — 작업장에 출입하세요.</div>') +
+    '<div style="text-align:center"><b>' + ls(K_EMP) + '</b>님, 사랑합니다! ❤</div></div>' +
+    '<a class="big" href="fl-check.html" style="text-decoration:none">연습용 지게차 점검으로</a>' +
+    '<button class="big gray" id="home">처음으로</button></main>';
+  $('#home').addEventListener('click', home);
+}
+
+home();
+</script>
+</body>
+</html>
