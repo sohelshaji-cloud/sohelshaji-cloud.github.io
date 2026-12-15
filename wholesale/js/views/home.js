@@ -50,8 +50,9 @@ async function admin() {
       ${s.employee_perf.length ? `<div class="scroll"><table class="stack"><thead><tr><th>নাম</th><th>দোকান</th><th>আজ</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>
       ${s.employee_perf.map((e) => `<tr><td>${esc(e.name)}</td><td>${num(e.shops)}</td><td>${num(e.shops_today)}</td><td>${num(e.orders)}</td><td>${money(e.sales)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কোনো কর্মচারী নেই। "কর্মচারী" পাতা থেকে যোগ করুন।</p>'}</div>
     <div class="card"><h3>Alert</h3>${notes?.length ? `<div class="list">${notes.map((n) => `<div class="item"><div class="grow"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.body || '')}</div></div><button data-n="${n.id}" class="small">দেখেছি</button></div>`).join('')}</div>` : '<p class="muted">নতুন কোনো Alert নেই</p>'}</div>
-    <div class="card"><h3>WhatsApp Campaign</h3><p class="muted">WhatsApp Business অ্যাকাউন্ট সংযুক্ত হলে এখানে পাঠানো, পৌঁছানো আর রিপ্লাইয়ের হিসাব দেখাবে।</p></div>
+    <div class="card"><h3>WhatsApp Campaign</h3><div id="wac"><p class="muted">লোড হচ্ছে…</p></div><a href="#/whatsapp">সব Campaign</a></div>
   </div>`;
+  campaignsCard();
   V().querySelectorAll('[data-n]').forEach((b) => b.onclick = async () => {
     await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', b.dataset.n); b.closest('.item').remove();
   });
@@ -86,4 +87,13 @@ async function warehouse() {
   V().innerHTML = `
   <div class="top"><h1>প্যাকিংয়ের তালিকা</h1></div>
   ${o.length ? `<div class="list">${o.map((x) => `<a class="item" href="#/orders/${x.id}"><div class="grow"><div class="t">${esc(x.order_no)} · ${esc(x.shops?.name || '')}</div><div class="s">${dt(x.created_at)}</div></div>${orderChip(x.status)}</a>`).join('')}</div>` : '<div class="empty">এখন প্যাক করার মতো কোনো অর্ডার নেই</div>'}`;
+}
+
+async function campaignsCard() {
+  const el = document.getElementById('wac'); if (!el) return;
+  if (!can('super_admin', 'manager')) { el.innerHTML = ''; return; }
+  const { data: cs } = await sb.from('campaigns').select('id,name,status,created_at').order('created_at', { ascending: false }).limit(3);
+  if (!cs?.length) { el.innerHTML = '<p class="muted">এখনো কোনো Campaign হয়নি</p>'; return; }
+  const st = await Promise.all(cs.map((c) => sb.rpc('campaign_stats', { p_campaign: c.id }).then((r) => r.data || {})));
+  el.innerHTML = `<div class="scroll"><table><thead><tr><th>Campaign</th><th>পাঠানো</th><th>পৌঁছেছে</th><th>রিপ্লাই</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${cs.map((c, i) => `<tr><td>${esc(c.name)}</td><td>${num(st[i].sent)}</td><td>${num(st[i].delivered)}</td><td>${num(st[i].replies)}</td><td>${num(st[i].orders)}</td><td>${money(st[i].sales)}</td></tr>`).join('')}</tbody></table></div>`;
 }

@@ -8,7 +8,8 @@ const I = {
   team: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
   wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  ai: '<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
@@ -19,13 +20,14 @@ function navFor(role) {
     orders: ['#/orders', 'অর্ডার', 'order'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
     staff: ['#/staff', 'কর্মচারী', 'team'],
-    wa: ['#/whatsapp', 'WhatsApp', 'wa', true],
-    acc: ['#/accounts', 'হিসাব', 'money', true],
+    wa: ['#/whatsapp', 'WhatsApp', 'wa'],
+    acc: ['#/accounts', 'হিসাব', 'money'],
+    ai: ['#/assistant', 'AI সহকারী', 'ai'],
     me: ['#/me', 'আমি', 'me']
   };
   const keys = {
-    super_admin: ['home', 'shops', 'orders', 'products', 'staff', 'wa', 'acc', 'me'],
-    manager: ['home', 'shops', 'orders', 'products', 'wa', 'me'],
+    super_admin: ['home', 'shops', 'orders', 'products', 'staff', 'wa', 'acc', 'ai', 'me'],
+    manager: ['home', 'shops', 'orders', 'products', 'wa', 'ai', 'me'],
     marketing: ['home', 'shops', 'orders', 'products', 'me'],
     warehouse: ['home', 'orders', 'products', 'me'],
     accountant: ['home', 'orders', 'acc', 'me']
@@ -121,7 +123,9 @@ const routes = [
   [/^products\/(\d+)$/, (id) => import('./views/products.js').then((m) => m.form(+id))],
   [/^staff$/, () => import('./views/staff.js').then((m) => m.list())],
   [/^me$/, () => import('./views/me.js').then((m) => m.me())],
-  [/^(whatsapp|accounts)$/, (k) => Promise.resolve(soon(k))]
+  [/^accounts$/, () => import('./views/accounts.js').then((m) => m.accounts())],
+  [/^whatsapp$/, () => import('./views/whatsapp.js').then((m) => m.whatsapp())],
+  [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())]
 ];
 
 function soon(k) {

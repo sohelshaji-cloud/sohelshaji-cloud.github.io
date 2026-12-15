@@ -74,14 +74,14 @@ export const can = (...roles) => roles.includes(state.profile?.role);
 // ---------- geo cache ----------
 export async function loadGeo() {
   if (state.geo) return state.geo;
-  try { const c = JSON.parse(localStorage.getItem('kcw-geo') || 'null'); if (c?.v === 1) { state.geo = c; return c; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem('kcw-geo') || 'null'); if (c?.v === 2) { state.geo = c; return c; } } catch {}
   const [d1, d2, d3] = await Promise.all([
-    sb.from('divisions').select('id,name_bn').order('name_en'),
-    sb.from('districts').select('id,division_id,name_bn').order('name_en'),
-    sb.from('upazilas').select('id,district_id,name_bn').order('name_en')
+    sb.from('divisions').select('id,name_bn,name_en').order('name_en'),
+    sb.from('districts').select('id,division_id,name_bn,name_en').order('name_en'),
+    sb.from('upazilas').select('id,district_id,name_bn,name_en').order('name_en')
   ]);
   if (d1.error) throw d1.error;
-  state.geo = { v: 1, div: d1.data, dis: d2.data, upa: d3.data };
+  state.geo = { v: 2, div: d1.data, dis: d2.data, upa: d3.data };
   try { localStorage.setItem('kcw-geo', JSON.stringify(state.geo)); } catch {}
   return state.geo;
 }

@@ -10,7 +10,7 @@ export async function list() {
   let emps = [];
   if (can('super_admin', 'manager')) emps = (await sb.from('profiles').select('id,full_name').eq('role', 'marketing').order('full_name')).data || [];
   V().innerHTML = `
-  <div class="top"><h1>দোকান</h1>${can('super_admin') ? '<button id="exp">Excel-এ নামান</button>' : ''}</div>
+  <div class="top"><h1>দোকান</h1>${can('super_admin') ? '<button id="imp">Excel থেকে আনুন</button><button id="exp">Excel-এ নামান</button>' : ''}</div>
   <div class="filters">
     <input id="q" placeholder="নাম বা নম্বর দিয়ে খুঁজুন" value="${esc(F.q)}">
     <select id="div">${opt(geo.div, F.div, 'সব বিভাগ')}</select>
@@ -37,6 +37,7 @@ export async function list() {
   $('cat').onchange = (e) => { F.cat = e.target.value; go(); };
   if ($('emp')) $('emp').onchange = (e) => { F.emp = e.target.value; go(); };
   if ($('exp')) $('exp').onclick = exportCSV;
+  if ($('imp')) $('imp').onclick = () => import('./shop-import.js').then((m) => m.importModal(search));
   search();
 }
 
