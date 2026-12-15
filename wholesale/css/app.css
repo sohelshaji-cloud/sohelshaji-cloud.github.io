@@ -132,3 +132,6 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 .qty{display:flex;align-items:center;gap:6px}
 .qty input{width:70px;text-align:center}
 .qty button{min-width:44px;padding:0}
+.item>svg{width:22px;height:22px;flex:none;color:var(--brand)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.quick .btn{flex:1 1 140px}

@@ -24,6 +24,7 @@ async function admin() {
   const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
   V().innerHTML = `
   <div class="top"><h1>Dashboard</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div>
+  ${can('super_admin', 'manager') ? `<div class="quick">${can('super_admin') ? '<a class="btn p" href="#/staff">+ কর্মচারী যোগ</a>' : ''}<a class="btn" href="#/shops/new">+ নতুন দোকান</a><a class="btn" href="#/orders/new">+ নতুন অর্ডার</a><a class="btn" href="#/whatsapp">WhatsApp</a>${can('super_admin') ? '<a class="btn" href="#/accounts">হিসাব</a>' : ''}<a class="btn" href="#/assistant">AI সহকারী</a></div>` : ''}
   <div class="kpis">
     <div class="kpi hot"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
     <div class="kpi"><span>আজকের অর্ডার</span><b>${num(s.orders_today)}</b></div>

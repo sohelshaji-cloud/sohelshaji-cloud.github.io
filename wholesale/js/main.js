@@ -9,6 +9,7 @@ const I = {
   wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   ai: '<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
@@ -34,14 +35,16 @@ function navFor(role) {
   }[role] || ['me'];
   return keys.map((k) => all[k]);
 }
-const tabKeys = { super_admin: ['#/', '#/shops', '#/orders', '#/products', '#/me'] };
 
 function layout(content) {
   const role = state.profile.role;
   const nav = navFor(role);
   const cur = '#/' + (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || '');
   const on = (h) => (h === '#/' ? cur === '#/' : cur.startsWith(h)) ? 'on' : '';
-  const tabs = nav.filter((n) => (tabKeys[role] || nav.map((x) => x[0])).includes(n[0])).slice(0, 5);
+  // phone: up to 5 buttons; with more pages the 5th is "আরও", which opens every page
+  const many = nav.length > 5;
+  const tabs = many ? nav.slice(0, 4) : nav;
+  const moreOn = many && !tabs.some(([h]) => on(h));
   return `
   ${navigator.onLine ? '' : '<div class="offline">নেট নেই — নতুন দোকান ফোনে জমা থাকবে, নেট এলে সেভ হবে</div>'}
   <div class="shell">
@@ -51,7 +54,7 @@ function layout(content) {
     </aside>
     <main class="main" id="view">${content}</main>
   </div>
-  <nav class="tabbar">${tabs.map(([h, t, ic]) => `<a href="${h}" class="${on(h)}">${icon(ic)}<span>${t}</span></a>`).join('')}</nav>`;
+  <nav class="tabbar">${tabs.map(([h, t, ic]) => `<a href="${h}" class="${on(h)}">${icon(ic)}<span>${t}</span></a>`).join('')}${many ? `<a href="#" id="more" class="${moreOn ? 'on' : ''}">${icon('more')}<span>আরও</span></a>` : ''}</nav>`;
 }
 
 // ---------- auth screens ----------
@@ -140,6 +143,13 @@ export async function render() {
   const path = location.hash.replace(/^#\/?/, '').split('?')[0];
   document.getElementById('app').innerHTML = layout('<div class="empty">লোড হচ্ছে…</div>');
   const view = document.getElementById('view');
+  const mb = document.getElementById('more');
+  if (mb) mb.onclick = (e) => {
+    e.preventDefault();
+    const m = document.getElementById('modal');
+    m.innerHTML = `<div class="sheet"><h2>সব পাতা</h2><div class="list">${navFor(state.profile.role).map(([h, t, ic]) => `<a class="item" href="${h}">${icon(ic)}<span class="grow t">${t}</span></a>`).join('')}</div></div>`;
+    m.hidden = false; m.onclick = (ev) => { if (ev.target === m || ev.target.closest('a')) { m.hidden = true; m.innerHTML = ''; } };
+  };
   for (const [re, fn] of routes) {
     const m = path.match(re);
     if (m) {
