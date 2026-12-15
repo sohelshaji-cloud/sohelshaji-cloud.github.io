@@ -22,36 +22,113 @@ export { catalog };
 
 const tierText = (tiers) => tiers.map((t) => `${bn(t.min_qty)}${t.max_qty ? '–' + bn(t.max_qty) : '+'} পিস: ${money(t.price)}`).join(' · ') || 'দাম ঠিক করা নেই';
 
-export async function list() {
+// tab 'in' = products with stock in the warehouse; tab 'other' = everything else (incoming or not stocked yet)
+export async function list(tab = 'in') {
   const items = await catalog();
   const admin = can('super_admin'), stockRole = can('super_admin', 'manager', 'warehouse');
+  const inStock = items.filter((x) => x.stock.on_hand > 0), others = items.filter((x) => !(x.stock.on_hand > 0));
+  const shown = tab === 'other' ? others : inStock;
   V().innerHTML = `
   <div class="top"><h1>${can('warehouse') ? 'স্টক' : 'পণ্য ও স্টক'}</h1>
-    ${stockRole ? '<button id="sin">স্টক যোগ / সমন্বয়</button>' : ''}${admin ? '<a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+  <div class="seg" style="margin-bottom:10px">
+    <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>
+    <a href="#/products/other" class="${tab === 'other' ? 'on' : ''}">অন্যান্য পণ্য (${bn(others.length)})</a>
+  </div>
+  ${tab === 'other' ? '<p class="hint">যেসব পণ্যের মাল এখন গুদামে নেই: অর্ডার করা হয়েছে, আসছে, বা এখনো কেনা হয়নি।</p>' : stockRole ? '<p class="hint">পণ্যের উপর চাপ দিলে স্টক বাড়ানো-কমানো যাবে।</p>' : ''}
   <div class="filters"><input id="q" placeholder="পণ্যের নাম, ব্র্যান্ড বা SKU"></div>
   <div id="res" class="list"></div>`;
   const draw = (q = '') => {
-    const f = items.filter((x) => !q || `${x.name} ${x.brand} ${x.sku}`.toLowerCase().includes(q.toLowerCase()));
+    const f = shown.filter((x) => !q || `${x.name} ${x.brand} ${x.sku}`.toLowerCase().includes(q.toLowerCase()));
+    const tap = stockRole || admin;
     document.getElementById('res').innerHTML = f.length ? f.map((x) => {
       const low = x.min_stock > 0 && x.stock.available < x.min_stock;
-      return `<${admin ? `a href="#/products/${x.id}"` : 'div'} class="item">
+      return `<${tap ? `button type="button" data-id="${x.id}"` : 'div'} class="item"${tap ? ' style="width:100%;text-align:left;font:inherit;color:inherit"' : ''}>
         ${x.image_path ? `<img loading="lazy" decoding="async" src="${esc(media(x.image_path))}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : ''}
         <div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand)} ${esc(x.size || '')} · ${esc(x.sku)}</div><div class="s">${tierText(x.tiers)}</div></div>
         <div style="text-align:right"><span class="chip ${x.stock.available <= 0 ? 'bad' : low ? 'warn' : 'ok'}">স্টক ${num(x.stock.available)}</span>
         ${stockRole && x.stock.reserved ? `<div class="s">রিজার্ভ ${num(x.stock.reserved)}</div>` : ''}${x.stock.nearest_expiry ? `<div class="s">মেয়াদ ${dt(x.stock.nearest_expiry)}</div>` : ''}${x.incoming ? `<div style="margin-top:4px"><span class="chip warn">আসছে ${num(x.incoming.qty)}</span></div>` : ''}</div>
-      </${admin ? 'a' : 'div'}>`;
-    }).join('') : `<div class="empty">${items.length ? 'কিছু পাওয়া যায়নি' : 'এখনো কোনো পণ্য যোগ হয়নি'}</div>`;
+      </${tap ? 'button' : 'div'}>`;
+    }).join('') : `<div class="empty">${shown.length ? 'কিছু পাওয়া যায়নি' : tab === 'other' ? 'সব পণ্যই স্টকে আছে' : 'এখন কোনো পণ্যের স্টক নেই'}</div>`;
+    document.querySelectorAll('#res [data-id]').forEach((el) => {
+      el.onclick = () => { const x = items.find((i) => i.id === +el.dataset.id); stockRole ? productSheet(x, items, tab) : (location.hash = `#/products/${x.id}`); };
+    });
   };
   draw();
   document.getElementById('q').oninput = (e) => draw(e.target.value);
-  if (stockRole) document.getElementById('sin').onclick = () => stockModal(items);
+  if (stockRole) document.getElementById('sin').onclick = () => stockModal(items, null, tab);
 }
 
-async function stockModal(items) {
+// quick stock change for one product: every batch gets − / + and an exact count box
+async function productSheet(x, items, tab) {
+  const admin = can('super_admin');
+  const { data: bs, error } = await sb.from('batch_stock').select('*').eq('product_id', x.id).order('expiry_date', { ascending: true, nullsFirst: false });
+  if (error) return toast(errMsg(error));
+  const batches = (bs || []).filter((b) => b.on_hand !== 0 || b.reserved !== 0);
+  const all = bs || [];
+  const rows = (batches.length ? batches : all.slice(-1));
+  modal(`<div class="row" style="gap:12px;align-items:center">
+      ${x.image_path ? `<img src="${esc(media(x.image_path))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px">` : ''}
+      <div class="grow"><h2 style="margin:0">${esc(x.name)}</h2><div class="s">${esc(x.sku)} · হাতে ${num(x.stock.on_hand)} · বিক্রিযোগ্য ${num(x.stock.available)}${x.stock.reserved ? ` · রিজার্ভ ${num(x.stock.reserved)}` : ''}</div></div>
+    </div>
+    ${rows.length ? rows.map((b) => `<div class="card" style="margin:10px 0;padding:10px" data-b="${b.batch_id}">
+      <div class="s">Batch <b>${esc(b.batch_no)}</b>${b.expiry_date ? ` · মেয়াদ ${dt(b.expiry_date)}` : ''}${b.reserved ? ` · অর্ডারে আটকানো ${num(b.reserved)}` : ''}</div>
+      <div class="row" style="gap:8px;margin-top:8px;align-items:center">
+        <button type="button" class="step" data-d="-1" aria-label="কমান" style="min-width:48px;font-size:22px">−</button>
+        <input type="number" inputmode="numeric" class="cnt" value="${b.on_hand}" data-old="${b.on_hand}" data-min="${b.reserved}" aria-label="হাতে মোট পিস" style="max-width:110px;text-align:center;font-size:18px">
+        <button type="button" class="step" data-d="1" aria-label="বাড়ান" style="min-width:48px;font-size:22px">+</button>
+        <span class="chg s"></span>
+      </div></div>`).join('') : '<p class="hint">এই পণ্যের কোনো Batch এখনো গুদামে ঢোকেনি। নিচের "নতুন মাল / Batch" চাপুন।</p>'}
+    ${rows.length ? `<div class="f"><label for="why">কারণ</label><select id="why">
+      <option value="auto">নিজে থেকে (বাড়লে নতুন মাল, কমলে গণনা সমন্বয়)</option>
+      <option value="stock_in">নতুন মাল ঢুকল</option><option value="return_in">ফেরত মাল ঢুকল</option>
+      <option value="damage">নষ্ট / হারানো মাল বাদ</option><option value="adjust">গণনা সমন্বয়</option></select></div>
+    <div class="f"><label for="nt">নোট (ইচ্ছা হলে)</label><input id="nt"></div>` : ''}
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a>` : ''}</div>
+      <div class="row" style="gap:8px"><button id="c" type="button">বন্ধ</button>${rows.length ? '<button class="p" id="s" type="button">সেভ</button>' : ''}</div>
+    </div>`, (m) => {
+    const upd = (card) => {
+      const i = card.querySelector('.cnt'), d = (parseInt(i.value, 10) || 0) - +i.dataset.old;
+      card.querySelector('.chg').textContent = d ? (d > 0 ? `+${bn(d)}` : `−${bn(-d)}`) : '';
+      card.querySelector('.chg').style.color = d > 0 ? 'var(--ok, #1a7f37)' : 'var(--bad, #c0392b)';
+    };
+    m.querySelectorAll('[data-b]').forEach((card) => {
+      card.querySelectorAll('.step').forEach((btn) => btn.onclick = () => {
+        const i = card.querySelector('.cnt'); i.value = Math.max(0, (parseInt(i.value, 10) || 0) + +btn.dataset.d); upd(card);
+      });
+      card.querySelector('.cnt').oninput = () => upd(card);
+    });
+    m.querySelector('#c').onclick = closeModal;
+    m.querySelector('#nb').onclick = () => { closeModal(); stockModal(items, x.id, tab); };
+    m.querySelector('a.btn')?.addEventListener('click', closeModal);
+    const sv = m.querySelector('#s');
+    if (sv) sv.onclick = async () => {
+      const why = m.querySelector('#why').value, note = m.querySelector('#nt').value.trim() || null, ins = [];
+      for (const card of m.querySelectorAll('[data-b]')) {
+        const i = card.querySelector('.cnt'), nv = parseInt(i.value, 10);
+        if (!Number.isFinite(nv) || nv < 0) return toast('পরিমাণ ০ বা তার বেশি দিন');
+        const d = nv - +i.dataset.old; if (!d) continue;
+        if (nv < +i.dataset.min) return toast(`এই Batch-এর ${bn(+i.dataset.min)} পিস অর্ডারে আটকানো, এর নিচে নামানো যাবে না`);
+        let kind = why === 'auto' ? (d > 0 ? 'stock_in' : 'adjust') : why;
+        if ((kind === 'stock_in' || kind === 'return_in') && d < 0) return toast('"নতুন মাল" বা "ফেরত" বাছলে শুধু বাড়ানো যায়');
+        if (kind === 'damage' && d > 0) return toast('"নষ্ট মাল" বাছলে শুধু কমানো যায়');
+        ins.push({ batch_id: +card.dataset.b, kind, on_hand_delta: d, note });
+      }
+      if (!ins.length) return toast('কিছু বদলানো হয়নি');
+      sv.disabled = true;
+      const { error: e } = await sb.from('stock_movements').insert(ins);
+      if (e) { sv.disabled = false; return toast(errMsg(e)); }
+      closeModal(); toast('স্টক আপডেট হয়েছে'); list(tab);
+    };
+  });
+}
+
+async function stockModal(items, pid = null, tab = 'in') {
   const { data: wh } = await sb.from('warehouses').select('*').eq('active', true);
-  modal(`<h2>স্টক যোগ / সমন্বয়</h2>
+  modal(`<h2>নতুন মাল / Batch যোগ</h2>
     <div class="f"><label for="k">কাজ</label><select id="k"><option value="stock_in">নতুন মাল ঢুকল (Stock In)</option><option value="return_in">ফেরত মাল ঢুকল</option><option value="damage">নষ্ট মাল বাদ</option><option value="adjust">গণনা সমন্বয় (+/-)</option></select></div>
-    <div class="f"><label for="p">পণ্য</label><select id="p">${items.map((x) => `<option value="${x.id}">${esc(x.name)} (${esc(x.sku)})</option>`).join('')}</select></div>
+    <div class="f"><label for="p">পণ্য</label><select id="p">${items.map((x) => `<option value="${x.id}"${x.id === pid ? ' selected' : ''}>${esc(x.name)} (${esc(x.sku)})</option>`).join('')}</select></div>
     <div class="fgrid">
       <div class="f"><label for="w">গুদাম</label><select id="w">${(wh || []).map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div>
       <div class="f"><label for="b">Batch নম্বর</label><input id="b" list="bl" placeholder="যেমন B2027-01"><datalist id="bl"></datalist></div>
@@ -82,7 +159,7 @@ async function stockModal(items) {
         const delta = kind === 'damage' ? -Math.abs(q) : kind === 'adjust' ? q : Math.abs(q);
         const { error } = await sb.from('stock_movements').insert({ batch_id: b.id, kind, on_hand_delta: delta, note: $('n').value || null });
         if (error) throw error;
-        closeModal(); toast('স্টক আপডেট হয়েছে'); list();
+        closeModal(); toast('স্টক আপডেট হয়েছে'); list(tab);
       } catch (x) { toast(errMsg(x)); }
     };
   });

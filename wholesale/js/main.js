@@ -123,6 +123,7 @@ const routes = [
   [/^orders\/new$/, () => import('./views/orders.js').then((m) => m.create())],
   [/^orders\/(\d+)$/, (id) => import('./views/orders.js').then((m) => m.detail(+id))],
   [/^products$/, () => import('./views/products.js').then((m) => m.list())],
+  [/^products\/other$/, () => import('./views/products.js').then((m) => m.list('other'))],
   [/^products\/new$/, () => import('./views/products.js').then((m) => m.form())],
   [/^products\/(\d+)$/, (id) => import('./views/products.js').then((m) => m.form(+id))],
   [/^staff$/, () => import('./views/staff.js').then((m) => m.list())],
@@ -219,7 +220,7 @@ async function onSession(session) {
   if (changed) render();
   // fetch every page's code in the background so later taps open without waiting
   const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'whatsapp', 'staff', 'assistant'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
-  (window.requestIdleCallback || setTimeout)(warm, 1500);
+  if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
 }
 
 window.addEventListener('hashchange', render);
