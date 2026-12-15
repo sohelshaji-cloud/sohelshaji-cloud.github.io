@@ -211,19 +211,73 @@ async function tpl(P) {
 
 // ---------------- connection ----------------
 async function set(P, st) {
-  const { data: cfg } = await sb.from('app_settings').select('value').eq('key', 'whatsapp').maybeSingle();
+  const sa = can('super_admin');
+  const [{ data: cfg }, info] = await Promise.all([
+    sb.from('app_settings').select('value').eq('key', 'whatsapp').maybeSingle(),
+    sa ? sb.rpc('wa_setup_info').then((r) => r.data || {}) : Promise.resolve({})
+  ]);
+  const has = (k) => !!info.set?.[k];
+  const hook = st.webhook || SUPABASE_URL + '/functions/v1/wa?hook=1';
+  const ok = (k) => has(k) ? '<span class="chip ok">বসানো আছে</span>' : '<span class="chip warn">দেওয়া হয়নি</span>';
+  const copyBox = (id, v) => `<div class="row" style="gap:6px"><input id="${id}" readonly value="${esc(v)}" style="flex:1;font-size:13px"><button type="button" data-copy="${id}">কপি</button></div>`;
   P.innerHTML = `<div class="card stack">
-    <div class="row"><span class="chip ${st.configured ? 'ok' : 'warn'}">WhatsApp: ${st.configured ? 'সংযুক্ত' : 'সংযুক্ত নয়'}</span><span class="chip ${st.ai ? 'ok' : 'warn'}">AI: ${st.ai ? 'চালু' : 'চালু নয়'}</span></div>
-    <h3>সংযোগের ধাপ</h3>
-    <ol>
-      <li>Meta Business Manager-এ ব্যবসা যাচাই (ট্রেড লাইসেন্স দিয়ে) আর একটি WhatsApp Business নম্বর যোগ।</li>
-      <li>WhatsApp Manager থেকে Permanent Access Token আর Phone Number ID নিন।</li>
-      <li>এগুলো Supabase-এ গোপন সেটিং হিসেবে বসাতে হবে: <code>WA_TOKEN</code>, <code>WA_PHONE_ID</code>, <code>WA_VERIFY_TOKEN</code> (নিজের বানানো যেকোনো লেখা), <code>WA_APP_SECRET</code>, আর AI-এর জন্য <code>ANTHROPIC_API_KEY</code>। আমাকে দিলে আমি বসিয়ে দেব।</li>
-      <li>Meta-র Webhook ঘরে এই ঠিকানা দিন: <code style="word-break:break-all">${esc(st.webhook || SUPABASE_URL + '/functions/v1/wa?hook=1')}</code> আর Verify token-এ <code>WA_VERIFY_TOKEN</code>-এর লেখাটি; "messages" চালু করুন।</li>
+    <div class="row"><span class="chip ${st.configured ? 'ok' : 'warn'}">WhatsApp: ${st.configured ? 'চাবি বসানো আছে' : 'সংযুক্ত নয়'}</span><span class="chip ${st.ai ? 'ok' : 'warn'}">AI: ${st.ai ? 'চালু' : 'চালু নয়'}</span></div>
+    ${st.configured ? '<button id="tst" class="p">সংযোগ পরীক্ষা করুন</button><div id="tres"></div>' : ''}
+    ${sa ? `
+    <h3>ধাপ ১: Meta-তে কাজ (একবারই)</h3>
+    <ol class="small">
+      <li>কম্পিউটার বা ফোনের ব্রাউজারে <b>business.facebook.com</b> খুলে আপনার Facebook দিয়ে Business অ্যাকাউন্ট বানান (ব্যবসার নাম: লাবণ্য কসমেটিকস)।</li>
+      <li><b>developers.facebook.com</b> → My Apps → Create App → "Business" ধরন → তারপর WhatsApp যোগ করুন।</li>
+      <li>WhatsApp → API Setup পাতায় "Add phone number" দিয়ে ব্যবসার জন্য <b>আলাদা একটা নম্বর</b> যোগ করুন (যে নম্বরে এখন সাধারণ WhatsApp চলছে সেটা হবে না)। SMS-এ আসা কোড দিয়ে যাচাই করুন।</li>
+      <li>ওই পাতাতেই <b>Phone number ID</b> আর <b>WhatsApp Business Account ID</b> লেখা থাকে, কপি করে নিচে বসান।</li>
+      <li>স্থায়ী Token: Business Settings → Users → System users → Add (Admin) → Generate token → আপনার App বাছুন, Expire: Never, অনুমতি <code>whatsapp_business_messaging</code> আর <code>whatsapp_business_management</code> → Token কপি করে নিচে বসান।</li>
+      <li>App Secret: App-এর Settings → Basic → App secret → Show → কপি।</li>
     </ol>
-    ${can('super_admin') ? `<div class="f"><label for="c">প্রতি Marketing মেসেজের খরচ (৳, Preview-এর হিসাবের জন্য)</label><div class="row"><input id="c" type="number" step="0.01" value="${cfg?.value?.cost_per_marketing_msg_bdt ?? 0}" style="max-width:140px"><button id="sc">সেভ</button></div></div>` : ''}
+    <h3>ধাপ ২: চাবিগুলো এখানে বসান</h3>
+    <p class="hint">সেভ করার পর চাবিগুলো আর কেউ দেখতে পারবে না, আপনিও না; শুধু সার্ভার ব্যবহার করবে। বদলাতে চাইলে নতুনটা বসিয়ে আবার সেভ করুন। খালি রাখা ঘর আগের মতোই থাকবে।</p>
+    <div class="f"><label for="k1">Phone number ID ${ok('WA_PHONE_ID')}</label><input id="k1" inputmode="numeric" placeholder="${info.phone_id ? esc(info.phone_id) : 'যেমন 1234567890123'}" autocomplete="off"></div>
+    <div class="f"><label for="k2">Access Token (স্থায়ী) ${ok('WA_TOKEN')}</label><input id="k2" type="password" placeholder="EAA… দিয়ে শুরু" autocomplete="off"></div>
+    <div class="f"><label for="k3">App Secret ${ok('WA_APP_SECRET')}</label><input id="k3" type="password" autocomplete="off"></div>
+    <div class="f"><label for="k4">WhatsApp Business Account ID ${ok('WA_WABA_ID')}</label><input id="k4" inputmode="numeric" autocomplete="off"></div>
+    <div class="f"><label for="k5">AI চাবি (Anthropic API key, ইচ্ছা হলে) ${ok('ANTHROPIC_API_KEY')}</label><input id="k5" type="password" placeholder="sk-ant-…" autocomplete="off"></div>
+    <button class="p" id="sk">চাবি সেভ করুন</button>
+    <h3>ধাপ ৩: Meta-কে আমাদের ঠিকানা দিন</h3>
+    <p class="small">App → WhatsApp → Configuration → Webhook → Edit। নিচের দুটো কপি করে বসান, তারপর Verify and save। এরপর "Webhook fields"-এ <b>messages</b> Subscribe করুন।</p>
+    <label class="small">Callback URL</label>${copyBox('cu', hook)}
+    <label class="small">Verify token</label>${copyBox('vt', info.verify_token || '')}
+    <h3>ধাপ ৪: Template</h3>
+    <p class="small">দোকানদারকে প্রথম মেসেজ পাঠাতে Meta-র অনুমোদিত Template লাগে। WhatsApp Manager → Message templates-এ বানিয়ে জমা দিন, অনুমোদন হলে এখানকার "Template" ট্যাবে একই নাম দিয়ে যোগ করে "অনুমোদিত" করুন।</p>
+    ` : '<p class="hint">সংযোগের চাবি শুধু মালিক বসাতে পারবেন।</p>'}
+    ${sa ? `<div class="f"><label for="c">প্রতি Marketing মেসেজের খরচ (৳, Preview-এর হিসাবের জন্য)</label><div class="row"><input id="c" type="number" step="0.01" value="${cfg?.value?.cost_per_marketing_msg_bdt ?? 0}" style="max-width:140px"><button id="sc">সেভ</button></div></div>` : ''}
   </div>`;
+  P.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => {
+    const i = P.querySelector('#' + b.dataset.copy);
+    try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand('copy'); }
+    toast('কপি হয়েছে');
+  });
   const sc = P.querySelector('#sc'); if (sc) sc.onclick = async () => {
     const { error } = await sb.from('app_settings').upsert({ key: 'whatsapp', value: { ...(cfg?.value || {}), cost_per_marketing_msg_bdt: +P.querySelector('#c').value } }); toast(error ? errMsg(error) : 'সেভ হয়েছে');
+  };
+  const sk = P.querySelector('#sk'); if (sk) sk.onclick = async () => {
+    const v = (i) => P.querySelector('#' + i).value.trim();
+    if (v('k1') && !/^\d{6,}$/.test(v('k1'))) return toast('Phone number ID শুধু সংখ্যা হয়');
+    if (v('k4') && !/^\d{6,}$/.test(v('k4'))) return toast('Business Account ID শুধু সংখ্যা হয়');
+    const p = { WA_PHONE_ID: v('k1'), WA_TOKEN: v('k2'), WA_APP_SECRET: v('k3'), WA_WABA_ID: v('k4'), ANTHROPIC_API_KEY: v('k5') };
+    if (!Object.values(p).some(Boolean)) return toast('কোনো ঘরে কিছু লেখা হয়নি');
+    sk.disabled = true;
+    const { error } = await sb.rpc('set_private_settings', { p });
+    sk.disabled = false;
+    if (error) return toast(errMsg(error));
+    toast('চাবি সেভ হয়েছে');
+    const ns = await callFn('wa', { action: 'status' }).catch(() => st);
+    set(P, ns);
+  };
+  const tst = P.querySelector('#tst'); if (tst) tst.onclick = async () => {
+    const out = P.querySelector('#tres'); tst.disabled = true; out.innerHTML = '<p class="hint">Meta-র সাথে কথা বলা হচ্ছে…</p>';
+    const r = await callFn('wa', { action: 'test' }).catch((x) => ({ ok: false, error: errMsg(x) }));
+    tst.disabled = false;
+    out.innerHTML = r.ok
+      ? `<div class="card" style="border-color:#1a7f37">✅ সংযোগ ঠিক আছে। নম্বর: <b>${esc(r.number || '')}</b>${r.name ? ` · নাম: ${esc(r.name)}` : ''}${r.quality ? ` · মান: ${esc(r.quality)}` : ''}</div>`
+      : `<div class="card" style="border-color:#c0392b">❌ সংযোগ হয়নি: ${esc(r.error || 'অজানা সমস্যা')}<br><span class="small">Token বা Phone number ID ভুল হতে পারে, বা Token-এর মেয়াদ শেষ।</span></div>`;
   };
 }
