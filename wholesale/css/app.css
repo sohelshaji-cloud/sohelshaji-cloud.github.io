@@ -145,3 +145,10 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 button.item{cursor:pointer;background:var(--card,inherit)}
 .item.sel{outline:2px solid #c0392b;outline-offset:-2px}
 details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
+.tiles{display:grid;gap:10px;margin:0 0 14px}
+.tg{background:var(--card,#fff);border:1px solid var(--line,#e5e5e5);border-radius:14px;padding:10px}
+.tg h3{margin:0 0 8px;font-size:14px;opacity:.75}
+.tg a{display:inline-flex;flex-direction:column;justify-content:center;min-height:54px;min-width:calc(33% - 6px);margin:0 4px 6px 0;padding:8px 10px;border:1px solid var(--line,#e5e5e5);border-radius:12px;text-decoration:none;color:inherit;font-weight:600;vertical-align:top}
+.tg a small{font-weight:400;opacity:.7;font-size:12px}
+.tg a.hot{background:var(--brand,#9d1d4f);color:#fff;border-color:var(--brand,#9d1d4f)}
+@media(min-width:860px){.tiles{grid-template-columns:1fr 1fr}}

@@ -36,7 +36,7 @@ export async function list(tab = 'in') {
     <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>
     <a href="#/products/other" class="${tab === 'other' ? 'on' : ''}">অন্যান্য পণ্য (${bn(others.length)})</a>
   </div>
-  ${tab === 'other' ? '<p class="hint">যেসব পণ্যের মাল এখন গুদামে নেই: অর্ডার করা হয়েছে, আসছে, বা এখনো কেনা হয়নি।</p>' : stockRole ? '<p class="hint">পণ্যের উপর চাপ দিলে স্টক বাড়ানো-কমানো যাবে।</p>' : ''}
+  ${tab === 'other' ? (stockRole ? '<p class="hint">যেসব পণ্যের মাল এখন গুদামে নেই। পণ্যে চাপ দিলে "আসছে মাল" যোগ, বদল বা মুছতে পারবেন, আর মাল এলে "এসে গেছে" চাপলেই স্টকে উঠবে।</p>' : '<p class="hint">যেসব পণ্যের মাল এখন গুদামে নেই।</p>') : stockRole ? '<p class="hint">পণ্যে চাপ দিলে স্টক বাড়ানো-কমানো আর আসছে মাল দেখা যাবে।</p>' : ''}
   <div class="filters"><input id="q" placeholder="পণ্যের নাম, ব্র্যান্ড বা SKU"></div>
   <div id="res" class="list"></div>`;
   let selecting = false; const SEL = new Set();
@@ -90,8 +90,11 @@ async function removeProducts(ps) {
 // quick stock change for one product: every batch gets − / + and an exact count box
 async function productSheet(x, items, tab) {
   const admin = can('super_admin');
-  const { data: bs, error } = await sb.from('batch_stock').select('*').eq('product_id', x.id).order('expiry_date', { ascending: true, nullsFirst: false });
+  const [{ data: bs, error }, { data: inc }] = await Promise.all([
+    sb.from('batch_stock').select('*').eq('product_id', x.id).order('expiry_date', { ascending: true, nullsFirst: false }),
+    sb.rpc('incoming_items', { p_product: x.id })]);
   if (error) return toast(errMsg(error));
+  const editInc = can('super_admin', 'manager');
   const batches = (bs || []).filter((b) => b.on_hand !== 0 || b.reserved !== 0);
   const all = bs || [];
   const rows = (batches.length ? batches : all.slice(-1));
@@ -106,12 +109,19 @@ async function productSheet(x, items, tab) {
         <input type="number" inputmode="numeric" class="cnt" value="${b.on_hand}" data-old="${b.on_hand}" data-min="${b.reserved}" aria-label="হাতে মোট পিস" style="max-width:110px;text-align:center;font-size:18px">
         <button type="button" class="step" data-d="1" aria-label="বাড়ান" style="min-width:48px;font-size:22px">+</button>
         <span class="chg s"></span>
-      </div></div>`).join('') : '<p class="hint">এই পণ্যের কোনো Batch এখনো গুদামে ঢোকেনি। নিচের "নতুন মাল / Batch" চাপুন।</p>'}
+      </div></div>`).join('') : '<p class="hint">এই পণ্যের মাল এখনো গুদামে নেই।</p>'}
     ${rows.length ? `<div class="f"><label for="why">কারণ</label><select id="why">
       <option value="auto">নিজে থেকে (বাড়লে নতুন মাল, কমলে গণনা সমন্বয়)</option>
       <option value="stock_in">নতুন মাল ঢুকল</option><option value="return_in">ফেরত মাল ঢুকল</option>
       <option value="damage">নষ্ট / হারানো মাল বাদ</option><option value="adjust">গণনা সমন্বয়</option></select></div>
     <div class="f"><label for="nt">নোট (ইচ্ছা হলে)</label><input id="nt"></div>` : ''}
+    <div class="card" style="margin:12px 0;padding:10px;border-style:dashed">
+      <div class="row" style="justify-content:space-between"><b>আসছে মাল</b>${editInc ? '<button type="button" id="ia">+ আসছে যোগ করুন</button>' : ''}</div>
+      ${(inc || []).length ? inc.map((r) => `<div class="row" style="justify-content:space-between;gap:6px;margin-top:8px;flex-wrap:wrap" data-i="${r.item_id}" data-q="${r.qty}" data-c="${r.cost_bdt ?? ''}" data-r="${esc(r.reference)}">
+        <span>${bn(r.qty)} পিস · ${esc(r.reference)}${r.cost_bdt ? ` · ক্রয় ৳${bn(r.cost_bdt)}/পিস` : ''}</span>
+        <span class="row" style="gap:6px"><button type="button" class="p" data-act="rcv">এসে গেছে</button>${editInc ? '<button type="button" data-act="ed">বদলান</button><button type="button" data-act="del" style="color:#c0392b">মুছুন</button>' : ''}</span></div>`).join('') : '<p class="hint" style="margin:6px 0 0">এই পণ্যের কোনো মাল আসার পথে নেই।</p>'}
+      <div id="incf"></div>
+    </div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a><button id="dp" type="button" style="color:#c0392b">মুছুন</button>` : ''}</div>
       <div class="row" style="gap:8px"><button id="c" type="button">বন্ধ</button>${rows.length ? '<button class="p" id="s" type="button">সেভ</button>' : ''}</div>
@@ -131,6 +141,41 @@ async function productSheet(x, items, tab) {
     m.querySelector('#nb').onclick = () => { closeModal(); stockModal(items, x.id, tab); };
     m.querySelector('a.btn')?.addEventListener('click', closeModal);
     const dp = m.querySelector('#dp'); if (dp) dp.onclick = async () => { closeModal(); if (await removeProducts([x])) list(tab); };
+    // incoming goods: add / change / delete / arrived
+    const F = m.querySelector('#incf');
+    const done = (msg) => { closeModal(); toast(msg); list(tab); };
+    const form = (title, fields, onOk) => {
+      F.innerHTML = `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#ddd)"><b>${title}</b>${fields}
+        <div class="row" style="gap:8px;justify-content:flex-end;margin-top:8px"><button type="button" id="ix">বাতিল</button><button type="button" class="p" id="ik">ঠিক আছে</button></div></div>`;
+      F.querySelector('#ix').onclick = () => { F.innerHTML = ''; };
+      F.querySelector('#ik').onclick = async () => { const b = F.querySelector('#ik'); b.disabled = true; const e = await onOk(); if (e) { b.disabled = false; toast(errMsg(e)); } };
+      F.querySelector('input')?.focus();
+    };
+    const fld = (id, label, val = '', type = 'number', extra = '') => `<div class="f" style="margin:8px 0 0"><label for="${id}">${label}</label><input id="${id}" type="${type}" ${type === 'number' ? 'inputmode="numeric"' : ''} value="${esc(String(val))}" ${extra}></div>`;
+    const v = (id) => F.querySelector('#' + id).value.trim();
+    const ia = m.querySelector('#ia');
+    if (ia) ia.onclick = () => form('নতুন আসছে মাল', fld('iq', 'কত পিস আসছে') + fld('ic', 'ক্রয়মূল্য প্রতি পিস ৳ (জানা থাকলে)') + fld('ir', 'অর্ডারের নাম (যেমন ORD-03)', '', 'text'), async () => {
+      if (!(+v('iq') > 0)) return { message: 'কত পিস আসছে লিখুন' };
+      const { error: e } = await sb.rpc('save_incoming', { p_item: null, p_product: x.id, p_qty: +v('iq'), p_cost_bdt: v('ic') ? +v('ic') : null, p_ref: v('ir') || null });
+      if (!e) done('আসছে মাল যোগ হয়েছে'); return e;
+    });
+    m.querySelectorAll('[data-i] [data-act]').forEach((b) => b.onclick = async () => {
+      const row = b.closest('[data-i]'), id = +row.dataset.i, q = +row.dataset.q;
+      if (b.dataset.act === 'ed') form('আসছে মাল বদলান', fld('iq', 'কত পিস আসছে', q) + fld('ic', 'ক্রয়মূল্য প্রতি পিস ৳', row.dataset.c), async () => {
+        if (!(+v('iq') > 0)) return { message: 'পরিমাণ লিখুন' };
+        const { error: e } = await sb.rpc('save_incoming', { p_item: id, p_product: x.id, p_qty: +v('iq'), p_cost_bdt: v('ic') ? +v('ic') : null, p_ref: null });
+        if (!e) done('বদলানো হয়েছে'); return e;
+      });
+      if (b.dataset.act === 'rcv') form('মাল এসে গেছে, স্টকে তুলুন', fld('iq', 'আসলে কত পিস পেয়েছেন', q) + fld('ie', 'মেয়াদ শেষের তারিখ (জানা থাকলে)', '', 'date'), async () => {
+        if (v('iq') === '' || +v('iq') < 0) return { message: 'কত পিস পেয়েছেন লিখুন' };
+        const { error: e } = await sb.rpc('receive_incoming', { p_item: id, p_qty: +v('iq'), p_expiry: v('ie') || null });
+        if (!e) done(`${bn(+v('iq'))} পিস স্টকে উঠেছে`); return e;
+      });
+      if (b.dataset.act === 'del') form(`${bn(q)} পিস আসছে মাল মুছবেন? (অর্ডার বাতিল হলে)`, '', async () => {
+        const { error: e } = await sb.rpc('delete_incoming', { p_item: id });
+        if (!e) done('আসছে মাল মুছে ফেলা হয়েছে'); return e;
+      });
+    });
     const sv = m.querySelector('#s');
     if (sv) sv.onclick = async () => {
       const why = m.querySelector('#why').value, note = m.querySelector('#nt').value.trim() || null, ins = [];

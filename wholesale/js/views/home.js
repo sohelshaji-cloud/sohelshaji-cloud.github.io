@@ -24,7 +24,12 @@ async function admin() {
   const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
   V().innerHTML = `
   <div class="top"><h1>Dashboard</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div>
-  ${can('super_admin', 'manager') ? `<div class="quick">${can('super_admin') ? '<a class="btn p" href="#/staff">+ কর্মচারী যোগ</a>' : ''}<a class="btn" href="#/shops/new">+ নতুন দোকান</a><a class="btn" href="#/orders/new">+ নতুন অর্ডার</a><a class="btn" href="#/whatsapp">WhatsApp</a>${can('super_admin') ? '<a class="btn" href="#/accounts">হিসাব</a>' : ''}<a class="btn" href="#/assistant">AI সহকারী</a></div>` : ''}
+  ${can('super_admin', 'manager') ? `<div class="tiles">
+    <div class="tg"><h3>দোকান</h3><a href="#/shops/new">+ নতুন দোকান</a><a href="#/shops">দোকানের তালিকা<small>এডিট / মুছুন</small></a><a href="#/shops/areas">এলাকা অনুযায়ী নম্বর</a></div>
+    <div class="tg"><h3>পণ্য ও স্টক</h3><a href="#/products">স্টকে আছে<small>চাপ দিয়ে +/−</small></a><a href="#/products/other">আসছে মাল<small>যোগ / বদল / মুছুন</small></a>${can('super_admin') ? '<a href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+    <div class="tg"><h3>বিক্রি</h3><a href="#/orders/new">+ নতুন অর্ডার</a><a href="#/orders">সব অর্ডার</a>${can('super_admin') ? '<a href="#/accounts">হিসাব</a>' : ''}</div>
+    <div class="tg"><h3>যোগাযোগ ও লোকজন</h3><a href="#/send" class="hot">মেসেজ পাঠান<small>জেলা / থানা / বাছাই</small></a>${can('super_admin') ? '<a href="#/staff">কর্মচারী</a>' : ''}<a href="#/assistant">AI সহকারী</a></div>
+  </div>` : ''}
   <div class="kpis">
     <div class="kpi hot"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
     <div class="kpi"><span>আজকের অর্ডার</span><b>${num(s.orders_today)}</b></div>

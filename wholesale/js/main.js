@@ -21,7 +21,7 @@ function navFor(role) {
     orders: ['#/orders', 'অর্ডার', 'order'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
     staff: ['#/staff', 'কর্মচারী', 'team'],
-    wa: ['#/whatsapp', 'WhatsApp', 'wa'],
+    wa: ['#/send', 'মেসেজ পাঠান', 'wa'],
     acc: ['#/accounts', 'হিসাব', 'money'],
     ai: ['#/assistant', 'AI সহকারী', 'ai'],
     me: ['#/me', 'আমি', 'me']
@@ -131,6 +131,7 @@ const routes = [
   [/^me$/, () => import('./views/me.js').then((m) => m.me())],
   [/^accounts$/, () => import('./views/accounts.js').then((m) => m.accounts())],
   [/^whatsapp$/, () => import('./views/whatsapp.js').then((m) => m.whatsapp())],
+  [/^send$/, () => import('./views/send.js').then((m) => m.send())],
   [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())]
 ];
 
@@ -220,7 +221,7 @@ async function onSession(session) {
   queue.flush();
   if (changed) render();
   // fetch every page's code in the background so later taps open without waiting
-  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'whatsapp', 'staff', 'assistant'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
+  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
 }
 
