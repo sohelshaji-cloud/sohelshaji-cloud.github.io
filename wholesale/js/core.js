@@ -23,7 +23,11 @@ export function normPhone(p) {
   if (d.length === 10 && d.startsWith('1')) d = '0' + d;
   return /^01[3-9]\d{8}$/.test(d) ? d : null;
 }
-export const showPhone = (p) => p ? bn(String(p).replace('+88', '')) : '';
+// shown everywhere in international form so it can be saved from abroad: +880 1712-345678
+export const showPhone = (p) => { const n = normPhone(p); return n ? `+880 ${n.slice(1, 5)}-${n.slice(5)}` : (p || ''); };
+export const localPhone = (p) => normPhone(p) || '';
+// phone input with a fixed Bangladesh country code in front
+export const telInput = (id, value = '', extra = '') => `<div class="tel"><span>🇧🇩 +880</span><input id="${id}" inputmode="tel" autocomplete="tel" placeholder="1712-345678" value="${esc(localPhone(value) ? localPhone(value).slice(1) : '')}" ${extra}></div>`;
 
 // ---------- labels ----------
 export const L = {

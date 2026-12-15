@@ -1,4 +1,4 @@
-import { sb, state, bn, num, money, esc, toast, errMsg, can, L, loadGeo, geoName, normPhone, showPhone, getGPS, shrinkImage, uploadShopPhoto, photoUrl, queue, blobToDataURL, dt, dtt, orderChip, interestChip, modal, closeModal, toCSV, download } from '../core.js';
+import { telInput, sb, state, bn, num, money, esc, toast, errMsg, can, L, loadGeo, geoName, normPhone, showPhone, getGPS, shrinkImage, uploadShopPhoto, photoUrl, queue, blobToDataURL, dt, dtt, orderChip, interestChip, modal, closeModal, toCSV, download } from '../core.js';
 
 const V = () => document.getElementById('view');
 const opt = (arr, sel, ph) => `${ph ? `<option value="">${ph}</option>` : ''}${arr.map((x) => `<option value="${x.id}" ${String(x.id) === String(sel) ? 'selected' : ''}>${esc(x.name_bn || x.name || x.full_name)}</option>`).join('')}`;
@@ -95,8 +95,8 @@ export async function form(id) {
     <div class="fgrid">
       <div class="f"><label for="name">দোকানের নাম *</label><input id="name" required value="${esc(s.name)}"></div>
       <div class="f"><label for="owner">মালিকের নাম</label><input id="owner" value="${esc(s.owner_name)}"></div>
-      <div class="f"><label for="wa">WhatsApp নম্বর *</label><input id="wa" inputmode="tel" placeholder="01XXXXXXXXX" required value="${esc(showPhone(s.whatsapp))}"><div id="dup"></div></div>
-      <div class="f"><label for="mob">অন্য মোবাইল নম্বর</label><input id="mob" inputmode="tel" value="${esc(showPhone(s.mobile))}"></div>
+      <div class="f"><label for="wa">WhatsApp নম্বর *</label>${telInput('wa', s.whatsapp, 'required')}<div id="dup"></div></div>
+      <div class="f"><label for="mob">অন্য মোবাইল নম্বর</label>${telInput('mob', s.mobile)}</div>
       <div class="f"><label for="div">বিভাগ</label><select id="div">${opt(geo.div, divSel, 'বাছাই করুন')}</select></div>
       <div class="f"><label for="dis">জেলা</label><select id="dis"></select></div>
       <div class="f"><label for="upa">উপজেলা</label><select id="upa"></select></div>
@@ -145,7 +145,7 @@ export async function form(id) {
     const v = $('wa').value.trim(); if (v.length < 6) return;
     dt0 = setTimeout(async () => {
       const p = normPhone(v);
-      if (!p) { dupBad = true; $('dup').innerHTML = '<div class="dup bad">নম্বর ঠিক নেই — ১১ সংখ্যার 01XXXXXXXXX দিন</div>'; return; }
+      if (!p) { dupBad = true; $('dup').innerHTML = '<div class="dup bad">নম্বর ঠিক নেই — +880-এর পরে ১০ সংখ্যা দিন (যেমন 1712345678), অথবা 01712345678</div>'; return; }
       if (id && '+88' + p === s.whatsapp) return;
       if (!navigator.onLine) { $('dup').innerHTML = '<div class="dup ok">নম্বর ঠিক আছে (নেট এলে Duplicate চেক হবে)</div>'; return; }
       const { data } = await sb.rpc('check_duplicate_shop', { p_whatsapp: p });

@@ -1,4 +1,4 @@
-import { sb, state, esc, toast, errMsg, queue, L, SUPABASE_URL, SUPABASE_KEY, normPhone, loadGeo } from './core.js';
+import { telInput, sb, state, esc, toast, errMsg, queue, L, SUPABASE_URL, SUPABASE_KEY, normPhone, loadGeo } from './core.js';
 
 const I = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -80,7 +80,7 @@ async function showLogin() {
       <p class="muted small">এখনো কোনো Super Admin নেই। আপনার নম্বর আর পাসওয়ার্ড দিয়ে মালিকের অ্যাকাউন্ট তৈরি করুন। এটা শুধু একবারই করা যায়।</p>
       <form id="f">
         <div class="f"><label for="n">আপনার নাম</label><input id="n" required></div>
-        <div class="f"><label for="p">মোবাইল নম্বর (লগইন)</label><input id="p" inputmode="tel" placeholder="01XXXXXXXXX" required></div>
+        <div class="f"><label for="p">মোবাইল নম্বর (লগইন)</label>${telInput('p', '', 'required')}</div>
         <div class="f"><label for="w">পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="w" type="password" minlength="8" required></div>
         <button class="p wide">মালিকের অ্যাকাউন্ট তৈরি করুন</button><p id="e" class="err small"></p>
       </form>`);
@@ -98,7 +98,7 @@ async function showLogin() {
   }
   app.innerHTML = authShell(`
     <form id="f">
-      <div class="f"><label for="p">মোবাইল নম্বর</label><input id="p" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX" required></div>
+      <div class="f"><label for="p">মোবাইল নম্বর</label>${telInput('p', '', 'autocomplete="username" required')}</div>
       <div class="f"><label for="w">পাসওয়ার্ড</label><input id="w" type="password" autocomplete="current-password" required></div>
       <button class="p wide">লগইন</button><p id="e" class="err small"></p>
       <p class="muted small">অ্যাকাউন্ট নেই? মালিকের কাছ থেকে নম্বর আর পাসওয়ার্ড নিন।</p>

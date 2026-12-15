@@ -1,4 +1,4 @@
-import { sb, state, bn, esc, toast, errMsg, can, L, normPhone, showPhone, modal, closeModal, confirmBox, loadGeo } from '../core.js';
+import { telInput, sb, state, bn, esc, toast, errMsg, can, L, normPhone, showPhone, modal, closeModal, confirmBox, loadGeo } from '../core.js';
 import { fnCall } from '../main.js';
 
 const V = () => document.getElementById('view');
@@ -30,7 +30,7 @@ const roleOpts = (sel) => Object.entries(L.role).map(([k, v]) => `<option value=
 function addModal() {
   modal(`<h2>নতুন কর্মচারী</h2>
     <div class="f"><label for="n">নাম</label><input id="n"></div>
-    <div class="f"><label for="p">মোবাইল নম্বর (এটা দিয়ে লগইন করবে)</label><input id="p" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+    <div class="f"><label for="p">মোবাইল নম্বর (এটা দিয়ে লগইন করবে)</label>${telInput('p')}</div>
     <div class="f"><label for="r">দায়িত্ব</label><select id="r">${roleOpts('marketing')}</select></div>
     <div class="f"><label for="w">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="w" value="${Math.random().toString(36).slice(2, 10)}"></div>
     <p class="hint">নম্বর আর পাসওয়ার্ড কর্মচারীকে জানিয়ে দিন। অ্যাপের লিংক: ${esc(location.origin + location.pathname)}</p>
@@ -43,7 +43,7 @@ function addModal() {
       $('s').disabled = true;
       try {
         await fnCall({ action: 'create', phone, full_name: $('n').value.trim(), role: $('r').value, password: $('w').value }, true);
-        const txt = `লাবণ্য পাইকারি অ্যাপ\nলিংক: ${location.origin + location.pathname}\nনম্বর: ${phone}\nপাসওয়ার্ড: ${$('w').value}`;
+        const txt = `লাবণ্য পাইকারি অ্যাপ\nলিংক: ${location.origin + location.pathname}\nলগইন নম্বর: ${phone}\nপাসওয়ার্ড: ${$('w').value}`;
         m.innerHTML = `<h2>অ্যাকাউন্ট তৈরি হয়েছে</h2><p>নিচের তথ্য কর্মচারীকে WhatsApp-এ পাঠিয়ে দিন:</p><pre style="white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:10px">${esc(txt)}</pre>
           <div class="row" style="justify-content:flex-end"><a class="btn" href="https://wa.me/88${phone}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp-এ পাঠান</a><button class="p" id="ok">ঠিক আছে</button></div>`;
         m.querySelector('#ok').onclick = () => { closeModal(); list(); };

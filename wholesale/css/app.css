@@ -135,3 +135,7 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 .item>svg{width:22px;height:22px;flex:none;color:var(--brand)}
 .quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .quick .btn{flex:1 1 140px}
+.tel{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.tel span{display:flex;align-items:center;padding:0 10px;background:var(--soft);color:var(--brand);font-weight:600;white-space:nowrap;border-right:1px solid var(--line)}
+.tel input{border:0;border-radius:0;flex:1}
+.tel:focus-within{outline:2px solid var(--brand);outline-offset:1px}
