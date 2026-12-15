@@ -116,6 +116,7 @@ async function showLogin(setup) {
 const routes = [
   [/^$/, () => import('./views/home.js').then((m) => m.home())],
   [/^shops$/, () => import('./views/shops.js').then((m) => m.list())],
+  [/^shops\/areas$/, () => import('./views/shops.js').then((m) => m.areas())],
   [/^shops\/new$/, () => import('./views/shops.js').then((m) => m.form())],
   [/^shops\/(\d+)\/edit$/, (id) => import('./views/shops.js').then((m) => m.form(+id))],
   [/^shops\/(\d+)$/, (id) => import('./views/shops.js').then((m) => m.detail(+id))],

@@ -1,4 +1,4 @@
-import { sb, bn, num, money, esc, toast, errMsg, can, dt, modal, closeModal, SUPABASE_URL } from '../core.js';
+import { confirmBox, sb, bn, num, money, esc, toast, errMsg, can, dt, modal, closeModal, SUPABASE_URL } from '../core.js';
 
 const V = () => document.getElementById('view');
 // a full link (e.g. photos kept with the app) is used as is; otherwise it is a file in Supabase storage
@@ -30,7 +30,8 @@ export async function list(tab = 'in') {
   const shown = tab === 'other' ? others : inStock;
   V().innerHTML = `
   <div class="top"><h1>${can('warehouse') ? 'স্টক' : 'পণ্য ও স্টক'}</h1>
-    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
   <div class="seg" style="margin-bottom:10px">
     <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>
     <a href="#/products/other" class="${tab === 'other' ? 'on' : ''}">অন্যান্য পণ্য (${bn(others.length)})</a>
@@ -38,12 +39,14 @@ export async function list(tab = 'in') {
   ${tab === 'other' ? '<p class="hint">যেসব পণ্যের মাল এখন গুদামে নেই: অর্ডার করা হয়েছে, আসছে, বা এখনো কেনা হয়নি।</p>' : stockRole ? '<p class="hint">পণ্যের উপর চাপ দিলে স্টক বাড়ানো-কমানো যাবে।</p>' : ''}
   <div class="filters"><input id="q" placeholder="পণ্যের নাম, ব্র্যান্ড বা SKU"></div>
   <div id="res" class="list"></div>`;
+  let selecting = false; const SEL = new Set();
   const draw = (q = '') => {
     const f = shown.filter((x) => !q || `${x.name} ${x.brand} ${x.sku}`.toLowerCase().includes(q.toLowerCase()));
     const tap = stockRole || admin;
     document.getElementById('res').innerHTML = f.length ? f.map((x) => {
       const low = x.min_stock > 0 && x.stock.available < x.min_stock;
-      return `<${tap ? `button type="button" data-id="${x.id}"` : 'div'} class="item"${tap ? ' style="width:100%;text-align:left;font:inherit;color:inherit"' : ''}>
+      return `<${tap ? `button type="button" data-id="${x.id}"` : 'div'} class="item${SEL.has(x.id) ? ' sel' : ''}"${tap ? ' style="width:100%;text-align:left;font:inherit;color:inherit"' : ''}>
+        ${selecting ? `<input type="checkbox" tabindex="-1" style="width:22px;min-height:22px;flex:none" ${SEL.has(x.id) ? 'checked' : ''} aria-label="বাছাই">` : ''}
         ${x.image_path ? `<img loading="lazy" decoding="async" src="${esc(media(x.image_path))}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : ''}
         <div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand)} ${esc(x.size || '')} · ${esc(x.sku)}</div><div class="s">${tierText(x.tiers)}</div></div>
         <div style="text-align:right"><span class="chip ${x.stock.available <= 0 ? 'bad' : low ? 'warn' : 'ok'}">স্টক ${num(x.stock.available)}</span>
@@ -51,12 +54,37 @@ export async function list(tab = 'in') {
       </${tap ? 'button' : 'div'}>`;
     }).join('') : `<div class="empty">${shown.length ? 'কিছু পাওয়া যায়নি' : tab === 'other' ? 'সব পণ্যই স্টকে আছে' : 'এখন কোনো পণ্যের স্টক নেই'}</div>`;
     document.querySelectorAll('#res [data-id]').forEach((el) => {
-      el.onclick = () => { const x = items.find((i) => i.id === +el.dataset.id); stockRole ? productSheet(x, items, tab) : (location.hash = `#/products/${x.id}`); };
+      el.onclick = () => {
+        if (selecting) { const id = +el.dataset.id; SEL.has(id) ? SEL.delete(id) : SEL.add(id); el.classList.toggle('sel', SEL.has(id)); el.querySelector('input').checked = SEL.has(id); document.getElementById('selc').textContent = `${bn(SEL.size)}টি বাছাই করা`; return; }
+        const x = items.find((i) => i.id === +el.dataset.id); stockRole ? productSheet(x, items, tab) : (location.hash = `#/products/${x.id}`); };
     });
   };
   draw();
   document.getElementById('q').oninput = (e) => draw(e.target.value);
+  if (admin) {
+    const $ = (i) => document.getElementById(i), bar = $('selbar');
+    $('selm').onclick = () => { selecting = true; SEL.clear(); $('selc').textContent = '০টি বাছাই করা'; bar.style.display = 'flex'; draw($('q').value); };
+    $('selx').onclick = () => { selecting = false; SEL.clear(); bar.style.display = 'none'; draw($('q').value); };
+    $('seld').onclick = async () => { if (!SEL.size) return toast('আগে পণ্য বাছাই করুন'); if (await removeProducts(items.filter((x) => SEL.has(x.id)))) list(tab); };
+  }
   if (stockRole) document.getElementById('sin').onclick = () => stockModal(items, null, tab);
+}
+
+// owner only: a product never stocked or ordered is removed; otherwise it is taken off the list and history is kept
+async function removeProducts(ps) {
+  const stocked = ps.filter((x) => x.stock.on_hand > 0);
+  const msg = (ps.length === 1 ? `"${ps[0].name}" পণ্যটি মুছবেন?` : `বাছাই করা ${bn(ps.length)}টি পণ্য মুছবেন?`) +
+    (stocked.length ? ` সাবধান: ${stocked.map((x) => `${x.name} (${bn(x.stock.on_hand)} পিস)`).join(', ')} এখনো গুদামে আছে, মুছলে আর বিক্রির তালিকায় দেখাবে না।` : '') +
+    ' যে পণ্যের কোনো অর্ডার বা স্টকের হিসাব নেই সেটি পুরো মুছে যাবে, বাকিগুলো তালিকা থেকে সরানো হবে কিন্তু পুরোনো হিসাব থাকবে।';
+  if (!(await confirmBox(msg, 'মুছুন'))) return false;
+  let del = 0, hid = 0;
+  for (const x of ps) {
+    const { data, error } = await sb.rpc('delete_product', { p_id: x.id });
+    if (error) { toast(errMsg(error)); break; }
+    data === 'deleted' ? del++ : hid++;
+  }
+  toast([del ? `${bn(del)}টি মুছে গেছে` : '', hid ? `${bn(hid)}টি তালিকা থেকে সরানো হয়েছে` : ''].filter(Boolean).join(', '));
+  return del + hid > 0;
 }
 
 // quick stock change for one product: every batch gets − / + and an exact count box
@@ -85,7 +113,7 @@ async function productSheet(x, items, tab) {
       <option value="damage">নষ্ট / হারানো মাল বাদ</option><option value="adjust">গণনা সমন্বয়</option></select></div>
     <div class="f"><label for="nt">নোট (ইচ্ছা হলে)</label><input id="nt"></div>` : ''}
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a>` : ''}</div>
+      <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a><button id="dp" type="button" style="color:#c0392b">মুছুন</button>` : ''}</div>
       <div class="row" style="gap:8px"><button id="c" type="button">বন্ধ</button>${rows.length ? '<button class="p" id="s" type="button">সেভ</button>' : ''}</div>
     </div>`, (m) => {
     const upd = (card) => {
@@ -102,6 +130,7 @@ async function productSheet(x, items, tab) {
     m.querySelector('#c').onclick = closeModal;
     m.querySelector('#nb').onclick = () => { closeModal(); stockModal(items, x.id, tab); };
     m.querySelector('a.btn')?.addEventListener('click', closeModal);
+    const dp = m.querySelector('#dp'); if (dp) dp.onclick = async () => { closeModal(); if (await removeProducts([x])) list(tab); };
     const sv = m.querySelector('#s');
     if (sv) sv.onclick = async () => {
       const why = m.querySelector('#why').value, note = m.querySelector('#nt').value.trim() || null, ins = [];
@@ -194,8 +223,13 @@ export async function form(id) {
     <p class="hint">শেষ ঘরের "পর্যন্ত" খালি রাখলে মানে তার বেশি সব পরিমাণ। কর্মচারী দাম বদলাতে পারবে না, এই দামই নিজে থেকে বসবে।</p>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="act" style="width:auto;min-height:0" ${p.active ? 'checked' : ''}> বিক্রির তালিকায় দেখাবে</label>
     <button class="p wide" id="sv">সেভ করুন</button><p id="e" class="err"></p>
+    ${id ? '<button type="button" class="wide" id="dl" style="margin-top:8px;color:#c0392b">এই পণ্য মুছুন</button>' : ''}
   </form>`;
   const $ = (i) => document.getElementById(i);
+  if ($('dl')) $('dl').onclick = async () => {
+    const it = (await catalog()).find((x) => x.id === id) || { id, name: p.name, stock: { on_hand: 0 } };
+    if (await removeProducts([it])) location.hash = '#/products';
+  };
   $('f').onsubmit = async (e) => {
     e.preventDefault(); $('sv').disabled = true; $('e').textContent = '';
     try {

@@ -1,16 +1,18 @@
-import { telInput, sb, state, bn, num, money, esc, toast, errMsg, can, L, loadGeo, geoName, normPhone, showPhone, getGPS, shrinkImage, uploadShopPhoto, photoUrl, queue, blobToDataURL, dt, dtt, orderChip, interestChip, modal, closeModal, toCSV, download } from '../core.js';
+import { confirmBox, telInput, sb, state, bn, num, money, esc, toast, errMsg, can, L, loadGeo, geoName, normPhone, showPhone, getGPS, shrinkImage, uploadShopPhoto, photoUrl, queue, blobToDataURL, dt, dtt, orderChip, interestChip, modal, closeModal, toCSV, download } from '../core.js';
 
 const V = () => document.getElementById('view');
 const opt = (arr, sel, ph) => `${ph ? `<option value="">${ph}</option>` : ''}${arr.map((x) => `<option value="${x.id}" ${String(x.id) === String(sel) ? 'selected' : ''}>${esc(x.name_bn || x.name || x.full_name)}</option>`).join('')}`;
 
 // ---------------- list ----------------
+let selecting = false; const SEL = new Set();
 const F = { q: '', div: '', dis: '', upa: '', interest: '', cat: '', emp: '' };
 export async function list() {
   const geo = await loadGeo();
   let emps = [];
   if (can('super_admin', 'manager')) emps = (await sb.from('profiles').select('id,full_name').eq('role', 'marketing').order('full_name')).data || [];
   V().innerHTML = `
-  <div class="top"><h1>দোকান</h1>${can('super_admin') ? '<button id="imp">Excel থেকে আনুন</button><button id="exp">Excel-এ নামান</button>' : ''}</div>
+  <div class="top"><h1>দোকান</h1><a class="btn" href="#/shops/areas">এলাকা অনুযায়ী নম্বর</a>${can('super_admin') ? '<button id="imp">Excel থেকে আনুন</button><button id="exp">Excel-এ নামান</button><button id="selm">বাছাই করে মুছুন</button>' : ''}</div>
+  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
   <div class="filters">
     <input id="q" placeholder="নাম বা নম্বর দিয়ে খুঁজুন" value="${esc(F.q)}">
     <select id="div">${opt(geo.div, F.div, 'সব বিভাগ')}</select>
@@ -37,12 +39,27 @@ export async function list() {
   $('cat').onchange = (e) => { F.cat = e.target.value; go(); };
   if ($('emp')) $('emp').onchange = (e) => { F.emp = e.target.value; go(); };
   if ($('exp')) $('exp').onclick = exportCSV;
+  if ($('selm')) {
+    const bar = $('selbar'), cnt = () => { $('selc').textContent = `${bn(SEL.size)}টি বাছাই করা`; };
+    $('selm').onclick = () => { selecting = true; SEL.clear(); cnt(); bar.style.display = 'flex'; search(); };
+    $('selx').onclick = () => { selecting = false; SEL.clear(); bar.style.display = 'none'; search(); };
+    $('res').addEventListener('click', (e) => {
+      if (!selecting) return; const a = e.target.closest('[data-sid]'); if (!a) return;
+      e.preventDefault(); const id = +a.dataset.sid; SEL.has(id) ? SEL.delete(id) : SEL.add(id);
+      a.classList.toggle('sel', SEL.has(id)); a.querySelector('input').checked = SEL.has(id); cnt();
+    });
+    $('seld').onclick = async () => {
+      if (!SEL.size) return toast('আগে দোকান বাছাই করুন');
+      if (!(await removeShops([...SEL]))) return;
+      selecting = false; SEL.clear(); bar.style.display = 'none'; search();
+    };
+  }
   if ($('imp')) $('imp').onclick = () => import('./shop-import.js').then((m) => m.importModal(search));
   search();
 }
 
 function query(sel = 'id,shop_code,name,owner_name,whatsapp,district_id,upazila_id,interest_level,status,category,last_order_at,total_purchase,follow_up_date,markets(name)', count = true) {
-  let q = sb.from('shops').select(sel, count ? { count: 'exact' } : undefined);
+  let q = sb.from('shops').select(sel, count ? { count: 'exact' } : undefined).is('deleted_at', null);
   if (F.q) {
     const ph = normPhone(F.q);
     q = ph ? q.eq('whatsapp', '+88' + ph) : q.or(`name.ilike.%${F.q.replace(/[%,()]/g, '')}%,owner_name.ilike.%${F.q.replace(/[%,()]/g, '')}%,shop_code.ilike.%${F.q.replace(/[%,()]/g, '')}%`);
@@ -63,7 +80,7 @@ async function search() {
   document.getElementById('cnt').textContent = `${bn(count ?? data.length)}টি দোকান${(count || 0) > 200 ? ' (প্রথম ২০০টি দেখানো হচ্ছে)' : ''}`;
   const pending = queue.all().filter((j) => j.kind === 'shop');
   res.innerHTML = pending.map((j) => `<div class="item"><div class="grow"><div class="t">${esc(j.row.name)}</div><div class="s">${showPhone(j.row.whatsapp)}</div></div><span class="chip warn">নেট এলে সেভ হবে</span></div>`).join('') +
-    (data.length ? data.map((s) => `<a class="item" href="#/shops/${s.id}"><div class="grow"><div class="t">${esc(s.name)}</div>
+    (data.length ? data.map((s) => `<a class="item${SEL.has(s.id) ? ' sel' : ''}" href="#/shops/${s.id}" data-sid="${s.id}">${selecting ? `<input type="checkbox" tabindex="-1" style="width:22px;min-height:22px;flex:none" ${SEL.has(s.id) ? 'checked' : ''} aria-label="বাছাই">` : ''}<div class="grow"><div class="t">${esc(s.name)}</div>
       <div class="s">${esc(s.owner_name || '')} · ${showPhone(s.whatsapp)} · ${esc([s.markets?.name, geoName('upa', s.upazila_id), geoName('dis', s.district_id)].filter(Boolean).join(', '))}</div></div>
       <div style="text-align:right">${interestChip(s.interest_level)}<div class="s" style="margin-top:4px">${L.category[s.category]}</div></div></a>`).join('')
       : '<div class="empty">কোনো দোকান পাওয়া যায়নি</div>');
@@ -229,7 +246,8 @@ export async function detail(id) {
   const wa = s.whatsapp.replace('+', '');
   const kindL = { visit: 'ভিজিট', call: 'কল', whatsapp: 'WhatsApp', note: 'নোট', status_change: 'Status', follow_up: 'Follow-up' };
   V().innerHTML = `
-  <div class="top"><h1>${esc(s.name)}</h1><a class="btn" href="#/shops/${id}/edit">এডিট</a></div>
+  <div class="top"><h1>${esc(s.name)}</h1><a class="btn" href="#/shops/${id}/edit">এডিট</a>${can('super_admin') ? (s.deleted_at ? '<button id="rst">ফিরিয়ে আনুন</button>' : '<button id="del" style="color:#c0392b">মুছুন</button>') : ''}</div>
+  ${s.deleted_at ? `<div class="card" style="border-color:#c0392b">এই দোকান ${dt(s.deleted_at)} তারিখে মুছে লুকানো হয়েছে। পুরোনো অর্ডারের হিসাব ঠিক রাখতে তথ্য রাখা আছে।</div>` : ''}
   <div class="grid g2">
     <div class="card stack">
       ${img ? `<img class="photo" src="${esc(img)}" alt="দোকানের ছবি">` : ''}
@@ -259,6 +277,66 @@ export async function detail(id) {
     </div>
   </div>`;
   V().querySelectorAll('[data-k]').forEach((b) => b.onclick = () => logAction(id, b.dataset.k));
+  const del = document.getElementById('del'), rst = document.getElementById('rst');
+  if (del) del.onclick = async () => { if (await removeShops([id], s.name)) location.hash = '#/shops'; };
+  if (rst) rst.onclick = async () => { const { error: e } = await sb.rpc('restore_shop', { p_id: id }); if (e) return toast(errMsg(e)); toast('দোকান ফিরিয়ে আনা হয়েছে'); detail(id); };
+}
+
+// owner only: shops with no orders are removed for good; shops with orders/dues are hidden so old accounts stay correct
+async function removeShops(ids, name) {
+  const msg = ids.length === 1 && name ? `"${name}" দোকানটি মুছবেন?` : `বাছাই করা ${bn(ids.length)}টি দোকান মুছবেন?`;
+  if (!(await confirmBox(msg + ' যে দোকানের কোনো অর্ডার নেই সেটি পুরো মুছে যাবে। অর্ডার বা বাকির হিসাব থাকলে দোকানটি তালিকা থেকে লুকানো হবে, হিসাব ঠিক থাকবে, আর তাকে WhatsApp পাঠানো বন্ধ হবে।', 'মুছুন'))) return false;
+  let del = 0, hid = 0;
+  for (const id of ids) {
+    const { data, error } = await sb.rpc('delete_shop', { p_id: id });
+    if (error) { toast(errMsg(error)); break; }
+    data === 'deleted' ? del++ : hid++;
+  }
+  toast([del ? `${bn(del)}টি মুছে গেছে` : '', hid ? `${bn(hid)}টি লুকানো হয়েছে (অর্ডার ছিল)` : ''].filter(Boolean).join(', '));
+  return del + hid > 0;
+}
+
+// ---------------- numbers grouped by area ----------------
+export async function areas() {
+  await loadGeo();
+  V().innerHTML = `<div class="top"><h1>এলাকা অনুযায়ী নম্বর</h1><a class="btn" href="#/shops">দোকানের তালিকা</a></div>
+    <div class="filters"><input id="aq" placeholder="জেলা বা উপজেলার নাম লিখুন"></div><div id="ares"><div class="empty">লোড হচ্ছে…</div></div>`;
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('shops').select('id,name,owner_name,whatsapp,division_id,district_id,upazila_id,opted_out,markets(name)').is('deleted_at', null).order('name').range(from, from + 999);
+    if (error) { document.getElementById('ares').innerHTML = `<div class="err">${esc(errMsg(error))}</div>`; return; }
+    all.push(...data); if (data.length < 1000) break;
+  }
+  const G = {};
+  for (const s of all) {
+    const dk = s.district_id || 0, uk = s.upazila_id || 0;
+    const d = (G[dk] ||= { name: geoName('dis', dk) || 'জেলা দেওয়া নেই', div: geoName('div', s.division_id) || '', upa: {}, n: 0 });
+    (d.upa[uk] ||= { name: geoName('upa', uk) || 'উপজেলা দেওয়া নেই', shops: [] }).shops.push(s); d.n++;
+  }
+  const nums = (list) => list.filter((s) => !s.opted_out).map((s) => showPhone(s.whatsapp).replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[ -]/g, ''));
+  const copy = async (list, label) => {
+    const t = nums(list).join('\n');
+    try { await navigator.clipboard.writeText(t); toast(`${label}: ${bn(nums(list).length)}টি নম্বর কপি হয়েছে`); }
+    catch { modal(`<h2>${esc(label)}</h2><textarea style="min-height:240px">${esc(t)}</textarea><div class="row" style="justify-content:flex-end"><button id="cl">বন্ধ</button></div>`, (m) => { m.querySelector('#cl').onclick = closeModal; }); }
+  };
+  const csv = (list, label) => download(`numbers-${label}.csv`, toCSV(list, [['name', 'দোকান'], ['owner_name', 'মালিক'], [(r) => nums([r])[0] || '', 'WhatsApp'], [(r) => geoName('dis', r.district_id), 'জেলা'], [(r) => geoName('upa', r.upazila_id), 'উপজেলা'], [(r) => r.markets?.name, 'বাজার']]));
+  const draw = (q = '') => {
+    const ds = Object.entries(G).sort((a, b) => b[1].n - a[1].n).filter(([, d]) => !q || d.name.includes(q) || Object.values(d.upa).some((u) => u.name.includes(q)));
+    document.getElementById('ares').innerHTML = `<p class="muted small">মোট ${bn(all.length)}টি দোকান, ${bn(Object.keys(G).length)}টি জেলায়। "নম্বর কপি" চাপলে Opt-out করা নম্বর বাদে সব নম্বর একসাথে কপি হবে।</p>` + (ds.length ? ds.map(([dk, d]) => `
+      <details class="card" style="margin-bottom:8px" ${q ? 'open' : ''}><summary class="row" style="justify-content:space-between;cursor:pointer"><b>${esc(d.name)} <span class="muted small">${esc(d.div)}</span></b><span class="chip">${bn(d.n)}টি</span></summary>
+        <div class="row" style="gap:8px;margin:8px 0"><button data-c="d${dk}">পুরো জেলার নম্বর কপি</button><button data-x="d${dk}">Excel</button></div>
+        ${Object.entries(d.upa).sort((a, b) => b[1].shops.length - a[1].shops.length).map(([uk, u]) => `
+          <details style="margin:6px 0 6px 6px"><summary class="row" style="justify-content:space-between;cursor:pointer"><span>${esc(u.name)}</span><span class="muted small">${bn(u.shops.length)}টি</span></summary>
+            <div class="row" style="gap:8px;margin:6px 0"><button data-c="u${dk}_${uk}">নম্বর কপি</button><button data-x="u${dk}_${uk}">Excel</button></div>
+            <div class="list">${u.shops.map((s) => `<div class="item"><div class="grow"><a href="#/shops/${s.id}" class="t">${esc(s.name)}</a><div class="s">${esc([s.owner_name, s.markets?.name].filter(Boolean).join(' · '))}</div></div><a class="btn" href="https://wa.me/${s.whatsapp.replace('+', '')}" target="_blank" rel="noopener">${showPhone(s.whatsapp)}</a>${s.opted_out ? '<span class="chip bad">Opt-out</span>' : ''}</div>`).join('')}</div>
+          </details>`).join('')}
+      </details>`).join('') : '<div class="empty">কোনো দোকান পাওয়া যায়নি</div>');
+    const pick = (k) => { if (k[0] === 'd') { const d = G[k.slice(1)]; return [Object.values(d.upa).flatMap((u) => u.shops), d.name]; } const [dk, uk] = k.slice(1).split('_'); const u = G[dk].upa[uk]; return [u.shops, u.name]; };
+    document.querySelectorAll('#ares [data-c]').forEach((b) => b.onclick = () => copy(...pick(b.dataset.c)));
+    document.querySelectorAll('#ares [data-x]').forEach((b) => b.onclick = () => csv(...pick(b.dataset.x)));
+  };
+  draw();
+  document.getElementById('aq').oninput = (e) => draw(e.target.value.trim());
 }
 
 function logAction(shopId, kind) {

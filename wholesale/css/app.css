@@ -143,3 +143,5 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 .seg a{flex:1;min-width:80px;text-align:center;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;text-decoration:none;color:inherit;font-weight:600}
 .seg a.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 button.item{cursor:pointer;background:var(--card,inherit)}
+.item.sel{outline:2px solid #c0392b;outline-offset:-2px}
+details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
