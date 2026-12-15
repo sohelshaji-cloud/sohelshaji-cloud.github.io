@@ -1,0 +1,89 @@
+import { sb, state, bn, money, num, esc, can, dt, orderChip, showPhone } from '../core.js';
+
+const V = () => document.getElementById('view');
+
+export async function home() {
+  if (can('super_admin', 'manager', 'accountant')) return admin();
+  if (can('marketing')) return employee();
+  if (can('warehouse')) return warehouse();
+  return '<div class="card">স্বাগতম</div>';
+}
+
+function bars(rows, key = 'c') {
+  const max = Math.max(1, ...rows.map((r) => Number(r[key])));
+  return `<div class="bars">${rows.map((r) => `<div class="row"><span>${esc(r.name)}</span><div class="bar"><i style="width:${(Number(r[key]) / max) * 100}%"></i></div><em>${num(r[key])}</em></div>`).join('')}</div>`;
+}
+
+async function admin() {
+  const [{ data: s, error }, { data: notes }] = await Promise.all([
+    sb.rpc('dashboard_stats'),
+    sb.from('notifications').select('*').is('read_at', null).order('created_at', { ascending: false }).limit(6)
+  ]);
+  if (error) throw error;
+  const max = Math.max(1, ...s.sales_14d.map((d) => Number(d.amount)));
+  const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
+  V().innerHTML = `
+  <div class="top"><h1>Dashboard</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div>
+  <div class="kpis">
+    <div class="kpi hot"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
+    <div class="kpi"><span>আজকের অর্ডার</span><b>${num(s.orders_today)}</b></div>
+    <div class="kpi"><span>মোট দোকান</span><b>${num(s.shops_total)}</b></div>
+    <div class="kpi"><span>আজ নতুন দোকান</span><b>${num(s.shops_today)}</b></div>
+    <div class="kpi"><span>WhatsApp Contact</span><b>${num(s.wa_contacts)}</b></div>
+    <div class="kpi"><span>বেশি আগ্রহী দোকান</span><b>${num(s.shops_high_interest)}</b></div>
+    <div class="kpi"><span>Pending অর্ডার</span><b>${num(s.pending)}</b></div>
+    <div class="kpi"><span>পথে আছে</span><b>${num(s.shipped)}</b></div>
+    <div class="kpi"><span>Delivered</span><b>${num(s.delivered)}</b></div>
+    <div class="kpi"><span>ফেরত</span><b>${num(s.returned)}</b></div>
+    <div class="kpi"><span>মোট বিক্রি (Delivered)</span><b>${money(s.sales_total)}</b></div>
+    <div class="kpi"><span>মোট স্টক (পিস)</span><b>${num(s.stock_units)}</b></div>
+    <div class="kpi"><span>কম স্টকের পণ্য</span><b style="color:${s.low_stock ? 'var(--bad)' : 'inherit'}">${num(s.low_stock)}</b></div>
+    <div class="kpi"><span>মার্কেটিং কর্মচারী</span><b>${num(s.employees)}</b></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3>গত ১৪ দিনের বিক্রি</h3>
+      <div class="spark">${s.sales_14d.map((d) => `<div title="${esc(d.day)}: ${money(d.amount)}" style="height:${(Number(d.amount) / max) * 100}%"></div>`).join('')}</div>
+      <div class="spark-x"><span>${dt(s.sales_14d[0]?.day)}</span><span>আজ</span></div></div>
+    <div class="card"><h3>বিভাগ অনুযায়ী দোকান</h3>${bars(s.by_division)}</div>
+    <div class="card"><h3>সবচেয়ে বেশি দোকানের ১০ জেলা</h3>${s.by_district.length ? bars(s.by_district) : '<p class="muted">এখনো কোনো দোকান যোগ হয়নি</p>'}</div>
+    <div class="card"><h3>কর্মচারীর পারফরম্যান্স</h3>
+      ${s.employee_perf.length ? `<div class="scroll"><table class="stack"><thead><tr><th>নাম</th><th>দোকান</th><th>আজ</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>
+      ${s.employee_perf.map((e) => `<tr><td>${esc(e.name)}</td><td>${num(e.shops)}</td><td>${num(e.shops_today)}</td><td>${num(e.orders)}</td><td>${money(e.sales)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কোনো কর্মচারী নেই। "কর্মচারী" পাতা থেকে যোগ করুন।</p>'}</div>
+    <div class="card"><h3>Alert</h3>${notes?.length ? `<div class="list">${notes.map((n) => `<div class="item"><div class="grow"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.body || '')}</div></div><button data-n="${n.id}" class="small">দেখেছি</button></div>`).join('')}</div>` : '<p class="muted">নতুন কোনো Alert নেই</p>'}</div>
+    <div class="card"><h3>WhatsApp Campaign</h3><p class="muted">WhatsApp Business অ্যাকাউন্ট সংযুক্ত হলে এখানে পাঠানো, পৌঁছানো আর রিপ্লাইয়ের হিসাব দেখাবে।</p></div>
+  </div>`;
+  V().querySelectorAll('[data-n]').forEach((b) => b.onclick = async () => {
+    await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', b.dataset.n); b.closest('.item').remove();
+  });
+}
+
+async function employee() {
+  const [{ data: d, error }, { data: fu }] = await Promise.all([
+    sb.rpc('my_day'),
+    sb.from('shops').select('id,name,owner_name,whatsapp,follow_up_date,interest_level').lte('follow_up_date', new Date().toISOString().slice(0, 10)).order('follow_up_date').limit(20)
+  ]);
+  if (error) throw error;
+  const t = d.target || {};
+  V().innerHTML = `
+  <div class="top"><h1>আজকের কাজ</h1><span class="who">${esc(state.profile.full_name)}</span></div>
+  <div class="kpis">
+    <div class="kpi hot"><span>আজ নতুন দোকান${t.daily_new_shops ? ` (টার্গেট ${bn(t.daily_new_shops)})` : ''}</span><b>${num(d.shops_today)}</b></div>
+    <div class="kpi"><span>আজ ভিজিট${t.daily_visits ? ` (টার্গেট ${bn(t.daily_visits)})` : ''}</span><b>${num(d.visits_today)}</b></div>
+    <div class="kpi"><span>আমার মোট দোকান</span><b>${num(d.shops_total)}</b></div>
+    <div class="kpi"><span>Follow-up বাকি</span><b>${num(d.followups_due)}</b></div>
+    <div class="kpi"><span>এ মাসের অর্ডার</span><b>${num(d.orders_month)}</b></div>
+    <div class="kpi"><span>এ মাসের বিক্রি</span><b>${money(d.sales_month)}</b></div>
+    <div class="kpi"><span>পাওনা কমিশন</span><b>${money(d.commission_pending)}</b></div>
+  </div>
+  <div class="row" style="margin:16px 0"><a class="btn p" href="#/shops/new">+ নতুন দোকান</a><a class="btn" href="#/orders/new">+ নতুন অর্ডার</a></div>
+  <div class="card"><h3>আজ যাদের Follow-up করতে হবে</h3>
+  ${fu?.length ? `<div class="list">${fu.map((s) => `<a class="item" href="#/shops/${s.id}"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${esc(s.owner_name || '')} · ${showPhone(s.whatsapp)} · ${dt(s.follow_up_date)}</div></div></a>`).join('')}</div>` : '<p class="muted">আজ কোনো Follow-up নেই</p>'}</div>`;
+}
+
+async function warehouse() {
+  const { data: o, error } = await sb.from('orders').select('id,order_no,status,created_at,total,shops(name)').in('status', ['confirmed', 'packing', 'ready_to_ship']).order('created_at');
+  if (error) throw error;
+  V().innerHTML = `
+  <div class="top"><h1>প্যাকিংয়ের তালিকা</h1></div>
+  ${o.length ? `<div class="list">${o.map((x) => `<a class="item" href="#/orders/${x.id}"><div class="grow"><div class="t">${esc(x.order_no)} · ${esc(x.shops?.name || '')}</div><div class="s">${dt(x.created_at)}</div></div>${orderChip(x.status)}</a>`).join('')}</div>` : '<div class="empty">এখন প্যাক করার মতো কোনো অর্ডার নেই</div>'}`;
+}

@@ -1,0 +1,172 @@
+import { sb, state, esc, toast, errMsg, queue, L, SUPABASE_URL, SUPABASE_KEY, normPhone, loadGeo } from './core.js';
+
+const I = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  shop: '<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',
+  order: '<path d="M6 3h12l1 18H5zM9 7v1a3 3 0 0 0 6 0V7"/>',
+  box: '<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
+  team: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+  wa: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',
+  money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+
+function navFor(role) {
+  const all = {
+    home: ['#/', role === 'marketing' || role === 'warehouse' ? 'আজ' : 'Dashboard', 'home'],
+    shops: ['#/shops', 'দোকান', 'shop'],
+    orders: ['#/orders', 'অর্ডার', 'order'],
+    products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
+    staff: ['#/staff', 'কর্মচারী', 'team'],
+    wa: ['#/whatsapp', 'WhatsApp', 'wa', true],
+    acc: ['#/accounts', 'হিসাব', 'money', true],
+    me: ['#/me', 'আমি', 'me']
+  };
+  const keys = {
+    super_admin: ['home', 'shops', 'orders', 'products', 'staff', 'wa', 'acc', 'me'],
+    manager: ['home', 'shops', 'orders', 'products', 'wa', 'me'],
+    marketing: ['home', 'shops', 'orders', 'products', 'me'],
+    warehouse: ['home', 'orders', 'products', 'me'],
+    accountant: ['home', 'orders', 'acc', 'me']
+  }[role] || ['me'];
+  return keys.map((k) => all[k]);
+}
+const tabKeys = { super_admin: ['#/', '#/shops', '#/orders', '#/products', '#/me'] };
+
+function layout(content) {
+  const role = state.profile.role;
+  const nav = navFor(role);
+  const cur = '#/' + (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || '');
+  const on = (h) => (h === '#/' ? cur === '#/' : cur.startsWith(h)) ? 'on' : '';
+  const tabs = nav.filter((n) => (tabKeys[role] || nav.map((x) => x[0])).includes(n[0])).slice(0, 5);
+  return `
+  ${navigator.onLine ? '' : '<div class="offline">নেট নেই — নতুন দোকান ফোনে জমা থাকবে, নেট এলে সেভ হবে</div>'}
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><img src="icons/icon-192.png" alt="">লাবণ্য পাইকারি</div>
+      <nav class="nav">${nav.map(([h, t, ic, soon]) => `<a href="${h}" class="${on(h)}">${icon(ic)}${t}${soon ? '<span class="soon">শীঘ্রই</span>' : ''}</a>`).join('')}</nav>
+    </aside>
+    <main class="main" id="view">${content}</main>
+  </div>
+  <nav class="tabbar">${tabs.map(([h, t, ic]) => `<a href="${h}" class="${on(h)}">${icon(ic)}<span>${t}</span></a>`).join('')}</nav>`;
+}
+
+// ---------- auth screens ----------
+async function fnCall(body, auth) {
+  const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (auth) { const { data } = await sb.auth.getSession(); headers.Authorization = 'Bearer ' + data.session.access_token; }
+  const r = await fetch(SUPABASE_URL + '/functions/v1/staff', { method: 'POST', headers, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'ত্রুটি'); return j;
+}
+export { fnCall };
+
+function authShell(inner) {
+  return `<div class="auth"><div class="card"><div class="logo"><img src="icons/icon-192.png" alt=""><div><h1 style="margin:0">লাবণ্য পাইকারি</h1><div class="muted small">Korean Cosmetics Wholesale</div></div></div>${inner}</div></div>`;
+}
+
+async function showLogin() {
+  let needsSetup = false;
+  try { needsSetup = (await fnCall({ action: 'bootstrap_status' })).needs_setup; } catch {}
+  const app = document.getElementById('app');
+  if (needsSetup) {
+    app.innerHTML = authShell(`
+      <h2>প্রথমবার সেটআপ</h2>
+      <p class="muted small">এখনো কোনো Super Admin নেই। আপনার নম্বর আর পাসওয়ার্ড দিয়ে মালিকের অ্যাকাউন্ট তৈরি করুন। এটা শুধু একবারই করা যায়।</p>
+      <form id="f">
+        <div class="f"><label for="n">আপনার নাম</label><input id="n" required></div>
+        <div class="f"><label for="p">মোবাইল নম্বর (লগইন)</label><input id="p" inputmode="tel" placeholder="01XXXXXXXXX" required></div>
+        <div class="f"><label for="w">পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="w" type="password" minlength="8" required></div>
+        <button class="p wide">মালিকের অ্যাকাউন্ট তৈরি করুন</button><p id="e" class="err small"></p>
+      </form>`);
+    document.getElementById('f').onsubmit = async (e) => {
+      e.preventDefault(); const b = e.submitter; b.disabled = true;
+      const phone = normPhone(document.getElementById('p').value);
+      try {
+        if (!phone) throw new Error('সঠিক মোবাইল নম্বর দিন');
+        await fnCall({ action: 'bootstrap', phone, password: document.getElementById('w').value, full_name: document.getElementById('n').value });
+        const { error } = await sb.auth.signInWithPassword({ email: `${phone}@staff.kcw`, password: document.getElementById('w').value });
+        if (error) throw error;
+      } catch (x) { document.getElementById('e').textContent = errMsg(x); b.disabled = false; }
+    };
+    return;
+  }
+  app.innerHTML = authShell(`
+    <form id="f">
+      <div class="f"><label for="p">মোবাইল নম্বর</label><input id="p" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX" required></div>
+      <div class="f"><label for="w">পাসওয়ার্ড</label><input id="w" type="password" autocomplete="current-password" required></div>
+      <button class="p wide">লগইন</button><p id="e" class="err small"></p>
+      <p class="muted small">অ্যাকাউন্ট নেই? মালিকের কাছ থেকে নম্বর আর পাসওয়ার্ড নিন।</p>
+    </form>`);
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true;
+    const phone = normPhone(document.getElementById('p').value);
+    const { error } = await sb.auth.signInWithPassword({ email: `${phone}@staff.kcw`, password: document.getElementById('w').value });
+    if (error) { document.getElementById('e').textContent = phone ? errMsg(error) : 'সঠিক মোবাইল নম্বর দিন'; b.disabled = false; }
+  };
+}
+
+// ---------- router ----------
+const routes = [
+  [/^$/, () => import('./views/home.js').then((m) => m.home())],
+  [/^shops$/, () => import('./views/shops.js').then((m) => m.list())],
+  [/^shops\/new$/, () => import('./views/shops.js').then((m) => m.form())],
+  [/^shops\/(\d+)\/edit$/, (id) => import('./views/shops.js').then((m) => m.form(+id))],
+  [/^shops\/(\d+)$/, (id) => import('./views/shops.js').then((m) => m.detail(+id))],
+  [/^orders$/, () => import('./views/orders.js').then((m) => m.list())],
+  [/^orders\/new$/, () => import('./views/orders.js').then((m) => m.create())],
+  [/^orders\/(\d+)$/, (id) => import('./views/orders.js').then((m) => m.detail(+id))],
+  [/^products$/, () => import('./views/products.js').then((m) => m.list())],
+  [/^products\/new$/, () => import('./views/products.js').then((m) => m.form())],
+  [/^products\/(\d+)$/, (id) => import('./views/products.js').then((m) => m.form(+id))],
+  [/^staff$/, () => import('./views/staff.js').then((m) => m.list())],
+  [/^me$/, () => import('./views/me.js').then((m) => m.me())],
+  [/^(whatsapp|accounts)$/, (k) => Promise.resolve(soon(k))]
+];
+
+function soon(k) {
+  const t = k === 'whatsapp'
+    ? ['WhatsApp Marketing', 'এই অংশে Campaign, Audience বাছাই, Preview আর Inbox থাকবে। মেটার WhatsApp Business অ্যাকাউন্ট যাচাই হলে চালু করা হবে। Database-এ এর সব টেবিল আর Audience হিসাবের নিয়ম তৈরি হয়ে আছে।']
+    : ['হিসাব (Accounting)', 'এই অংশে খরচ, Courier COD মিলানো, বাকির খাতা, কমিশন আর লাভ-ক্ষতি থাকবে। Database-এ এর টেবিল তৈরি হয়ে আছে; স্ক্রিন পরের ধাপে আসবে।'];
+  return `<div class="top"><h1>${t[0]}</h1></div><div class="card"><span class="chip warn">শীঘ্রই আসছে</span><p>${t[1]}</p></div>`;
+}
+
+export async function render() {
+  if (!state.profile) return;
+  const path = location.hash.replace(/^#\/?/, '').split('?')[0];
+  document.getElementById('app').innerHTML = layout('<div class="empty">লোড হচ্ছে…</div>');
+  const view = document.getElementById('view');
+  for (const [re, fn] of routes) {
+    const m = path.match(re);
+    if (m) {
+      try { const html = await fn(...m.slice(1)); if (typeof html === 'string') view.innerHTML = html; }
+      catch (e) { console.error(e); view.innerHTML = `<div class="card err">${esc(errMsg(e))}</div>`; }
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
+  view.innerHTML = '<div class="empty">পাতা পাওয়া যায়নি</div>';
+}
+
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  await onSession(data.session);
+  sb.auth.onAuthStateChange((_e, s) => { if ((s?.user?.id || null) !== (state.user?.id || null)) onSession(s); });
+}
+async function onSession(session) {
+  state.user = session?.user || null; state.profile = null;
+  if (!state.user) return showLogin();
+  const { data: p, error } = await sb.from('profiles').select('*').eq('id', state.user.id).single();
+  if (error || !p) { document.getElementById('app').innerHTML = authShell(`<p class="err">${esc(errMsg(error || 'প্রোফাইল পাওয়া যায়নি'))}</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
+  if (!p.active) { document.getElementById('app').innerHTML = authShell(`<p>আপনার অ্যাকাউন্ট এখনো চালু করা হয়নি। মালিককে জানান।</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
+  state.profile = p;
+  loadGeo().catch(() => {});
+  queue.flush();
+  render();
+}
+
+window.addEventListener('hashchange', render);
+window.addEventListener('online', () => { queue.flush(); render(); });
+window.addEventListener('offline', render);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
