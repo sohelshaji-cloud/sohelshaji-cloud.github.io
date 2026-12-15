@@ -1,7 +1,8 @@
 import { sb, bn, num, money, esc, toast, errMsg, can, dt, modal, closeModal, SUPABASE_URL } from '../core.js';
 
 const V = () => document.getElementById('view');
-const media = (p) => p ? `${SUPABASE_URL}/storage/v1/object/public/product-media/${p}` : '';
+// a full link (e.g. photos kept with the app) is used as is; otherwise it is a file in Supabase storage
+const media = (p) => !p ? '' : /^https?:\/\//.test(p) ? p : `${SUPABASE_URL}/storage/v1/object/public/product-media/${p}`;
 
 async function catalog() {
   const [{ data: p, error }, { data: t }, { data: st }, { data: br }, { data: inc }] = await Promise.all([

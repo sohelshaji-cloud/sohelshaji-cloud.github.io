@@ -1,5 +1,5 @@
 // app shell cache: the app opens without internet; data calls always go to the network
-const V = 'kcw-v5';
+const V = 'kcw-v6';
 const SHELL = ['./', 'index.html', 'css/app.css', 'lib/supabase.js', 'js/main.js', 'js/core.js',
   'js/views/home.js', 'js/views/shops.js', 'js/views/orders.js', 'js/views/products.js', 'js/views/staff.js', 'js/views/me.js', 'js/views/accounts.js', 'js/views/whatsapp.js', 'js/views/assistant.js', 'js/views/shop-import.js',
   'manifest.webmanifest', 'icons/icon-192.png'];
