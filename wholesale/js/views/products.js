@@ -4,16 +4,18 @@ const V = () => document.getElementById('view');
 const media = (p) => p ? `${SUPABASE_URL}/storage/v1/object/public/product-media/${p}` : '';
 
 async function catalog() {
-  const [{ data: p, error }, { data: t }, { data: st }, { data: br }] = await Promise.all([
+  const [{ data: p, error }, { data: t }, { data: st }, { data: br }, { data: inc }] = await Promise.all([
     sb.from('products').select('*').eq('active', true).order('name'),
     sb.from('product_price_tiers').select('*').order('min_qty'),
     sb.rpc('product_stock'),
-    sb.from('brands').select('*')
+    sb.from('brands').select('*'),
+    sb.rpc('incoming_stock')
   ]);
+  const IN = Object.fromEntries((inc || []).map((x) => [x.product_id, x]));
   if (error) throw error;
   const S = Object.fromEntries((st || []).map((x) => [x.product_id, x]));
   const B = Object.fromEntries((br || []).map((x) => [x.id, x.name]));
-  return p.map((x) => ({ ...x, brand: B[x.brand_id] || '', tiers: (t || []).filter((y) => y.product_id === x.id), stock: S[x.id] || { available: 0, on_hand: 0, reserved: 0 } }));
+  return p.map((x) => ({ ...x, brand: B[x.brand_id] || '', tiers: (t || []).filter((y) => y.product_id === x.id), stock: S[x.id] || { available: 0, on_hand: 0, reserved: 0 }, incoming: IN[x.id] || null }));
 }
 export { catalog };
 
@@ -35,7 +37,7 @@ export async function list() {
         ${x.image_path ? `<img src="${esc(media(x.image_path))}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : ''}
         <div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand)} ${esc(x.size || '')} · ${esc(x.sku)}</div><div class="s">${tierText(x.tiers)}</div></div>
         <div style="text-align:right"><span class="chip ${x.stock.available <= 0 ? 'bad' : low ? 'warn' : 'ok'}">স্টক ${num(x.stock.available)}</span>
-        ${stockRole && x.stock.reserved ? `<div class="s">রিজার্ভ ${num(x.stock.reserved)}</div>` : ''}${x.stock.nearest_expiry ? `<div class="s">মেয়াদ ${dt(x.stock.nearest_expiry)}</div>` : ''}</div>
+        ${stockRole && x.stock.reserved ? `<div class="s">রিজার্ভ ${num(x.stock.reserved)}</div>` : ''}${x.stock.nearest_expiry ? `<div class="s">মেয়াদ ${dt(x.stock.nearest_expiry)}</div>` : ''}${x.incoming ? `<div style="margin-top:4px"><span class="chip warn">আসছে ${num(x.incoming.qty)}</span></div>` : ''}</div>
       </${admin ? 'a' : 'div'}>`;
     }).join('') : `<div class="empty">${items.length ? 'কিছু পাওয়া যায়নি' : 'এখনো কোনো পণ্য যোগ হয়নি'}</div>`;
   };

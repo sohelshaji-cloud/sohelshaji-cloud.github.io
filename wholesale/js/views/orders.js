@@ -62,7 +62,7 @@ export async function create() {
     const f = items.filter((x) => !q || `${x.name} ${x.brand} ${x.sku}`.toLowerCase().includes(q.toLowerCase()));
     $('plist').innerHTML = f.map((x) => {
       const n = cart.get(x.id) || 0;
-      return `<div class="item"><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">স্টক ${num(x.stock.available)} · ${x.tiers.map((t) => `${bn(t.min_qty)}+ ${money(t.price)}`).join(', ') || 'দাম নেই'}</div></div>
+      return `<div class="item"><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">স্টক ${num(x.stock.available)}${x.incoming ? ` (আসছে ${num(x.incoming.qty)})` : ''} · ${x.tiers.map((t) => `${bn(t.min_qty)}+ ${money(t.price)}`).join(', ') || 'দাম নেই'}</div></div>
         <div class="qty"><button data-m="${x.id}" aria-label="কমান">−</button><input data-q="${x.id}" type="number" inputmode="numeric" value="${n || ''}" placeholder="০"><button data-p="${x.id}" aria-label="বাড়ান">+</button></div></div>`;
     }).join('') || '<div class="empty">কোনো পণ্য নেই</div>';
   };
