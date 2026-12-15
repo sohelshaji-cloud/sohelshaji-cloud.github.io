@@ -139,3 +139,4 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 .tel span{display:flex;align-items:center;padding:0 10px;background:var(--soft);color:var(--brand);font-weight:600;white-space:nowrap;border-right:1px solid var(--line)}
 .tel input{border:0;border-radius:0;flex:1}
 .tel:focus-within{outline:2px solid var(--brand);outline-offset:1px}
+.stale{opacity:.6;pointer-events:none;transition:opacity .15s}

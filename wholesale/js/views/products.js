@@ -35,7 +35,7 @@ export async function list() {
     document.getElementById('res').innerHTML = f.length ? f.map((x) => {
       const low = x.min_stock > 0 && x.stock.available < x.min_stock;
       return `<${admin ? `a href="#/products/${x.id}"` : 'div'} class="item">
-        ${x.image_path ? `<img src="${esc(media(x.image_path))}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : ''}
+        ${x.image_path ? `<img loading="lazy" decoding="async" src="${esc(media(x.image_path))}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px">` : ''}
         <div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand)} ${esc(x.size || '')} · ${esc(x.sku)}</div><div class="s">${tierText(x.tiers)}</div></div>
         <div style="text-align:right"><span class="chip ${x.stock.available <= 0 ? 'bad' : low ? 'warn' : 'ok'}">স্টক ${num(x.stock.available)}</span>
         ${stockRole && x.stock.reserved ? `<div class="s">রিজার্ভ ${num(x.stock.reserved)}</div>` : ''}${x.stock.nearest_expiry ? `<div class="s">মেয়াদ ${dt(x.stock.nearest_expiry)}</div>` : ''}${x.incoming ? `<div style="margin-top:4px"><span class="chip warn">আসছে ${num(x.incoming.qty)}</span></div>` : ''}</div>

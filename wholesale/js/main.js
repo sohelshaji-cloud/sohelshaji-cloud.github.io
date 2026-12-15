@@ -70,10 +70,11 @@ function authShell(inner) {
   return `<div class="auth"><div class="card"><div class="logo"><img src="icons/icon-192.png" alt=""><div><h1 style="margin:0">লাবণ্য পাইকারি</h1><div class="muted small">Korean Cosmetics Wholesale</div></div></div>${inner}</div></div>`;
 }
 
-async function showLogin() {
-  let needsSetup = false;
-  try { needsSetup = (await fnCall({ action: 'bootstrap_status' })).needs_setup; } catch {}
+async function showLogin(setup) {
   const app = document.getElementById('app');
+  // show the login form at once; only if the owner account was never made, switch to setup
+  if (setup === undefined) fnCall({ action: 'bootstrap_status' }).then((r) => { if (r.needs_setup && !state.user) showLogin(true); }).catch(() => {});
+  const needsSetup = !!setup;
   if (needsSetup) {
     app.innerHTML = authShell(`
       <h2>প্রথমবার সেটআপ</h2>
@@ -138,11 +139,14 @@ function soon(k) {
   return `<div class="top"><h1>${t[0]}</h1></div><div class="card"><span class="chip warn">শীঘ্রই আসছে</span><p>${t[1]}</p></div>`;
 }
 
-export async function render() {
-  if (!state.profile) return;
-  const path = location.hash.replace(/^#\/?/, '').split('?')[0];
-  document.getElementById('app').innerHTML = layout('<div class="empty">লোড হচ্ছে…</div>');
-  const view = document.getElementById('view');
+// ---- speed: keep the frame, show the last copy of a page at once, then refresh it ----
+const pageKey = (path) => `kcw-page:${state.user?.id}:${path}`;
+let renderNo = 0, shownPath = null;
+function savePage() {
+  const v = document.getElementById('view');
+  if (v && shownPath != null && !v.classList.contains('stale')) { try { localStorage.setItem(pageKey(shownPath), v.innerHTML); } catch {} }
+}
+function bindMore() {
   const mb = document.getElementById('more');
   if (mb) mb.onclick = (e) => {
     e.preventDefault();
@@ -150,15 +154,41 @@ export async function render() {
     m.innerHTML = `<div class="sheet"><h2>সব পাতা</h2><div class="list">${navFor(state.profile.role).map(([h, t, ic]) => `<a class="item" href="${h}">${icon(ic)}<span class="grow t">${t}</span></a>`).join('')}</div></div>`;
     m.hidden = false; m.onclick = (ev) => { if (ev.target === m || ev.target.closest('a')) { m.hidden = true; m.innerHTML = ''; } };
   };
+}
+export async function render() {
+  if (!state.profile) return;
+  const no = ++renderNo;
+  const path = location.hash.replace(/^#\/?/, '').split('?')[0];
+  savePage();
+  // frame: build once; afterwards only move the highlighted menu item
+  if (!document.getElementById('view') || document.body.dataset.role !== state.profile.role || document.body.dataset.online !== String(navigator.onLine)) {
+    document.getElementById('app').innerHTML = layout('');
+    document.body.dataset.role = state.profile.role; document.body.dataset.online = String(navigator.onLine);
+    bindMore();
+  } else {
+    const cur = '#/' + (path.split('/')[0] || '');
+    document.querySelectorAll('.nav a, .tabbar a[href^="#/"]').forEach((a) => { const h = a.getAttribute('href'); a.classList.toggle('on', h === '#/' ? cur === '#/' : cur.startsWith(h)); });
+  }
+  const view = document.getElementById('view');
+  let cached = null; try { cached = localStorage.getItem(pageKey(path)); } catch {}
+  view.innerHTML = cached || '<div class="empty">লোড হচ্ছে…</div>';
+  view.classList.toggle('stale', !!cached);
+  shownPath = null;
+  window.scrollTo(0, 0);
   for (const [re, fn] of routes) {
     const m = path.match(re);
     if (m) {
-      try { const html = await fn(...m.slice(1)); if (typeof html === 'string') view.innerHTML = html; }
-      catch (e) { console.error(e); view.innerHTML = `<div class="card err">${esc(errMsg(e))}</div>`; }
-      window.scrollTo(0, 0);
+      // views write into #view themselves; a newer navigation wins
+      try {
+        const html = await fn(...m.slice(1));
+        if (no !== renderNo) return;
+        if (typeof html === 'string') view.innerHTML = html;
+      } catch (e) { if (no !== renderNo) return; console.error(e); view.innerHTML = `<div class="card err">${esc(errMsg(e))}</div>`; }
+      view.classList.remove('stale'); shownPath = path;
       return;
     }
   }
+  view.classList.remove('stale');
   view.innerHTML = '<div class="empty">পাতা পাওয়া যায়নি</div>';
 }
 
@@ -169,14 +199,27 @@ async function boot() {
 }
 async function onSession(session) {
   state.user = session?.user || null; state.profile = null;
-  if (!state.user) return showLogin();
+  if (!state.user) {
+    try { Object.keys(localStorage).filter((k) => k.startsWith('kcw-page:') || k.startsWith('kcw-prof:')).forEach((k) => localStorage.removeItem(k)); } catch {}
+    return showLogin();
+  }
+  // open at once with the profile saved last time, then check it in the background
+  const pk = 'kcw-prof:' + state.user.id;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(pk) || 'null'); } catch {}
+  if (saved?.active) { state.profile = saved; render(); }
   const { data: p, error } = await sb.from('profiles').select('*').eq('id', state.user.id).single();
-  if (error || !p) { document.getElementById('app').innerHTML = authShell(`<p class="err">${esc(errMsg(error || 'প্রোফাইল পাওয়া যায়নি'))}</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
-  if (!p.active) { document.getElementById('app').innerHTML = authShell(`<p>আপনার অ্যাকাউন্ট এখনো চালু করা হয়নি। মালিককে জানান।</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
+  if (error && saved?.active && /fetch|network/i.test(error.message || '')) { queue.flush(); return; } // offline: keep going
+  if (error || !p) { state.profile = null; document.getElementById('app').innerHTML = authShell(`<p class="err">${esc(errMsg(error || 'প্রোফাইল পাওয়া যায়নি'))}</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
+  if (!p.active) { state.profile = null; try { localStorage.removeItem(pk); } catch {} document.getElementById('app').innerHTML = authShell(`<p>আপনার অ্যাকাউন্ট এখনো চালু করা হয়নি। মালিককে জানান।</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
+  try { localStorage.setItem(pk, JSON.stringify(p)); } catch {}
+  const changed = !saved || saved.role !== p.role || saved.full_name !== p.full_name;
   state.profile = p;
   loadGeo().catch(() => {});
   queue.flush();
-  render();
+  if (changed) render();
+  // fetch every page's code in the background so later taps open without waiting
+  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'whatsapp', 'staff', 'assistant'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
+  (window.requestIdleCallback || setTimeout)(warm, 1500);
 }
 
 window.addEventListener('hashchange', render);
