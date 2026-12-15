@@ -50,7 +50,7 @@ const Q = [
 ];
 const $ = s => document.querySelector(s);
 const app = $('#app');
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const now = () => new Date().toTimeString().slice(0, 5);
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 function log(msg) { const l = (ls(K_LOG) || '').split('\n').filter(Boolean); l.unshift(today() + ' ' + now() + ' ' + msg); ls(K_LOG, l.slice(0, 20).join('\n')); }
@@ -69,9 +69,7 @@ function home() {
 
 function start() {
   if (!ls(K_EMP)) return pickName();
-  const d = ls(K_DONE);
-  if (d && d.startsWith(today())) return already(d.slice(11));
-  form();
+  form();   // practice: always open the form, no "already submitted today" block
 }
 
 function pickName() {
@@ -158,9 +156,11 @@ function result(bad) {
   app.innerHTML = head('직원 출입 체크리스트') + '<main><div class="card">' +
     (bad ? '<div class="ok bad">이상 항목이 있습니다.<br>관리자 확인 후 작업하세요!</div>' : '<div class="ok">정상 — 작업장에 출입하세요.</div>') +
     '<div style="text-align:center"><b>' + ls(K_EMP) + '</b>님, 사랑합니다! ❤</div></div>' +
+    '<button class="big" id="again2">다시 작성 (한 번 더)</button>' +
     '<a class="big" href="fl-check.html" style="text-decoration:none">연습용 지게차 점검으로</a>' +
     '<button class="big gray" id="home">처음으로</button></main>';
   $('#home').addEventListener('click', home);
+  $('#again2').addEventListener('click', form);
 }
 
 home();
