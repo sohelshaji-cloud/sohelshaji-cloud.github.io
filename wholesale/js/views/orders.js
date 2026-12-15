@@ -128,7 +128,7 @@ export async function detail(id) {
   if (admin && ['new', 'verification', 'confirmed', 'packing', 'ready_to_ship'].includes(s)) acts.push(['cancelled', 'বাতিল', 'd']);
   if (can('super_admin', 'accountant') && s === 'delivered' && o.payment_status !== 'paid') acts.push(['paid', 'টাকা পাওয়া গেছে', 'p']);
   V().innerHTML = `
-  <div class="top"><h1>${esc(o.order_no || 'অর্ডার')}</h1>${orderChip(s)}</div>
+  <div class="top"><h1>${esc(o.order_no || 'অর্ডার')}</h1>${orderChip(s)}${can('super_admin') ? '<button id="odel" style="color:#c0392b">অর্ডার মুছুন</button>' : ''}</div>
   <div class="grid g2">
     <div class="card stack">
       <div><a href="#/shops/${o.shops?.id}"><b>${esc(o.shops?.name || '')}</b></a><br><span class="muted small">${esc(o.shops?.owner_name || '')} · ${showPhone(o.shops?.whatsapp)}</span></div>
@@ -143,6 +143,14 @@ export async function detail(id) {
     </div>
     <div class="card"><h3>অবস্থার ইতিহাস</h3><div class="list">${(h || []).map((x) => `<div class="item"><div class="grow">${L.order[x.to_status]}</div><span class="s">${dtt(x.created_at)}</span></div>`).join('')}</div></div>
   </div>`;
+  const odel = document.getElementById('odel');
+  if (odel) odel.onclick = async () => {
+    if (!(await confirmBox(`${o.order_no || 'এই অর্ডার'} পুরোপুরি মুছবেন? মনে হবে অর্ডারটি কখনো হয়নি: বিক্রির হিসাব থেকে বাদ যাবে, আটকানো বা পাঠানো মাল স্টকে ফেরত আসবে, এর কমিশন আর COD-এর হিসাবও মুছে যাবে। আর ফেরত আনা যাবে না।`, 'মুছে ফেলুন'))) return;
+    odel.disabled = true;
+    const { error } = await sb.rpc('delete_order', { p_id: o.id });
+    if (error) { odel.disabled = false; return toast(errMsg(error)); }
+    toast('অর্ডার মুছে ফেলা হয়েছে'); location.hash = '#/orders';
+  };
   V().querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
     const a = b.dataset.a;
     if (a === 'ship') return shipModal(o);
