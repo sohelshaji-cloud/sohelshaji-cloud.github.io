@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>আমার পাসওয়ার্ড ভল্ট</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1419;
+    --card: #1a222c;
+    --card2: #222c38;
+    --line: #2e3a47;
+    --text: #e8eef4;
+    --muted: #8a99a8;
+    --accent: #3b82f6;
+    --accent-dark: #2563eb;
+    --ok: #22c55e;
+    --err: #ef4444;
+  }
+  body {
+    font-family: -apple-system, 'Noto Sans Bengali', 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px 16px 60px;
+  }
+  .wrap { width: 100%; max-width: 440px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .gear {
+    background: var(--card2); border: 1px solid var(--line); color: var(--muted);
+    width: 40px; height: 40px; border-radius: 11px; font-size: 18px; cursor: pointer;
+  }
+  .gear:active { transform: scale(0.94); }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 22px 20px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 7px 2px; font-weight: 600; }
+  .field { margin-bottom: 16px; }
+  input, textarea {
+    width: 100%; background: var(--card2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 14px; color: var(--text); font-size: 16px;
+    font-family: inherit; transition: border-color .15s;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 56px; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 52px; }
+  .pw-toggle {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); font-size: 18px;
+    width: 40px; height: 40px; cursor: pointer;
+  }
+  .btn {
+    width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: #fff; border: none; border-radius: 12px; padding: 15px; font-size: 16px;
+    font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 4px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .msg { text-align: center; font-size: 14px; margin-top: 14px; min-height: 20px; font-weight: 600; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--err); }
+  .foot { text-align: center; margin-top: 18px; font-size: 12px; color: var(--muted); }
+  .foot a { color: var(--accent); text-decoration: none; }
+  /* setup panel */
+  .setup { display: none; margin-top: 14px; }
+  .setup.show { display: block; }
+  .setup .card { border-color: var(--accent); }
+  .setup .hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+  .banner {
+    background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4);
+    color: #fca5a5; border-radius: 12px; padding: 12px 14px; font-size: 13px;
+    line-height: 1.6; margin-bottom: 16px; display: none;
+  }
+  .banner.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">🔐</div>
+      <div>
+        <h1>পাসওয়ার্ড ভল্ট</h1>
+        <p>আইডি–পাসওয়ার্ড গুগল শিটে জমা</p>
+      </div>
+    </div>
+    <button class="gear" id="gearBtn" title="সেটিংস">⚙️</button>
+  </div>
+
+  <div class="banner" id="setupBanner">
+    প্রথমে সেটআপ দরকার। ⚙️ বাটনে চাপ দিয়ে আপনার Apps Script লিংকটা বসান।
+  </div>
+
+  <div class="card" id="formCard">
+    <div class="field">
+      <label for="site">সাইট / সেবার নাম</label>
+      <input type="text" id="site" placeholder="যেমন: Gmail, ফ্যাক্টরি সাইট, ব্যাংক" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="userid">আইডি / ইউজারনেম</label>
+      <input type="text" id="userid" placeholder="আপনার আইডি" autocomplete="off" autocapitalize="off">
+    </div>
+    <div class="field">
+      <label for="password">পাসওয়ার্ড</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" placeholder="আপনার পাসওয়ার্ড" autocomplete="off">
+        <button type="button" class="pw-toggle" id="pwToggle">👁️</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="note">নোট (ঐচ্ছিক)</label>
+      <textarea id="note" placeholder="যেমন: রিকভারি ইমেইল, PIN, মনে রাখার কথা"></textarea>
+    </div>
+    <button class="btn" id="saveBtn">শিটে জমা দিন</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="setup" id="setupPanel">
+    <div class="card">
+      <div class="field">
+        <label for="scriptUrl">Apps Script ওয়েব অ্যাপ লিংক</label>
+        <p class="hint">গুগল শিটের সাথে জোড়া লাগানো স্ক্রিপ্টটা ডিপ্লয় করার পর যে <b>…/exec</b> লিংক পাবেন সেটা এখানে বসান। (একবারই বসাতে হবে।)</p>
+        <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </div>
+      <button class="btn" id="saveUrlBtn">লিংক সেভ করুন</button>
+      <div class="msg" id="urlMsg"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    ডেটা সরাসরি <a href="https://docs.google.com/spreadsheets/d/1GevgEOXupnnT7GWJuPO3en4NOQYQ0SZo22ORW51HboQ/edit" target="_blank" rel="noopener">আপনার গুগল শিটে</a> জমা হয়।
+  </div>
+</div>
+
+<script>
+  var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycby4LNH5yb4HVOdTtubeMUJiq2iGGyGB0mITlRXwq_-DMrKerRq-PPpGr-KX7u9fW8wC/exec';
+  var KEY = 'pwvault_script_url';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function getUrl(){ try { return localStorage.getItem(KEY) || DEFAULT_URL; } catch(e){ return window.__url || DEFAULT_URL; } }
+  function setUrl(v){ try { localStorage.setItem(KEY, v); } catch(e){ window.__url = v; } }
+
+  function refreshState(){
+    var url = getUrl();
+    if (url) {
+      $('setupBanner').classList.remove('show');
+      $('scriptUrl').value = url;
+    } else {
+      $('setupBanner').classList.add('show');
+    }
+  }
+
+  $('gearBtn').onclick = function(){
+    $('setupPanel').classList.toggle('show');
+  };
+
+  $('pwToggle').onclick = function(){
+    var p = $('password');
+    if (p.type === 'password') { p.type = 'text'; this.textContent = '🙈'; }
+    else { p.type = 'password'; this.textContent = '👁️'; }
+  };
+
+  $('saveUrlBtn').onclick = function(){
+    var v = $('scriptUrl').value.trim();
+    var m = $('urlMsg');
+    if (!v || v.indexOf('script.google.com') === -1) {
+      m.className = 'msg err'; m.textContent = 'সঠিক Apps Script লিংক দিন।'; return;
+    }
+    setUrl(v);
+    m.className = 'msg ok'; m.textContent = '✓ লিংক সেভ হয়েছে।';
+    refreshState();
+    setTimeout(function(){ $('setupPanel').classList.remove('show'); m.textContent=''; }, 1200);
+  };
+
+  $('saveBtn').onclick = function(){
+    var url = getUrl();
+    var msg = $('msg');
+    if (!url) {
+      msg.className = 'msg err'; msg.textContent = 'আগে ⚙️ সেটিংসে লিংক বসান।';
+      $('setupPanel').classList.add('show'); return;
+    }
+    var site = $('site').value.trim();
+    var id = $('userid').value.trim();
+    var pw = $('password').value;
+    if (!site && !id && !pw) {
+      msg.className = 'msg err'; msg.textContent = 'অন্তত একটা তথ্য দিন।'; return;
+    }
+    var data = { site: site, id: id, password: pw, note: $('note').value.trim() };
+
+    var btn = $('saveBtn');
+    btn.disabled = true; btn.textContent = 'জমা হচ্ছে…';
+    msg.className = 'msg'; msg.textContent = '';
+
+    fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    }).then(function(){
+      msg.className = 'msg ok'; msg.textContent = '✓ শিটে জমা হয়েছে।';
+      $('site').value = ''; $('userid').value = ''; $('password').value = ''; $('note').value = '';
+    }).catch(function(){
+      msg.className = 'msg err'; msg.textContent = 'জমা দেওয়া যায়নি — ইন্টারনেট বা লিংক চেক করুন।';
+    }).finally(function(){
+      btn.disabled = false; btn.textContent = 'শিটে জমা দিন';
+    });
+  };
+
+  refreshState();
+</script>
+</body>
+</html>
