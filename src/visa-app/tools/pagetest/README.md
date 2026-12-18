@@ -31,6 +31,7 @@ window.__AS={cmd:'page_kind'}; window.__HK_DATA={}; eval(x.responseText)
 | `onboarding.html` | — | radio "No", country KOREA, mission SEOUL, Continue |
 | `login.html` | `hasPassword`, `pwCount 1`, `login:true`, `signup:false` | sign in with the saved login |
 | `signup.html` | `pwCount 2`, `signup:true` | make the account |
+| `signup-angular.html` | `pwCount 2`, `signup:true`; `cred_form` gives `phoneId:false`; `cred_fill` puts the e-mail as login, the phone only in Phone Number, every name box, and picks KOREA, REPUBLIC OF (+82) from a list opened at the end of the page | the real e-passport sign-up shape |
 | `confirm.html` | `mailverify:true` | ask the person for the activation link |
 | `taken.html` | `existing:true` | e-mail is taken — ask for the password |
 

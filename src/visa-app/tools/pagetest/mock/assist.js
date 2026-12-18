@@ -24,7 +24,22 @@
     var lab = el.id && el.ownerDocument.querySelector('label[for="' + CSS.escape(el.id) + '"]'); if (lab) t.push(lab.textContent);
     var tr = el.closest('tr'); if (tr) { var th = tr.querySelector('th'); if (th) t.push(th.textContent); t.push(tr.textContent); }
     var td = el.closest('td,dd,li,div'); if (td) { var p = td.previousElementSibling; if (p) t.push(p.textContent); }
+    /* a <label> written just before the box inside the same block (div > label + input), as Angular forms do */
+    var sib = el.previousElementSibling, hops = 0;
+    while (sib && hops < 3) { if (/^(LABEL|SPAN|P|STRONG|B)$/.test(sib.tagName)) { t.push(sib.textContent); break; } sib = sib.previousElementSibling; hops++; }
+    t.push(el.getAttribute('aria-label') || '', el.getAttribute('formcontrolname') || '');
     t.push(el.getAttribute('title') || '', el.getAttribute('placeholder') || '', el.name || '', el.id || '');
+    return norm(t.join(' ')).slice(0, 200);
+  }
+  /* only the box's own words (its label, hint, name), without the words of the block before it,
+     so "Surname" is not read as "Given name" when the Given-name block stands just above it */
+  function ownLabel(el) {
+    var t = [];
+    var wl = el.closest('label'); if (wl) t.push(wl.textContent);
+    var lab = el.id && el.ownerDocument.querySelector('label[for="' + CSS.escape(el.id) + '"]'); if (lab) t.push(lab.textContent);
+    var sib = el.previousElementSibling, hops = 0;
+    while (sib && hops < 3) { if (/^(LABEL|SPAN|P|STRONG|B)$/.test(sib.tagName)) { t.push(sib.textContent); break; } sib = sib.previousElementSibling; hops++; }
+    t.push(el.getAttribute('aria-label') || '', el.getAttribute('formcontrolname') || '', el.getAttribute('placeholder') || '', el.name || '', el.id || '');
     return norm(t.join(' ')).slice(0, 200);
   }
   function setv(el, v) {
@@ -131,7 +146,18 @@
     if (!f) return [];
     return Array.prototype.filter.call(f.querySelectorAll(sel), function (i) { return visible(i) && !i.disabled && !i.readOnly; });
   }
-  function scopedUser(f) { return inScope(f, 'input').filter(isUserInput); }
+  function isEmailBox(i) { return (i.type || '') === 'email' || /e-?mail|이메일|ইমেইল/i.test(ownLabel(i)); }
+  /* the form asks an e-mail (even one already filled or locked by the site): then the e-mail is the login id,
+     and the phone box is only a contact box, filled later with the phone number */
+  function formHasEmail(f) {
+    return Array.prototype.some.call(f.querySelectorAll('input'), function (i) { return visible(i) && isText(i) && isEmailBox(i); });
+  }
+  function scopedUser(f) {
+    var u = inScope(f, 'input').filter(isUserInput);
+    if (formHasEmail(f)) u = u.filter(function (i) { return !isPhoneInput(i); });
+    var idFirst = u.filter(function (i) { return !isPhoneInput(i); });
+    return idFirst.concat(u.filter(function (i) { return idFirst.indexOf(i) < 0; }));
+  }
   function scopedPw(f) { return inScope(f, 'input[type=password]'); }
   function scopedConfirm(f, pws) {
     if (pws.length >= 2) return pws[1];
@@ -157,12 +183,15 @@
     if (A.phone) {
       var ph0 = String(A.phone).replace(/\D/g, ''), cc = /^010\d{8}$/.test(ph0) ? 'KR' : /^01[3-9]\d{8}$/.test(ph0) ? 'BD' : '';
       if (cc) Array.prototype.forEach.call(f1.querySelectorAll('ng-select'), function (c) {
-        if (!/contact\s*code|phone\s*code|country\s*code|calling\s*code|code/i.test(labelNear(c.querySelector('input') || c) + ' ' + ((c.parentElement && c.parentElement.parentElement && c.parentElement.parentElement.innerText) || '').slice(0, 60))) return;
+        if (!/contact\s*code|phone\s*code|country\s*code|calling\s*code|code/i.test(ownLabel(c) + ' ' + (c.getAttribute('formcontrolname') || '') + ' ' + labelNear(c.querySelector('input') || c) + ' ' + ((c.parentElement && c.parentElement.parentElement && c.parentElement.parentElement.innerText) || '').slice(0, 60))) return;
         if (c.querySelector('.ng-value')) return;
         var box = c.querySelector('.ng-select-container') || c;
         box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
         var re = cc === 'KR' ? /\+\s*82\b|korea,?\s*republic|republic\s*of\s*korea|south\s*korea/i : /\+\s*880\b|^bangladesh/i;
-        var o = Array.prototype.filter.call(c.querySelectorAll('.ng-option'), function (x) { return re.test(norm(x.innerText)) && !/democratic|north/i.test(x.innerText); })[0];
+        /* the list can open inside the box or be moved to the end of the page (appendTo="body") */
+        var opts = Array.prototype.slice.call(c.querySelectorAll('.ng-option'));
+        if (!opts.length) Array.prototype.forEach.call(c.ownerDocument.querySelectorAll('ng-dropdown-panel'), function (pn) { opts = opts.concat(Array.prototype.slice.call(pn.querySelectorAll('.ng-option'))); });
+        var o = opts.filter(function (x) { return re.test(norm(x.innerText)) && !/democratic|north/i.test(x.innerText); })[0];
         if (o) { o.click(); n++; } else { var ci = c.querySelector('input'); if (ci) ci.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); }
       });
     }
@@ -171,16 +200,16 @@
       inScope(f1, 'input').forEach(function (i) {
         if (i.closest && i.closest('ng-select')) return;
         var pre = String(i.value || '');
-        var isPh = /mobile|phone|휴대|전화|মোবাইল|ফোন/i.test(labelNear(i)) || i.type === 'tel';
+        var L = ownLabel(i) || labelNear(i);
+        var isPh = /mobile|phone|휴대|전화|মোবাইল|ফোন/i.test(L) || i.type === 'tel';
         if ((pre && !(isPh && /^\+?\d{1,4}$/.test(pre))) || /^(hidden|password|checkbox|radio|file|submit|button)$/i.test(i.type || '')) return;
-        var L = labelNear(i);
-        if (OTP.test(L) || CAP.test(L)) return;
+        if (OTP.test(labelNear(i)) || CAP.test(labelNear(i))) return;
         var v = '';
         if (/e-?mail|이메일|ইমেইল/i.test(L) || i.type === 'email') v = String(A.email || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '').toLowerCase();
         else if (isPh) { v = String(A.phone || '').replace(/\D/g, ''); if (/^\+/.test(pre) && v) v = pre + v.replace(/^0/, ''); }
-        else if (/given\s*name|first\s*name/i.test(L)) v = A.giv;
-        else if (/surname|last\s*name|family\s*name/i.test(L)) v = A.sur;
-        else if (/full\s*name|^\s*name\b|이름|성명|নাম/i.test(L)) v = A.name;
+        else if (/given[\s_-]*names?|first[\s_-]*name|^\s*given\b/i.test(L)) v = A.giv;
+        else if (/surname|last[\s_-]*name|family[\s_-]*name/i.test(L)) v = A.sur;
+        else if (/full[\s_-]*name|^\s*name\b|이름|성명|নাম/i.test(L)) v = A.name;
         if (v) { setv(i, String(v)); n++; }
       });
     }
@@ -224,7 +253,7 @@
       mailpending: /activate\s*your\s*account\s*using\s*(the\s*)?link/i.test(tx),
       existing: /already\s*(is\s*)?an?\s*account\s*using\s*this\s*e-?mail|user\s*with\s*this\s*e-?mail\s*already\s*exists/i.test(tx),
       mailverify: /activat(e|ion)\s*(link|your)|verify\s*your\s*e-?mail|verification\s*(link|e-?mail)|check\s*your\s*(e-?mail|inbox)|confirmation\s*(link|e-?mail)|link\s*has\s*been\s*sent|ইমেইলে.*(লিংক|যাচাই)/i.test(tx),
-      widget: !!document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*="recaptcha/api2/anchor"],iframe[src*="hcaptcha"],iframe[src*="turnstile"]'),
+      widget: !!document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*="recaptcha/api2/anchor"],iframe[src*="hcaptcha"],iframe[src*="turnstile"],iframe[src*="challenges.cloudflare.com"]'),
       widgetDone: (function () { var t = document.querySelector('textarea[name="g-recaptcha-response"],textarea[name="h-captcha-response"],input[name="cf-turnstile-response"]'); return !!(t && String(t.value || '').length > 20); })(),
       hasPassword: all('input[type=password]').some(function (i) { return visible(i); }),
       pwCount: all('input[type=password]').filter(function (i) { return visible(i); }).length,

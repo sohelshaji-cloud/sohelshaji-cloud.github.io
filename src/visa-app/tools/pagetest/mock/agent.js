@@ -326,9 +326,22 @@
     if (tf && isCombo(tf)) return out(chooseCombo(tf, norm(A.value)));
     if (!tf || /radio|checkbox/.test(tf.type) || tf.tagName === 'SELECT') return out({ ok: false });
     var W = tf.ownerDocument.defaultView, proto = tf.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement.prototype : W.HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, 'value').set.call(tf, String(A.value || ''));
-    ['input', 'change', 'keyup'].forEach(function (e) { tf.dispatchEvent(new Event(e, { bubbles: true })); });
-    return out({ ok: true });
+    var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    var v = String(A.value || '');
+    try { tf.focus(); } catch (e) { }
+    setter.call(tf, '');
+    /* type it one character at a time: masks and per-keystroke validators only see real typing */
+    for (var n = 0; n < v.length; n++) {
+      setter.call(tf, v.slice(0, n + 1));
+      try { tf.dispatchEvent(new KeyboardEvent('keydown', { key: v.charAt(n), bubbles: true })); } catch (e) { }
+      tf.dispatchEvent(new Event('input', { bubbles: true }));
+      try { tf.dispatchEvent(new KeyboardEvent('keyup', { key: v.charAt(n), bubbles: true })); } catch (e) { }
+    }
+    setter.call(tf, v);
+    /* blur LAST: an Angular reactive form with updateOn:'blur' commits the value only then, and without
+       it the site keeps saying the box is empty/invalid while the value looks fine on screen */
+    ['input', 'change', 'keyup', 'blur'].forEach(function (e) { tf.dispatchEvent(new Event(e, { bubbles: true })); });
+    return out({ ok: true, got: String(tf.value || '') });
   }
   return out({ ok: false });
 })();

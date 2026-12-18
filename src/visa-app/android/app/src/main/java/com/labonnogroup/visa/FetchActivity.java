@@ -1760,7 +1760,7 @@ public class FetchActivity extends AppCompatActivity {
         setPhase("verify");
         logStep("রোবট-যাচাই বাক্স — আপনি টিক দেবেন");
         RunLog.push("\"আমি রোবট নই\" বাক্সে আপনার টিক লাগবে", "you");
-        w.evaluateJavascript("(function(){var e=document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*=\"recaptcha\"],iframe[src*=\"hcaptcha\"],iframe[src*=\"turnstile\"]');if(e)e.scrollIntoView({block:'center'});})()", null);
+        w.evaluateJavascript("(function(){var e=document.querySelector('.g-recaptcha,.h-captcha,.cf-turnstile,iframe[src*=\"recaptcha\"],iframe[src*=\"hcaptcha\"],iframe[src*=\"turnstile\"],iframe[src*=\"challenges.cloudflare.com\"]');if(e)e.scrollIntoView({block:'center'});})()", null);
         if (apScroll != null) apScroll.setVisibility(View.GONE);
         if (widgetBanner == null) {
             widgetBanner = new TextView(this);

@@ -551,8 +551,16 @@ async function reportPost(req, env) {
 __name(reportPost, "reportPost");
 async function reportsList(req, env) {
   if (!env.VISA_REPORTS) return json(req, { error: "no store" }, 500);
-  const l = await env.VISA_REPORTS.list({ limit: 100 });
-  const keys = (l.keys || []).map((k) => k.name).sort().reverse().slice(0, 25);
+  /* KV lists keys oldest-first ("r:" + time), 1000 at a time: read every page, then keep the newest 25,
+     or a phone's newest reports never show once more than one page is stored */
+  let names = [], cursor;
+  for (let i = 0; i < 20; i++) {
+    const l = await env.VISA_REPORTS.list({ prefix: "r:", cursor });
+    names = names.concat((l.keys || []).map((k) => k.name));
+    if (l.list_complete || !l.cursor) break;
+    cursor = l.cursor;
+  }
+  const keys = names.sort().reverse().slice(0, 25);
   const out = [];
   for (const k of keys) {
     const v = await env.VISA_REPORTS.get(k);
