@@ -1,4 +1,14 @@
-# HERMES_TASK.md — current assignment (updated by Claude 2026-12-09 16:30 KST)
+# HERMES_TASK.md — current assignment (updated by Claude 2026-12-18 17:00 KST, asked by Sohel)
+
+Claude made 4.9.3 (versionCode 43) on main — see HANDOFF log 2026-12-18. Sohel said "তুলে দাও" (publish it). GitHub CI built it, but it cannot publish because the release key is not in GitHub (secret VISA_KEYSTORE_BASE64 empty), so the live site still has 4.9.2.
+
+Do, in order:
+1. `git pull` main. Build the release APK, sign with the real key, check cert SHA-256 = 847e44bd49c71546691fe8544f1f0a28bb071945f0a273eeb7b873c28aeb77c3. Copy www → `visa/`, the signed APK → `visa/app/VisaSohayok.apk` and `_transfer/VisaSohayok-4.9.3.apk`, commit "Publish VisaSohayok 4.9.3 …", push. Never publish a debug APK (another signature: the phone would have to uninstall and lose the saved logins).
+2. Deploy `server/worker.js` to ~/visa-ai (worker v10: `/reports` now reads every KV page, not only the oldest 100). Then `GET /reports` and check the newest entry is on top.
+3. Tell Sohel in Telegram: "ভিসা সহায়ক ৪.৯.৩ সাইটে উঠেছে, ফোনে বসিয়ে ই-পাসপোর্ট একবার চালান।"
+4. After his run: read `/reports`, fix exactly that wall. Finish as before: log with proof, lock `free`.
+
+---- previous assignment ----
 
 Your 4.9.0 work was VERIFIED by Claude (see HANDOFF log 16:30): J4 passes on the real site. Good work — you followed rule 1.
 
