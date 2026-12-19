@@ -40,12 +40,13 @@ async function picker() {
     all.push(...data); if (data.length < 1000) break;
   }
   const ok = all.filter((s) => !s.opted_out && s.whatsapp_state !== 'invalid' && s.whatsapp);
+  ok.forEach((s) => { s._div = s.division_id || geo.dis.find((d) => d.id === s.district_id)?.division_id || null; });
   const byId = new Map(ok.map((s) => [s.id, s]));
   SEL = new Set([...SEL].filter((id) => byId.has(id)));
   const F = { div: '', dis: '', upa: '', mkt: '', interest: '', q: '' };
   const place = (s) => [s.markets?.name, s.address, geoName('upa', s.upazila_id), geoName('dis', s.district_id)].filter(Boolean).join(', ');
   const filtered = () => ok.filter((s) =>
-    (!F.div || String(s.division_id || '') === F.div) &&
+    (!F.div || String(s._div || '') === F.div) &&
     (!F.dis || String(s.district_id || '') === F.dis) &&
     (!F.upa || String(s.upazila_id || '') === F.upa) &&
     (!F.mkt || String(s.market_id || '') === F.mkt) &&
@@ -90,13 +91,17 @@ async function picker() {
     <div class="sendbar"><span id="cnt"></span><button class="p" id="go">পাঠানো শুরু করুন ›</button></div>`;
 
   const drawFilters = () => {
-    const inDiv = ok.filter((s) => !F.div || String(s.division_id || '') === F.div);
-    const inDis = inDiv.filter((s) => !F.dis || String(s.district_id || '') === F.dis);
-    const inUpa = inDis.filter((s) => !F.upa || String(s.upazila_id || '') === F.upa);
+    const cnt = (key, rows) => { const c = {}; rows.forEach((s) => { if (s[key]) c[s[key]] = (c[s[key]] || 0) + 1; }); return c; };
+    const cDiv = cnt('_div', ok), cDis = cnt('district_id', ok), cUpa = cnt('upazila_id', ok);
+    const geoOpts = (rows, counts) => rows.map((r) => ({ v: r.id, n: counts[r.id] || 0, name: r.name_bn || r.name_en }))
+      .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    const disRows = geo.dis.filter((d) => !F.div || String(d.division_id) === F.div);
+    const upaRows = geo.upa.filter((u) => !F.dis || String(u.district_id) === F.dis);
+    const inUpa = ok.filter((s) => (!F.div || String(s._div || '') === F.div) && (!F.dis || String(s.district_id || '') === F.dis) && (!F.upa || String(s.upazila_id || '') === F.upa));
     document.getElementById('geoFilters').innerHTML =
-      selHtml('fDiv', 'বিভাগ', opts('division_id', ok, (v) => geoName('div', v)), F.div, 'সব বিভাগ') +
-      selHtml('fDis', 'জেলা', opts('district_id', inDiv, (v) => geoName('dis', v)), F.dis, 'সব জেলা') +
-      selHtml('fUpa', 'থানা / উপজেলা', opts('upazila_id', inDis, (v) => geoName('upa', v)), F.upa, 'সব থানা') +
+      selHtml('fDiv', 'বিভাগ', geoOpts(geo.div, cDiv), F.div, 'সব বিভাগ') +
+      selHtml('fDis', 'জেলা', geoOpts(disRows, cDis), F.dis, 'সব জেলা') +
+      selHtml('fUpa', 'থানা / উপজেলা', geoOpts(upaRows, cUpa), F.upa, 'সব থানা') +
       selHtml('fMkt', 'গ্রাম / বাজার', mktOpts(inUpa), F.mkt, 'সব গ্রাম/বাজার') +
       `<div class="f"><label for="fInt">আগ্রহ</label><select id="fInt">
         <option value="">সবাই</option>
