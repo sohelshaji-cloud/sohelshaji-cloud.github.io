@@ -110,10 +110,21 @@ function history() {
       (r.memo ? '\n' + r.memo.replace(/</g,'&lt;') : '') + '</div>').join('')
       : '<p class="small">এখনো কোনো রিপোর্ট নেই।</p>') +
     '<button class="big" id="back">আজকের রিপোর্টে ফিরুন</button></div>';
-  $('#back').addEventListener('click', form);
+  $('#back').addEventListener('click', start);
 }
 
-form();
+function start() {
+  const doneToday = load().find(r => r.date === today());
+  app.innerHTML = '<div class="card" style="text-align:center;padding:28px 16px">' + TOP +
+    '<div class="who" style="margin:8px 0 4px">Md Sohel · আজ <b>' + bn(today()) + '</b></div>' +
+    '<p class="small">৮টা প্রশ্নে হ্যাঁ/না দিলেই আজকের রিপোর্ট তৈরি।<br>এক মিনিটও লাগবে না।</p>' +
+    (doneToday ? '<p style="color:#128c4b;font-weight:700">আজকের রিপোর্ট দেওয়া হয়েছে · স্কোর ' + bn(doneToday.yes) + '/' + bn(doneToday.total) + '</p>' : '') +
+    '<button class="big" id="go" style="font-size:20px;padding:18px">শুরু করুন ›</button>' +
+    '<button class="big gray" id="hist">আগের রিপোর্ট দেখুন</button></div>';
+  $('#go').addEventListener('click', form);
+  $('#hist').addEventListener('click', history);
+}
+start();
 </script>
 </body>
 </html>
