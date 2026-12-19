@@ -10,6 +10,13 @@ const save = (s) => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : l
 const digits = (p) => String(p || '').replace(/\D/g, '');
 const fill = (text, shop) => text.replace(/\{নাম\}/g, shop.name || '').replace(/\{মালিক\}/g, shop.owner_name || shop.name || '');
 
+const TEMPLATES = [
+  ['পরিচিতি', 'আসসালামু আলাইকুম {নাম}, লাবণ্য কসমেটিকস থেকে লিখছি। কোরিয়া থেকে সরাসরি আসল স্কিনকেয়ার পণ্য পাইকারি দামে দিচ্ছি। কোন পণ্য লাগবে জানালে দামের তালিকা পাঠিয়ে দেব ইনশাআল্লাহ।'],
+  ['নতুন পণ্য', 'আসসালামু আলাইকুম {নাম}, নতুন কোরিয়ান স্কিনকেয়ার পণ্য এসেছে। পাইকারি দাম জানতে চাইলে এই নম্বরে মেসেজ দিন, তালিকা পাঠিয়ে দিচ্ছি।'],
+  ['দামের তালিকা', 'আসসালামু আলাইকুম {নাম}, পাইকারি দামের নতুন তালিকা তৈরি। কোন পণ্যগুলোর দাম জানতে চান লিখুন, সাথে সাথে পাঠিয়ে দেব।'],
+  ['ফলো-আপ', 'আসসালামু আলাইকুম {নাম}, আগের মেসেজের ব্যাপারে জানতে চাচ্ছিলাম — পণ্য লাগলে জানাবেন, আপনার জন্য আলাদা করে রাখতে পারব ইনশাআল্লাহ।'],
+  ['অর্ডার নিশ্চিত', 'আসসালামু আলাইকুম {নাম}, আপনার অর্ডার নিশ্চিত হয়েছে। মাল পাঠানোর পর জানিয়ে দেব ইনশাআল্লাহ। ধন্যবাদ।']
+];
 let SEL = new Set();
 let draftText = '';
 
@@ -47,16 +54,16 @@ async function picker() {
     <div class="card"><b>১. কাদের পাঠাবেন?</b>
       <p class="hint" style="margin:4px 0 8px">পুরো জেলা, পুরো থানা, বা আলাদা দোকানে টিক দিন। একবারে সর্বোচ্চ ${bn(MAX)} জন। যারা "STOP" বলেছে বা যাদের নম্বর ভুল, তারা আপনা থেকেই বাদ।</p>
       <div class="filters"><input id="q" placeholder="জেলা, থানা বা দোকানের নাম খুঁজুন"></div>
-      <div class="row" style="gap:8px;margin:6px 0"><button type="button" id="hi">শুধু আগ্রহ বেশি এমন দোকান</button><button type="button" id="clr">সব টিক তুলুন</button></div>
+      <div class="row" style="gap:8px;margin:6px 0"><button type="button" id="all">সবাইকে বাছাই</button><button type="button" id="first50">প্রথম ৫০ জন</button><button type="button" id="hi">আগ্রহ বেশি</button><button type="button" id="clr">টিক তুলুন</button></div>
       <div id="tree"></div>
     </div>
-    <div class="card"><b>২. মেসেজ লিখুন</b>
+    <div class="card"><b>২. মেসেজ বেছে নিন বা লিখুন</b>
+      <div class="tpls">${TEMPLATES.map(([t], i) => `<button type="button" data-tpl="${i}">${t}</button>`).join('')}</div>
       <textarea id="msg" rows="6" style="width:100%;margin-top:8px" placeholder="যেমন: আসসালামু আলাইকুম {নাম}, নতুন কোরিয়ান রাইস ক্রিম এসেছে। পাইকারি দাম ৮৪০ টাকা থেকে। অর্ডার করতে এই নম্বরে মেসেজ দিন।">${esc(draftText)}</textarea>
-      <p class="hint" style="margin:4px 0 0">{নাম} লিখলে প্রতিটি মেসেজে সেই দোকানের নাম বসে যাবে।</p>
+      <p class="hint" style="margin:4px 0 0">{নাম} লিখলে প্রতিটি মেসেজে সেই দোকানের নাম বসে যাবে। <span id="chars"></span></p>
+      <div class="row" style="gap:8px;margin-top:8px"><button type="button" id="copy">মেসেজ কপি করুন</button><button type="button" id="share">WhatsApp-এ শেয়ার করুন</button></div>
     </div>
-    <div class="card row" style="justify-content:space-between;gap:8px">
-      <span id="cnt"></span><button class="p" id="go">পাঠানো শুরু করুন</button>
-    </div>`;
+    <div class="sendbar"><span id="cnt"></span><button class="p" id="go">পাঠানো শুরু করুন ›</button></div>`;
 
   const T = document.getElementById('tree');
   const draw = () => {
@@ -98,7 +105,14 @@ async function picker() {
   document.getElementById('q').oninput = draw;
   document.getElementById('clr').onclick = () => { SEL.clear(); draw(); };
   document.getElementById('hi').onclick = () => { ok.filter((s) => s.interest_level === 'high').forEach((s) => SEL.add(s.id)); draw(); toast('আগ্রহ বেশি এমন দোকান বাছাই হয়েছে'); };
-  document.getElementById('msg').oninput = (e) => { draftText = e.target.value; };
+  const msgEl = document.getElementById('msg');
+  const chars = () => { document.getElementById('chars').textContent = msgEl.value ? `(${bn(msgEl.value.length)} অক্ষর)` : ''; };
+  msgEl.oninput = (e) => { draftText = e.target.value; chars(); }; chars();
+  document.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => { msgEl.value = TEMPLATES[+b.dataset.tpl][1]; draftText = msgEl.value; chars(); toast('তৈরি মেসেজ বসানো হয়েছে, চাইলে বদলে নিন'); });
+  document.getElementById('all').onclick = () => { ok.slice(0, MAX).forEach((x) => SEL.add(x.id)); draw(); toast(ok.length > MAX ? `প্রথম ${bn(MAX)} জন বাছাই হয়েছে` : 'সবাই বাছাই হয়েছে'); };
+  document.getElementById('first50').onclick = () => { SEL.clear(); ok.slice(0, 50).forEach((x) => SEL.add(x.id)); draw(); toast('প্রথম ৫০ জন বাছাই হয়েছে'); };
+  document.getElementById('copy').onclick = async () => { const t = msgEl.value.trim(); if (!t) return toast('আগে মেসেজ লিখুন'); try { await navigator.clipboard.writeText(t); toast('মেসেজ কপি হয়েছে'); } catch { msgEl.select(); toast('মেসেজ সিলেক্ট করা হয়েছে, কপি চাপুন'); } };
+  document.getElementById('share').onclick = async () => { const t = msgEl.value.trim(); if (!t) return toast('আগে মেসেজ লিখুন'); if (navigator.share) { try { await navigator.share({ text: t }); } catch {} } else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
   document.getElementById('go').onclick = async () => {
     const text = document.getElementById('msg').value.trim();
     if (!SEL.size) return toast('আগে কাদের পাঠাবেন বাছাই করুন');
@@ -132,7 +146,8 @@ function runner(job) {
     <div class="card" style="text-align:center">
       <div class="muted small">এখন পাঠাবেন</div>
       <h2 style="margin:6px 0">${esc(s.name)}</h2><div>${showPhone(s.wa)}</div>
-      <a class="btn p wide" id="send" href="${url}" target="_blank" rel="noopener" style="display:block;margin:16px 0 8px;font-size:18px;padding:14px">WhatsApp-এ পাঠান</a>
+      <a class="btn wa-big" id="send" href="${url}" target="_blank" rel="noopener">WhatsApp-এ পাঠান ›</a>
+      <a class="btn wide" href="tel:+${digits(s.wa)}" style="margin-top:8px">কল করুন</a>
       <p class="hint">WhatsApp খুললে Send চাপুন, তারপর এই অ্যাপে ফিরে আসুন। পরেরটা নিজে থেকে চলে আসবে।</p>
       <div class="row" style="gap:8px;justify-content:center;margin-top:8px"><button id="skip">এটা বাদ দিন</button><button id="stop">পরে করব</button><button id="cancel" style="color:#c0392b">পুরো বাতিল</button></div>
     </div>

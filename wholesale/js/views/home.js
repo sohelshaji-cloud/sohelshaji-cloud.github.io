@@ -24,20 +24,24 @@ async function admin() {
   const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
   V().innerHTML = `
   <div class="top"><h1>Dashboard</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div>
-  ${can('super_admin', 'manager') ? `<div class="tiles">
-    <div class="tg"><h3>দোকান</h3><a href="#/shops/new">+ নতুন দোকান</a><a href="#/shops">দোকানের তালিকা<small>এডিট / মুছুন</small></a><a href="#/shops/areas">এলাকা অনুযায়ী নম্বর</a></div>
-    <div class="tg"><h3>পণ্য ও স্টক</h3><a href="#/products">স্টকে আছে<small>চাপ দিয়ে +/−</small></a><a href="#/products/other">আসছে মাল<small>যোগ / বদল / মুছুন</small></a>${can('super_admin') ? '<a href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
-    <div class="tg"><h3>বিক্রি</h3><a href="#/orders/new">+ নতুন অর্ডার</a><a href="#/orders">সব অর্ডার</a>${can('super_admin') ? '<a href="#/accounts">হিসাব</a>' : ''}</div>
-    <div class="tg"><h3>যোগাযোগ ও লোকজন</h3><a href="#/send" class="hot">মেসেজ পাঠান<small>জেলা / থানা / বাছাই</small></a>${can('super_admin') ? '<a href="#/staff">কর্মচারী</a>' : ''}<a href="#/assistant">AI সহকারী</a></div>
+  ${can('super_admin', 'manager') ? `
+  <a class="hero-wa" href="#/send"><span class="hero-ic">✆</span><span class="grow"><b>WhatsApp-এ মেসেজ পাঠান</b><small>জেলা / থানা / দোকান বেছে, তৈরি মেসেজে এক চাপে পাঠান</small></span><span class="hero-go">›</span></a>
+  <div class="quick4">
+    <a href="#/shops/new"><b>+</b>নতুন দোকান</a>
+    <a href="#/orders/new"><b>🛍</b>নতুন অর্ডার</a>
+    <a href="#/products"><b>▦</b>স্টক</a>
+    <a href="#/shops"><b>⌂</b>দোকান</a>
   </div>` : ''}
-  <div class="kpis">
+  <div class="kpis k4">
     <div class="kpi hot"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
     <div class="kpi"><span>আজকের অর্ডার</span><b>${num(s.orders_today)}</b></div>
     <div class="kpi"><span>মোট দোকান</span><b>${num(s.shops_total)}</b></div>
+    <div class="kpi"><span>Pending অর্ডার</span><b>${num(s.pending)}</b></div>
+  </div>
+  <details class="more-stats"><summary>আরও হিসাব দেখুন</summary><div class="kpis" style="margin-top:10px">
     <div class="kpi"><span>আজ নতুন দোকান</span><b>${num(s.shops_today)}</b></div>
     <div class="kpi"><span>WhatsApp Contact</span><b>${num(s.wa_contacts)}</b></div>
     <div class="kpi"><span>বেশি আগ্রহী দোকান</span><b>${num(s.shops_high_interest)}</b></div>
-    <div class="kpi"><span>Pending অর্ডার</span><b>${num(s.pending)}</b></div>
     <div class="kpi"><span>পথে আছে</span><b>${num(s.shipped)}</b></div>
     <div class="kpi"><span>Delivered</span><b>${num(s.delivered)}</b></div>
     <div class="kpi"><span>ফেরত</span><b>${num(s.returned)}</b></div>
@@ -45,7 +49,7 @@ async function admin() {
     <div class="kpi"><span>মোট স্টক (পিস)</span><b>${num(s.stock_units)}</b></div>
     <div class="kpi"><span>কম স্টকের পণ্য</span><b style="color:${s.low_stock ? 'var(--bad)' : 'inherit'}">${num(s.low_stock)}</b></div>
     <div class="kpi"><span>মার্কেটিং কর্মচারী</span><b>${num(s.employees)}</b></div>
-  </div>
+  </div></details>
   <div class="grid g2" style="margin-top:12px">
     <div class="card"><h3>গত ১৪ দিনের বিক্রি</h3>
       <div class="spark">${s.sales_14d.map((d) => `<div title="${esc(d.day)}: ${money(d.amount)}" style="height:${(Number(d.amount) / max) * 100}%"></div>`).join('')}</div>
