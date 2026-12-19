@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আমার ব্যক্তিগত রিপোর্ট</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:"Hind Siliguri",-apple-system,"Noto Sans KR",sans-serif;background:#f3eef2;color:#222}
+  .topbar{background:#9d1d4f;color:#fff;text-align:center;font-size:14px;padding:8px;font-weight:700}
+  main{padding:14px;max-width:560px;margin:0 auto}
+  .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tag{display:inline-block;background:#9d1d4f;color:#fff;border-radius:8px;padding:4px 10px;font-weight:800;font-size:14px}
+  h2{color:#9d1d4f;margin:10px 0 4px}
+  .who{font-size:14px;color:#555}.who b{color:#222}
+  .item{background:#faf7f9;border-radius:12px;padding:12px;margin:8px 0}
+  .item p{margin:0 0 8px;font-weight:600}
+  .opts{display:flex;gap:8px}
+  .opt{flex:1;text-align:center;padding:11px;border:2px solid #ddd;border-radius:10px;cursor:pointer;font-weight:700;user-select:none;background:#fff}
+  .opt.on{border-color:#128c4b;background:#128c4b;color:#fff}
+  .opt.on.no{border-color:#c62828;background:#c62828}
+  textarea{width:100%;min-height:76px;border:2px solid #ddd;border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+  .big{display:block;width:100%;padding:15px;border-radius:12px;border:0;background:#9d1d4f;color:#fff;font-size:17px;font-weight:700;margin:10px 0;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+  .big.wa{background:#128c4b}.big.gray{background:#9a9a9a}
+  .ok{font-size:19px;font-weight:800;color:#128c4b;text-align:center;padding:14px 0}
+  .small{font-size:13px;color:#666}
+  .hist{white-space:pre-wrap;font-size:14px;background:#faf7f9;border-radius:10px;padding:10px;margin:8px 0}
+  .score{font-size:34px;font-weight:800;color:#9d1d4f;text-align:center}
+</style>
+</head>
+<body>
+<div class="topbar">📋 আমার ব্যক্তিগত রিপোর্ট · শুধু আমার ফোনে সেভ থাকে</div>
+<main id="app"></main>
+<script>
+const ITEMS = [
+  'আজ কাজ ঠিকমতো শেষ হয়েছে',
+  'KIIP পড়া / মৌখিক অনুশীলন করেছি',
+  'তায়েবার পড়ার খোঁজ নিয়েছি',
+  'Facebook পোস্ট / কমেন্টের কাজ হয়েছে',
+  'লাবণ্যর কাজ এগিয়েছে',
+  'পরিবারের সাথে কথা হয়েছে',
+  'শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে',
+  'আজকের খরচ হিসাব করে চলেছি'
+];
+const K = 'my-report-log';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = v => String(v).replace(/\d/g, d => BN[d]);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const now = () => new Date().toTimeString().slice(0,5);
+function load() { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch(e) { return []; } }
+function save(a) { try { localStorage.setItem(K, JSON.stringify(a.slice(0,60))); } catch(e) {} }
+const TOP = '<span class="tag">ব্যক্তিগত রিপোর্ট</span><h2>আজকের রিপোর্ট</h2>';
+
+function form() {
+  const ans = {};
+  const doneToday = load().find(r => r.date === today());
+  app.innerHTML = '<div class="card">' + TOP +
+    '<div class="who">Md Sohel · আজ <b>' + bn(today()) + '</b>' + (doneToday ? ' · <span style="color:#128c4b;font-weight:700">আজকের রিপোর্ট দেওয়া হয়েছে, আবার দিলে বদলে যাবে</span>' : '') + '</div>' +
+    ITEMS.map((t,i) => '<div class="item"><p>' + bn(i+1) + '. ' + t + '</p><div class="opts">' +
+      '<div class="opt" data-i="'+i+'" data-v="1">হ্যাঁ ✓</div>' +
+      '<div class="opt" data-i="'+i+'" data-v="0">না ✗</div></div></div>').join('') +
+    '<p class="small">আজকের বিশেষ কথা / কালকের পরিকল্পনা</p>' +
+    '<textarea id="memo" placeholder="যেমন: কাল সকালে KIIP মক টেস্ট দেব, লাবণ্যর ১০টা দোকানে মেসেজ পাঠাব"></textarea>' +
+    '<button class="big" id="done">রিপোর্ট সেভ করুন</button>' +
+    '<button class="big gray" id="hist">আগের রিপোর্ট দেখুন</button></div>';
+  document.querySelectorAll('.opt').forEach(o => o.addEventListener('click', () => {
+    ans[+o.dataset.i] = +o.dataset.v;
+    o.parentNode.querySelectorAll('.opt').forEach(x => x.classList.remove('on','no'));
+    o.classList.add('on'); if (o.dataset.v === '0') o.classList.add('no');
+  }));
+  $('#hist').addEventListener('click', history);
+  $('#done').addEventListener('click', () => {
+    for (let i=0;i<ITEMS.length;i++) if (ans[i] === undefined) return alert(bn(i+1) + ' নম্বরটায় হ্যাঁ/না বেছে নিন।');
+    const yes = ITEMS.filter((t,i) => ans[i] === 1).length;
+    const rec = { date: today(), time: now(), yes, total: ITEMS.length,
+      items: ITEMS.map((t,i) => (ans[i] ? '✓ ' : '✗ ') + t), memo: $('#memo').value.trim() };
+    const all = load().filter(r => r.date !== today()); all.unshift(rec); save(all);
+    result(rec);
+  });
+}
+
+function reportText(r) {
+  return '📋 আমার ব্যক্তিগত রিপোর্ট\nতারিখ: ' + bn(r.date) + ' · সময়: ' + bn(r.time) +
+    '\nস্কোর: ' + bn(r.yes) + '/' + bn(r.total) + '\n' + r.items.join('\n') +
+    (r.memo ? '\n\nবিশেষ কথা: ' + r.memo : '');
+}
+
+function result(r) {
+  app.innerHTML = '<div class="card">' + TOP +
+    '<div class="ok">✅ আজকের রিপোর্ট সেভ হয়েছে</div>' +
+    '<div class="score">' + bn(r.yes) + ' / ' + bn(r.total) + '</div>' +
+    '<div class="hist">' + reportText(r).replace(/</g,'&lt;') + '</div>' +
+    '<a class="big wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(reportText(r)) + '">WhatsApp-এ পাঠান</a>' +
+    '<button class="big" id="copy">রিপোর্ট কপি করুন</button>' +
+    '<button class="big gray" id="again">আবার রিপোর্ট দিন</button>' +
+    '<button class="big gray" id="hist">আগের রিপোর্ট দেখুন</button></div>';
+  $('#copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(reportText(r)); alert('কপি হয়েছে'); }
+    catch(e) { alert('কপি হয়নি, লেখাটা চেপে ধরে কপি করুন'); }
+  });
+  $('#again').addEventListener('click', form);
+  $('#hist').addEventListener('click', history);
+}
+
+function history() {
+  const all = load();
+  app.innerHTML = '<div class="card">' + TOP + '<h2>আগের রিপোর্ট</h2>' +
+    (all.length ? all.map(r => '<div class="hist"><b>' + bn(r.date) + '</b> · স্কোর ' + bn(r.yes) + '/' + bn(r.total) +
+      (r.memo ? '\n' + r.memo.replace(/</g,'&lt;') : '') + '</div>').join('')
+      : '<p class="small">এখনো কোনো রিপোর্ট নেই।</p>') +
+    '<button class="big" id="back">আজকের রিপোর্টে ফিরুন</button></div>';
+  $('#back').addEventListener('click', form);
+}
+
+form();
+</script>
+</body>
+</html>
