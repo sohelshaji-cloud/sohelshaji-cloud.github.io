@@ -241,5 +241,10 @@ async function onSession(session) {
 window.addEventListener('hashchange', render);
 window.addEventListener('online', () => { queue.flush(); render(); });
 window.addEventListener('offline', render);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // when a newer version takes over, reload once so the whole page is the new version (never half old, half new)
+  const hadOld = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadOld && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+}
 boot();
