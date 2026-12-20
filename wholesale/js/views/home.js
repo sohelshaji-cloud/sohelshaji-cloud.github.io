@@ -15,9 +15,10 @@ function bars(rows, key = 'c') {
 }
 
 async function admin() {
-  const [{ data: s, error }, { data: notes }] = await Promise.all([
+  const [{ data: s, error }, { data: notes }, { count: webNew }] = await Promise.all([
     sb.rpc('dashboard_stats'),
-    sb.from('notifications').select('*').is('read_at', null).order('created_at', { ascending: false }).limit(6)
+    sb.from('notifications').select('*').is('read_at', null).order('created_at', { ascending: false }).limit(6),
+    can('super_admin', 'manager') ? sb.from('web_orders').select('id', { count: 'exact', head: true }).eq('status', 'new') : Promise.resolve({ count: 0 })
   ]);
   if (error) throw error;
   const max = Math.max(1, ...s.sales_14d.map((d) => Number(d.amount)));
@@ -25,6 +26,7 @@ async function admin() {
   V().innerHTML = `
   <div class="home-brand"><img src="icons/icon-192.png" alt=""><div class="grow"><h1>লাবণ্য পাইকারি</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div></div>
   ${can('super_admin', 'manager') ? `
+  ${webNew ? `<a class="card webnew" href="#/web-orders"><span><b>🛒 দোকানের পাতা থেকে নতুন অর্ডার: ${num(webNew)}টি</b><br><small class="muted">ফোন করে নিশ্চিত করুন</small></span><span>›</span></a>` : ''}
   <a class="hero-wa" href="#/send"><span class="hero-ic">✆</span><span class="grow"><b>WhatsApp-এ মেসেজ পাঠান</b><small>জেলা / থানা / দোকান বেছে, তৈরি মেসেজে এক চাপে পাঠান</small></span><span class="hero-go">›</span></a>
   ${(notes?.length || s.low_stock || s.pending) ? `<div class="notice-board"><h3>📢 নোটিশ বোর্ড</h3>
     ${s.pending ? `<a href="#/orders">অপেক্ষমাণ অর্ডার: ${num(s.pending)}টি</a>` : ''}
