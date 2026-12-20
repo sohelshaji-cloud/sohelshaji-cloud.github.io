@@ -2,6 +2,11 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<script>
+/* one link: the shop page opens first for everyone; signed-in team members get their work menu on it */
+(function(){var h=location.hash;
+if(!h||h==='#')location.replace('shop/'+location.search);})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>লাবণ্য পাইকারি</title>
 <meta name="theme-color" content="#070604">

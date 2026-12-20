@@ -265,3 +265,20 @@ th{color:var(--brand2)} td,th{border-bottom:1px solid #2c2313}
 .sec-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
 .sec-head h3{margin:0;font-size:19px;color:#fff}
 .sec-head a{color:var(--brand2);text-decoration:none;font-weight:600;font-size:14px}
+/* simple field pages: bigger labels and buttons */
+.big{font-size:17px;font-weight:700}
+label.big{display:block;margin-bottom:4px}
+.bigbtn{min-height:56px;font-size:18px;font-weight:700;border-radius:14px}
+.areaInfo{font-size:18px;margin:10px 0 4px}
+.areaInfo b{color:var(--brand);font-size:22px}
+.price-big{font-size:22px;font-weight:700;color:var(--brand)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 10px;scrollbar-width:none}
+.chips button{white-space:nowrap;border-radius:999px;min-height:36px}
+.chips button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.chip.s-new{background:#3a2a0d;color:var(--warn)}.chip.s-delivered{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.chip.s-cancelled{background:#241d12;color:var(--mute)}
+.webnew{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;border:1.5px solid var(--warn);background:var(--soft)}
+/* owner settings page */
+.set-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.set-l{display:block;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:inherit;font-weight:600}
+.set-l small{display:block;font-weight:400;opacity:.7;margin-top:2px}
+.bn-row{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}

@@ -31,7 +31,7 @@ export const telInput = (id, value = '', extra = '') => `<div class="tel"><span>
 
 // ---------- labels ----------
 export const L = {
-  role: { super_admin: 'Super Admin', manager: 'Manager', marketing: 'মার্কেটিং টিম', warehouse: 'গুদাম', accountant: 'হিসাবরক্ষক' },
+  role: { super_admin: 'মালিক', manager: 'টিম লিডার', marketing: 'মার্কেটিং টিম', warehouse: 'গুদাম', accountant: 'হিসাবরক্ষক' },
   shopStatus: { new_lead: 'New Lead', contacted: 'Contacted', interested: 'Interested', offer_sent: 'Offer Sent', order_received: 'Order Received', delivered: 'Delivered', repeat_customer: 'Repeat Customer' },
   category: { new: 'New', regular: 'Regular', vip: 'VIP', wholesale: 'Wholesale', inactive: 'Inactive' },
   interest: { high: 'বেশি আগ্রহী', medium: 'মাঝারি', low: 'কম' },

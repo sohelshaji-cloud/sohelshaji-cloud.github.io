@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://hazdusgbfnvpsaxecmbw.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" onload="this.rel='stylesheet'">
-<link rel="stylesheet" href="shop.css?v=4">
+<link rel="stylesheet" href="shop.css?v=5">
 </head>
 <body>
 <div class="ticker" aria-label="ঘোষণা"><div class="ticker-in" id="ticker"></div></div>
 <header class="hd">
   <div class="hd-top">
-    <a class="logo" href="#" id="goHome"><img src="../icons/icon-192.png" alt="" width="34" height="34">লাবণ্য কসমেটিকস</a>
-    <div class="hd-r"><a class="team-btn" id="teamTop" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">টিম লগইন</a>
+    <a class="logo" href="#" id="goHome"><img id="logoImg" src="../icons/icon-192.png" alt="" width="34" height="34"><span id="logoName">লাবণ্য কসমেটিকস</span></a>
+    <div class="hd-r"><a class="team-btn" id="teamTop" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">⚙ সেটিং</a>
     <button class="cart-btn" id="openCart" aria-label="কার্ট খুলুন">কার্ট <b id="cartN">০</b></button></div>
   </div>
   <div class="search">
@@ -26,6 +26,7 @@
     <button id="mic" class="mic" aria-label="বলে খুঁজুন" hidden>🎤</button>
   </div>
   <nav class="cats" id="cats" aria-label="ক্যাটাগরি"></nav>
+  <nav class="work" id="work" hidden aria-label="কাজের মেনু"></nav>
 </header>
 
 <main id="main">
@@ -33,7 +34,7 @@
     <section class="banner" id="banner" aria-label="অফার ব্যানার"><div class="slides" id="slides"></div><div class="dots" id="dots"></div></section>
     <div class="trust">
       <div>✔<b>১০০% আসল</b><span>বিশ্বস্ত আমদানিকারক থেকে</span></div>
-      <div>🚚<b>সারা দেশে ডেলিভারি</b><span>নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে</span></div>
+      <div>🚚<b>সারা দেশে ডেলিভারি</b><span class="shipFrom">নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে</span></div>
       <div>৳<b>ক্যাশ অন ডেলিভারি</b><span>বিকাশ ও নগদেও দেওয়া যায়</span></div>
       <div>🏪<b>পাইকারি দাম</b><span>দোকানদার ও রিসেলারদের জন্য</span></div>
     </div>
@@ -41,7 +42,7 @@
     <div id="pick"></div>
     <div class="tip" id="tip"></div>
     <div class="marquee" aria-hidden="true"><div class="marquee-in" id="brandRun"></div></div>
-    <div class="ws-card"><b>দোকানদার বা রিসেলার?</b><span>৬ পিস বা বেশি নিলে পাইকারি দাম। দাম জানতে WhatsApp করুন।</span><a class="btn wa" id="wsBtn" target="_blank" rel="noopener">WhatsApp-এ পাইকারি দাম</a></div>
+    <div class="ws-card"><b>দোকানদার বা রিসেলার?</b><span id="wsText">৬ পিস বা বেশি নিলে পাইকারি দাম। দাম জানতে WhatsApp করুন।</span><a class="btn wa" id="wsBtn" target="_blank" rel="noopener">WhatsApp-এ পাইকারি দাম</a></div>
     <h2 class="sec">ব্র্যান্ড</h2>
     <div class="brands" id="brands"></div>
   </div>
@@ -52,25 +53,22 @@
   <button class="more" id="more" hidden>আরও দেখুন</button>
 
   <section class="about">
-    <h2>লাবণ্য কসমেটিকস সম্পর্কে</h2>
-    <p>লাবণ্য কসমেটিকস আসল কোরিয়ান স্কিনকেয়ার খুচরা ও পাইকারি বিক্রি করে। সিরাম, ময়েশ্চারাইজার, সানস্ক্রিন আর ফেসওয়াশ, সবই বিশ্বস্ত আমদানিকারকের কাছ থেকে কেনা।</p>
-    <div id="aboutMore" hidden>
-      <p>দোকানদার ও রিসেলাররা বেশি পরিমাণে নিলে পাইকারি দাম পাবেন। মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে, সারা বাংলাদেশে। ক্যাশ অন ডেলিভারি ও বিকাশ/নগদে পেমেন্ট করা যায়।</p>
-      <p>কোন পণ্য আপনার ত্বকে মানাবে বুঝতে না পারলে পণ্যের পাতায় “WhatsApp-এ জিজ্ঞেস করুন” চাপুন, অথবা ত্বক পরীক্ষা করে দেখুন।</p>
-    </div>
+    <h2 id="aboutTitle">লাবণ্য কসমেটিকস সম্পর্কে</h2>
+    <div id="aboutFirst"><p>লাবণ্য কসমেটিকস আসল কোরিয়ান স্কিনকেয়ার খুচরা ও পাইকারি বিক্রি করে। সিরাম, ময়েশ্চারাইজার, সানস্ক্রিন আর ফেসওয়াশ, সবই বিশ্বস্ত আমদানিকারকের কাছ থেকে কেনা।</p></div>
+    <div id="aboutMore" hidden></div>
     <button class="link" id="aboutBtn">আরও পড়ুন</button>
   </section>
   <footer class="foot">
-    <div><h3>লাবণ্য কসমেটিকস</h3><p>আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি।</p><p>মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে।</p></div>
+    <div><h3 id="footName">লাবণ্য কসমেটিকস</h3><p id="footTag">আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি।</p><p>মাল পাঠানো হয় <span class="shipFrom2">নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম</span> থেকে।</p></div>
     <div><h3>সাহায্য</h3>
       <button class="link" data-page="how">কীভাবে অর্ডার করবেন</button>
       <button class="link" data-page="ret">রিটার্ন পলিসি</button>
       <button class="link" data-page="terms">শর্তাবলি</button>
       <button class="link" data-page="priv">প্রাইভেসি পলিসি</button>
       <button class="link" data-page="pts">পয়েন্ট পলিসি</button></div>
-    <div><h3>যোগাযোগ</h3><p>হোয়াটসঅ্যাপ: +82 10-2175-5690</p><p>পাইকারি অর্ডারের জন্য হোয়াটসঅ্যাপে মেসেজ দিন।</p>
+    <div><h3>যোগাযোগ</h3><p>হোয়াটসঅ্যাপ: <span id="footWa">+82 10-2175-5690</span></p><p>পাইকারি অর্ডারের জন্য হোয়াটসঅ্যাপে মেসেজ দিন।</p>
       <h3>পেমেন্ট</h3><p class="pay"><span>ক্যাশ অন ডেলিভারি</span><span>বিকাশ</span><span>নগদ</span></p></div>
-    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস · <a id="teamLogin" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">টিম লগইন</a></p>
+    <p class="muted">© ২০২৬ <span id="copyName">লাবণ্য কসমেটিকস</span> · <a id="teamLogin" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">টিম লগইন / সেটিং</a></p>
   </footer>
 </main>
 
@@ -84,6 +82,6 @@
 </nav>
 <div id="sheet" class="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="shop.js?v=4"></script>
+<script src="shop.js?v=5"></script>
 </body>
 </html>
