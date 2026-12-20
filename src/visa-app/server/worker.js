@@ -1,4 +1,4 @@
-/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 8, the code that is LIVE.
+/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 10, the code that is LIVE.
    Copied back from Cloudflare on 2026-12-08 (it is the bundled form Cloudflare keeps; logic unchanged).
    Endpoints: /health  /check (one document vs E-7-4 rules)  /act (next step on a hidden site)
               /why (why the hidden autopilot stopped, in Bengali)  /doc (read one paper once, for 📁 কাগজপত্র)
@@ -574,7 +574,7 @@ var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 9, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 10, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
     /* the stuck-notes do not need the AI key or the model */
     if (req.method === "POST" && url.pathname === "/report") return reportPost(req, env);
