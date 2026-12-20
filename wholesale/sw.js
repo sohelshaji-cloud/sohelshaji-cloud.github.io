@@ -10,6 +10,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (e.request.method !== 'GET' || (u.origin !== location.origin && !fonts)) return;
+  if (u.pathname.includes('/shop/')) return; // the public shop page loads on its own
   e.respondWith(caches.open(V).then(async (c) => {
     const hit = await c.match(e.request);
     const net = fetch(e.request).then((r) => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => null);
