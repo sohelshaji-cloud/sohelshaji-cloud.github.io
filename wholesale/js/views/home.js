@@ -23,29 +23,35 @@ async function admin() {
   const max = Math.max(1, ...s.sales_14d.map((d) => Number(d.amount)));
   const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
   V().innerHTML = `
-  <div class="top"><h1>Dashboard</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div>
+  <div class="home-brand"><img src="icons/icon-192.png" alt=""><div class="grow"><h1>লাবণ্য পাইকারি</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div></div>
   ${can('super_admin', 'manager') ? `
   <a class="hero-wa" href="#/send"><span class="hero-ic">✆</span><span class="grow"><b>WhatsApp-এ মেসেজ পাঠান</b><small>জেলা / থানা / দোকান বেছে, তৈরি মেসেজে এক চাপে পাঠান</small></span><span class="hero-go">›</span></a>
+  ${(notes?.length || s.low_stock || s.pending) ? `<div class="notice-board"><h3>📢 নোটিশ বোর্ড</h3>
+    ${s.pending ? `<a href="#/orders">অপেক্ষমাণ অর্ডার: ${num(s.pending)}টি</a>` : ''}
+    ${s.low_stock ? `<a href="#/products">কম স্টকের পণ্য: ${num(s.low_stock)}টি</a>` : ''}
+    ${(notes||[]).map((n) => `<div class="notice-line"><span class="grow"><b>${esc(n.title)}</b>${n.body ? ` · ${esc(n.body)}` : ''}</span><button data-n="${n.id}" class="small">দেখেছি</button></div>`).join('')}
+  </div>` : ''}
   <div class="quick4">
     <a href="#/shops/new"><b>+</b>নতুন দোকান</a>
     <a href="#/orders/new"><b>🛍</b>নতুন অর্ডার</a>
     <a href="#/products"><b>▦</b>স্টক</a>
-    <a href="#/shops"><b>⌂</b>দোকান</a>
+    <a href="#/accounts"><b>৳</b>হিসাব</a>
   </div>` : ''}
   <div class="kpis k4">
-    <div class="kpi hot"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
+    <div class="kpi hot"><span>মোট দোকান</span><b>${num(s.shops_total)}</b></div>
+    <div class="kpi"><span>বেশি আগ্রহী দোকান</span><b>${num(s.shops_high_interest)}</b></div>
+    <div class="kpi"><span>অপেক্ষমাণ অর্ডার</span><b>${num(s.pending)}</b></div>
     <div class="kpi"><span>আজকের অর্ডার</span><b>${num(s.orders_today)}</b></div>
-    <div class="kpi"><span>মোট দোকান</span><b>${num(s.shops_total)}</b></div>
-    <div class="kpi"><span>Pending অর্ডার</span><b>${num(s.pending)}</b></div>
   </div>
   <details class="more-stats"><summary>আরও হিসাব দেখুন</summary><div class="kpis" style="margin-top:10px">
+    <div class="kpi"><span>আজকের বিক্রি</span><b>${money(s.sales_today)}</b></div>
     <div class="kpi"><span>আজ নতুন দোকান</span><b>${num(s.shops_today)}</b></div>
-    <div class="kpi"><span>WhatsApp Contact</span><b>${num(s.wa_contacts)}</b></div>
+    <div class="kpi"><span>WhatsApp নম্বর আছে</span><b>${num(s.wa_contacts)}</b></div>
     <div class="kpi"><span>বেশি আগ্রহী দোকান</span><b>${num(s.shops_high_interest)}</b></div>
     <div class="kpi"><span>পথে আছে</span><b>${num(s.shipped)}</b></div>
-    <div class="kpi"><span>Delivered</span><b>${num(s.delivered)}</b></div>
+    <div class="kpi"><span>পৌঁছেছে</span><b>${num(s.delivered)}</b></div>
     <div class="kpi"><span>ফেরত</span><b>${num(s.returned)}</b></div>
-    <div class="kpi"><span>মোট বিক্রি (Delivered)</span><b>${money(s.sales_total)}</b></div>
+    <div class="kpi"><span>মোট বিক্রি (পৌঁছেছে)</span><b>${money(s.sales_total)}</b></div>
     <div class="kpi"><span>মোট স্টক (পিস)</span><b>${num(s.stock_units)}</b></div>
     <div class="kpi"><span>কম স্টকের পণ্য</span><b style="color:${s.low_stock ? 'var(--bad)' : 'inherit'}">${num(s.low_stock)}</b></div>
     <div class="kpi"><span>মার্কেটিং কর্মচারী</span><b>${num(s.employees)}</b></div>
@@ -59,12 +65,11 @@ async function admin() {
     <div class="card"><h3>কর্মচারীর পারফরম্যান্স</h3>
       ${s.employee_perf.length ? `<div class="scroll"><table class="stack"><thead><tr><th>নাম</th><th>দোকান</th><th>আজ</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>
       ${s.employee_perf.map((e) => `<tr><td>${esc(e.name)}</td><td>${num(e.shops)}</td><td>${num(e.shops_today)}</td><td>${num(e.orders)}</td><td>${money(e.sales)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কোনো কর্মচারী নেই। "কর্মচারী" পাতা থেকে যোগ করুন।</p>'}</div>
-    <div class="card"><h3>Alert</h3>${notes?.length ? `<div class="list">${notes.map((n) => `<div class="item"><div class="grow"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.body || '')}</div></div><button data-n="${n.id}" class="small">দেখেছি</button></div>`).join('')}</div>` : '<p class="muted">নতুন কোনো Alert নেই</p>'}</div>
-    <div class="card"><h3>WhatsApp Campaign</h3><div id="wac"><p class="muted">লোড হচ্ছে…</p></div><a href="#/whatsapp">সব Campaign</a></div>
+    <div class="card"><h3>WhatsApp প্রচার</h3><div id="wac"><p class="muted">লোড হচ্ছে…</p></div><a href="#/whatsapp">সব প্রচার</a></div>
   </div>`;
   campaignsCard();
   V().querySelectorAll('[data-n]').forEach((b) => b.onclick = async () => {
-    await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', b.dataset.n); b.closest('.item').remove();
+    await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', b.dataset.n); b.closest('.notice-line')?.remove();
   });
 }
 
@@ -103,7 +108,7 @@ async function campaignsCard() {
   const el = document.getElementById('wac'); if (!el) return;
   if (!can('super_admin', 'manager')) { el.innerHTML = ''; return; }
   const { data: cs } = await sb.from('campaigns').select('id,name,status,created_at').order('created_at', { ascending: false }).limit(3);
-  if (!cs?.length) { el.innerHTML = '<p class="muted">এখনো কোনো Campaign হয়নি</p>'; return; }
+  if (!cs?.length) { el.innerHTML = '<p class="muted">এখনো কোনো প্রচার হয়নি</p>'; return; }
   const st = await Promise.all(cs.map((c) => sb.rpc('campaign_stats', { p_campaign: c.id }).then((r) => r.data || {})));
-  el.innerHTML = `<div class="scroll"><table><thead><tr><th>Campaign</th><th>পাঠানো</th><th>পৌঁছেছে</th><th>রিপ্লাই</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${cs.map((c, i) => `<tr><td>${esc(c.name)}</td><td>${num(st[i].sent)}</td><td>${num(st[i].delivered)}</td><td>${num(st[i].replies)}</td><td>${num(st[i].orders)}</td><td>${money(st[i].sales)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.innerHTML = `<div class="scroll"><table><thead><tr><th>প্রচার</th><th>পাঠানো</th><th>পৌঁছেছে</th><th>রিপ্লাই</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${cs.map((c, i) => `<tr><td>${esc(c.name)}</td><td>${num(st[i].sent)}</td><td>${num(st[i].delivered)}</td><td>${num(st[i].replies)}</td><td>${num(st[i].orders)}</td><td>${money(st[i].sales)}</td></tr>`).join('')}</tbody></table></div>`;
 }

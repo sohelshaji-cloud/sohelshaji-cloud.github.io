@@ -175,3 +175,19 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
 .sendbar .p{font-size:17px;padding:12px 20px;border-radius:12px}
 .wa-big{display:block;background:#128c4b;color:#fff;border-color:#128c4b;font-size:19px;padding:16px;border-radius:14px;margin:16px 0 0;text-align:center}
 .card,.kpi,.item{box-shadow:0 1px 3px rgb(0 0 0/.04)}
+
+/* --- pink premium home (2026-12-20) --- */
+.home-brand{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#c2185b,#e91e63 55%,#f48fb1);box-shadow:0 10px 24px rgb(194 24 91/.28)}
+.home-brand img{width:52px;height:52px;border-radius:14px;flex:none;background:#fff}
+.home-brand h1{margin:0;font-size:24px}
+.home-brand .who{color:#ffe3ee}
+.home-brand .grow{flex:1}
+.notice-board{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.notice-board h3{margin:0 0 6px}
+.notice-board>a{display:block;padding:6px 0;color:inherit;text-decoration:none;font-weight:600}
+.notice-line{display:flex;gap:8px;align-items:center;padding:6px 0}
+.notice-line .grow{flex:1}
+.kpi.hot{background:linear-gradient(135deg,#c2185b,#e91e63)}
+.tabbar a[href="#/send"]{color:#fff}
+.tabbar a[href="#/send"] svg{background:linear-gradient(135deg,#c2185b,#e91e63);border-radius:50%;padding:7px;width:38px;height:38px;margin-top:-18px;box-shadow:0 6px 16px rgb(194 24 91/.4)}
+.tabbar a[href="#/send"] span{color:var(--brand);font-weight:700}

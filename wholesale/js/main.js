@@ -16,7 +16,7 @@ const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 function navFor(role) {
   const all = {
-    home: ['#/', role === 'marketing' || role === 'warehouse' ? 'আজ' : 'Dashboard', 'home'],
+    home: ['#/', role === 'marketing' || role === 'warehouse' ? 'আজ' : 'হোম', 'home'],
     shops: ['#/shops', 'দোকান', 'shop'],
     orders: ['#/orders', 'অর্ডার', 'order'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
@@ -43,7 +43,8 @@ function layout(content) {
   const on = (h) => (h === '#/' ? cur === '#/' : cur.startsWith(h)) ? 'on' : '';
   // phone: up to 5 buttons; with more pages the 5th is "আরও", which opens every page
   const many = nav.length > 5;
-  const tabs = many ? nav.slice(0, 4) : nav;
+  const byHref = Object.fromEntries(nav.map((n) => [n[0], n]));
+  const tabs = many && byHref['#/send'] ? ['#/', '#/shops', '#/send', '#/orders'].map((h) => byHref[h]).filter(Boolean) : many ? nav.slice(0, 4) : nav;
   const moreOn = many && !tabs.some(([h]) => on(h));
   return `
   ${navigator.onLine ? '' : '<div class="offline">নেট নেই — নতুন দোকান ফোনে জমা থাকবে, নেট এলে সেভ হবে</div>'}
