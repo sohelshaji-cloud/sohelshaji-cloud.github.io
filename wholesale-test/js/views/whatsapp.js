@@ -57,7 +57,7 @@ async function builder(P) {
     ${multi('fcat', Object.entries(L.category).map(([k, v]) => ({ id: k, name: v })), 'কাস্টমারের ধরন (VIP, Regular…)')}
     ${multi('flvl', Object.entries(L.interest).map(([k, v]) => ({ id: k, name: v })), 'আগ্রহের মাত্রা')}
     ${multi('fpi', L.interests.map((v) => ({ id: v, name: v })), 'যে পণ্যে আগ্রহ')}
-    ${emps?.length ? multi('femp', emps.map((e) => ({ id: e.id, name: e.full_name })), 'কোন কর্মচারীর দোকান') : ''}
+    ${emps?.length ? multi('femp', emps.map((e) => ({ id: e.id, name: e.full_name })), 'টিমের কার দোকান') : ''}
     <div class="f"><label for="codes">নির্দিষ্ট দোকান (Shop ID, কমা দিয়ে — যেমন SHP-000012, SHP-000031)</label><input id="codes"></div>
     <div class="card" id="pv" style="background:var(--bg)"></div>
     <div class="row" style="margin-top:12px"><button id="x">বাতিল</button><button class="p" id="save">খসড়া হিসেবে সেভ</button></div></div>`;

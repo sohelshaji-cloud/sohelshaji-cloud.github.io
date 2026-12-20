@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>লাবণ্য কসমেটিকস — আসল কোরিয়ান স্কিনকেয়ার</title>
+<meta name="description" content="আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি। ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ।">
+<meta name="theme-color" content="#c2185b">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="preconnect" href="https://hazdusgbfnvpsaxecmbw.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" onload="this.rel='stylesheet'">
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<header class="hd">
+  <div class="hd-top">
+    <a class="logo" href="#" id="goHome"><img src="../icons/icon-192.png" alt="" width="34" height="34">লাবণ্য কসমেটিকস</a>
+    <button class="cart-btn" id="openCart" aria-label="কার্ট খুলুন">কার্ট <b id="cartN">০</b></button>
+  </div>
+  <div class="search"><input id="q" type="search" placeholder="খুঁজুন: সানস্ক্রিন, Anua, ব্রণ…" aria-label="পণ্য খুঁজুন"></div>
+  <nav class="cats" id="cats" aria-label="ক্যাটাগরি"></nav>
+</header>
+
+<main id="main">
+  <div id="homeTop">
+    <div class="trust">
+      <div>✔<b>১০০% আসল</b><span>বিশ্বস্ত আমদানিকারক থেকে</span></div>
+      <div>🚚<b>সারা দেশে ডেলিভারি</b><span>নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে</span></div>
+      <div>৳<b>ক্যাশ অন ডেলিভারি</b><span>বিকাশ ও নগদেও দেওয়া যায়</span></div>
+      <div>🏪<b>পাইকারি দাম</b><span>দোকানদার ও রিসেলারদের জন্য</span></div>
+    </div>
+    <button class="quiz-card" id="quizCard"><span class="qc-ic">✨</span><span><b>আপনার ত্বকের জন্য কোনটা ঠিক?</b><small>৫টা সহজ প্রশ্ন, ১ মিনিটে আপনার রুটিন</small></span><span class="qc-go">শুরু ›</span></button>
+    <div id="pick"></div>
+    <div class="tip" id="tip"></div>
+    <div class="ws-card"><b>দোকানদার বা রিসেলার?</b><span>৬ পিস বা বেশি নিলে পাইকারি দাম। দাম জানতে WhatsApp করুন।</span><a class="btn wa" id="wsBtn" target="_blank" rel="noopener">WhatsApp-এ পাইকারি দাম</a></div>
+    <div class="brands" id="brands"></div>
+  </div>
+  <div class="list-head"><h2 id="listTitle">সব পণ্য</h2>
+    <select id="sort" aria-label="সাজান"><option value="">সাজান</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম: A–Z</option><option value="stock">স্টকে আছে আগে</option></select></div>
+  <div class="grid" id="grid"><div class="empty">লোড হচ্ছে…</div></div>
+  <section class="about">
+    <h3>কীভাবে অর্ডার করবেন</h3>
+    <ol><li>পণ্যের নিচে “কার্টে যোগ” চাপুন।</li><li>কার্ট খুলে নাম, মোবাইল আর ঠিকানা লিখুন।</li><li>“WhatsApp-এ অর্ডার পাঠান” চাপুন, তারপর WhatsApp-এ Send চাপুন।</li><li>আমরা ফোন করে অর্ডার নিশ্চিত করব। টাকা দেবেন মাল হাতে পেয়ে, অথবা বিকাশ বা নগদে।</li></ol>
+    <h3>লাবণ্য কসমেটিকস</h3>
+    <p>আসল কোরিয়ান স্কিনকেয়ার খুচরা ও পাইকারি বিক্রি করি। মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে, সারা বাংলাদেশে।</p>
+    <p class="pay"><span>ক্যাশ অন ডেলিভারি</span><span>বিকাশ</span><span>নগদ</span></p>
+    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস</p>
+  </section>
+</main>
+
+<a class="wa-float" id="waFloat" target="_blank" rel="noopener" aria-label="WhatsApp-এ মেসেজ দিন">✆</a>
+<nav class="bottom">
+  <button id="bHome">⌂<span>হোম</span></button>
+  <button id="bFav">♡<span>পছন্দ <b id="favN">০</b></span></button>
+  <button id="bQuiz">✨<span>ত্বক পরীক্ষা</span></button>
+  <button id="bCart">🛒<span>কার্ট <b id="cartN2">০</b></span></button>
+</nav>
+<div id="sheet" class="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="shop.js"></script>
+</body>
+</html>

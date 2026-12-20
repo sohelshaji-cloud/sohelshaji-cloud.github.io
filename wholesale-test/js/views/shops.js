@@ -21,7 +21,7 @@ export async function list() {
     <select id="upa"></select>
     <select id="interest"><option value="">সব আগ্রহ</option>${Object.entries(L.interest).map(([k, v]) => `<option value="${k}" ${F.interest === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <select id="cat"><option value="">সব ধরন</option>${Object.entries(L.category).map(([k, v]) => `<option value="${k}" ${F.cat === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    ${emps.length ? `<select id="emp">${opt(emps, F.emp, 'সব কর্মচারী')}</select>` : ''}
+    ${emps.length ? `<select id="emp">${opt(emps, F.emp, 'টিমের সবাই')}</select>` : ''}
   </div>
   <div id="cnt" class="muted small"></div>
   <div id="res" class="list"></div>
@@ -93,7 +93,7 @@ async function exportCSV() {
   const csv = toCSV(data, [['shop_code', 'Shop ID'], ['name', 'দোকান'], ['owner_name', 'মালিক'], ['mobile', 'মোবাইল'], [(r) => showPhone(r.whatsapp).replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c)), 'WhatsApp'],
     [(r) => geoName('div', r.division_id), 'বিভাগ'], [(r) => geoName('dis', r.district_id), 'জেলা'], [(r) => geoName('upa', r.upazila_id), 'উপজেলা'], [(r) => r.markets?.name, 'বাজার'], ['address', 'ঠিকানা'],
     ['shop_type', 'ধরন'], [(r) => (r.product_interest || []).join('; '), 'আগ্রহের পণ্য'], [(r) => L.interest[r.interest_level], 'আগ্রহ'], [(r) => L.shopStatus[r.status], 'Status'], [(r) => L.category[r.category], 'Category'],
-    ['total_orders', 'মোট অর্ডার'], ['total_purchase', 'মোট কেনা'], ['last_order_at', 'শেষ অর্ডার'], [(r) => r.opted_out ? 'হ্যাঁ' : '', 'Opt-out'], [(r) => r.profiles?.full_name, 'কর্মচারী'], ['created_at', 'যোগের তারিখ']]);
+    ['total_orders', 'মোট অর্ডার'], ['total_purchase', 'মোট কেনা'], ['last_order_at', 'শেষ অর্ডার'], [(r) => r.opted_out ? 'হ্যাঁ' : '', 'Opt-out'], [(r) => r.profiles?.full_name, 'টিম সদস্য'], ['created_at', 'যোগের তারিখ']]);
   download(`shops-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   toast(`${bn(data.length)}টি দোকান নামানো হয়েছে`);
 }
@@ -119,7 +119,7 @@ export async function form(id) {
       <div id="gps" class="hint">${s.lat ? 'লোকেশন নেওয়া আছে' : ''}</div><button type="button" id="gpsb" class="small" hidden>আবার লোকেশন নিন</button></div>
     <div class="f"><label for="name" class="big">২. দোকানের নাম *</label><input id="name" required value="${esc(s.name)}"></div>
     <div class="f"><label for="wa" class="big">৩. WhatsApp নম্বর *</label>${telInput('wa', s.whatsapp, 'required')}<div id="dup"></div></div>
-    <div class="f"><label for="mob">দোকানের কর্মচারীর নম্বর (থাকলে)</label>${telInput('mob', s.mobile)}</div>
+    <div class="f"><label for="mob">দোকানের আরেকটি নম্বর (থাকলে)</label>${telInput('mob', s.mobile)}</div>
     <div class="f"><label class="big">৪. এলাকা</label>${!id && last.dis ? '<p class="hint" style="margin:0 0 6px">আগের দোকানের এলাকাই বসানো আছে।</p>' : ''}
       <div class="fgrid">
         <select id="dis" aria-label="জেলা"></select>
@@ -137,7 +137,7 @@ export async function form(id) {
         <div class="f"><label for="fu">আবার যোগাযোগের তারিখ</label><input id="fu" type="date" value="${esc(s.follow_up_date || '')}"></div>
       </div>
       ${id ? `<div class="f"><label for="st">অবস্থা</label><select id="st">${Object.entries(L.shopStatus).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
-      ${emps.length ? `<div class="f"><label for="emp">দায়িত্বে থাকা কর্মচারী</label><select id="emp">${opt(emps, s.assigned_employee || state.user.id)}</select></div>` : ''}
+      ${emps.length ? `<div class="f"><label for="emp">দায়িত্বে থাকা টিম সদস্য</label><select id="emp">${opt(emps, s.assigned_employee || state.user.id)}</select></div>` : ''}
       <div class="f"><label for="notes">নোট</label><textarea id="notes">${esc(s.notes)}</textarea></div>
     </details>
     <button class="p wide bigbtn" id="save" ${id ? '' : 'data-next="1"'}>${id ? 'সেভ করুন' : 'সেভ করুন, পরের দোকান ›'}</button>
@@ -269,7 +269,7 @@ export async function detail(id) {
         WhatsApp: ${showPhone(s.whatsapp)}${s.mobile ? ` · মোবাইল: ${showPhone(s.mobile)}` : ''}<br>
         ${esc([s.address, s.markets?.name, geoName('upa', s.upazila_id), geoName('dis', s.district_id), geoName('div', s.division_id)].filter(Boolean).join(', '))}<br>
         <span class="muted small">ধরন: ${esc(s.shop_type || '—')} · আগ্রহ: ${esc((s.product_interest || []).join(', ') || '—')}<br>
-        কর্মচারী: ${esc(s.profiles?.full_name || '—')} · যোগ: ${dt(s.created_at)}${s.follow_up_date ? ` · Follow-up: ${dt(s.follow_up_date)}` : ''}</span></div>
+        টিম সদস্য: ${esc(s.profiles?.full_name || '—')} · যোগ: ${dt(s.created_at)}${s.follow_up_date ? ` · Follow-up: ${dt(s.follow_up_date)}` : ''}</span></div>
       ${s.notes ? `<div class="muted">${esc(s.notes)}</div>` : ''}
       <div class="row">
         <a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>
