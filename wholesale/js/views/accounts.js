@@ -34,7 +34,7 @@ async function pl(P, from = monthStart(), to = today()) {
   </div>
   <div class="card" style="margin-top:12px"><table><tbody>
     ${line('বিক্রি (ছাড় বাদে)', s.sales)}${line('− পণ্যের খরচ (Landed Cost)', s.cogs)}${line('Gross লাভ', gross, 1)}
-    ${line('+ ডেলিভারি চার্জ আদায়', s.delivery_income)}${line('− Courier খরচ', s.courier_cost)}${line('− কর্মচারীর কমিশন', s.commission)}
+    ${line('+ ডেলিভারি চার্জ আদায়', s.delivery_income)}${line('− Courier খরচ', s.courier_cost)}${line('− টিমের কমিশন', s.commission)}
     ${Object.entries(s.expenses).map(([k, v]) => line('− ' + (EXP[k] || k), v)).join('')}
     ${line('নিট লাভ', net, 1)}</tbody></table>
     <p class="hint">${num(s.orders)}টি Delivered অর্ডার · ফেরত ${num(s.returns)}টি${s.cogs_unknown_lines ? ` · ${num(s.cogs_unknown_lines)}টি লাইনের কেনা দাম জানা নেই (আমদানি ছাড়া হাতে তোলা স্টক), তাই পণ্যের খরচ কম দেখাতে পারে` : ''}</p></div>`;
@@ -138,7 +138,7 @@ async function com(P) {
   ]);
   const by = {}; (c || []).forEach((x) => { const k = x.profiles?.full_name || '—'; by[k] = by[k] || { pending: 0, approved: 0, paid: 0 }; by[k][x.status] += Number(x.amount); });
   P.innerHTML = `${can('super_admin') ? `<div class="card row"><label for="pc" style="margin:0">ডিফল্ট কমিশন %</label><input id="pc" type="number" step="0.1" value="${rule?.[0]?.percent ?? 2}" style="max-width:100px"><button id="sp">বদলান</button><span class="hint">শুধু Delivered আর টাকা পাওয়া অর্ডারে হিসাব হয়</span></div>` : ''}
-    <div class="card" style="margin-top:12px"><h3>কর্মচারী অনুযায়ী</h3><div class="scroll"><table><thead><tr><th>নাম</th><th>নতুন</th><th>অনুমোদিত</th><th>দেওয়া হয়েছে</th></tr></thead><tbody>
+    <div class="card" style="margin-top:12px"><h3>টিম সদস্য অনুযায়ী</h3><div class="scroll"><table><thead><tr><th>নাম</th><th>নতুন</th><th>অনুমোদিত</th><th>দেওয়া হয়েছে</th></tr></thead><tbody>
     ${Object.entries(by).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${money(v.pending)}</td><td>${money(v.approved)}</td><td>${money(v.paid)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">এখনো কোনো কমিশন নেই</td></tr>'}</tbody></table></div></div>
     <div class="list" style="margin-top:12px">${(c || []).filter((x) => x.status !== 'paid').map((x) => `<div class="item"><div class="grow"><div class="t">${esc(x.profiles?.full_name || '')} · ${money(x.amount)}</div><div class="s">${esc(x.orders?.order_no || '')} · ${bn(x.percent)}% · ${dt(x.created_at)}</div></div>
       <button data-id="${x.id}" data-s="${x.status === 'pending' ? 'approved' : 'paid'}" class="p">${x.status === 'pending' ? 'অনুমোদন' : 'টাকা দিলাম'}</button></div>`).join('')}</div>`;

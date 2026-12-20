@@ -54,7 +54,7 @@ async function admin() {
     <div class="kpi"><span>মোট বিক্রি (পৌঁছেছে)</span><b>${money(s.sales_total)}</b></div>
     <div class="kpi"><span>মোট স্টক (পিস)</span><b>${num(s.stock_units)}</b></div>
     <div class="kpi"><span>কম স্টকের পণ্য</span><b style="color:${s.low_stock ? 'var(--bad)' : 'inherit'}">${num(s.low_stock)}</b></div>
-    <div class="kpi"><span>মার্কেটিং কর্মচারী</span><b>${num(s.employees)}</b></div>
+    <div class="kpi"><span>মার্কেটিং টিম</span><b>${num(s.employees)}</b></div>
   </div></details>
   <div class="grid g2" style="margin-top:12px">
     <div class="card"><h3>গত ১৪ দিনের বিক্রি</h3>
@@ -62,9 +62,9 @@ async function admin() {
       <div class="spark-x"><span>${dt(s.sales_14d[0]?.day)}</span><span>আজ</span></div></div>
     <div class="card"><h3>বিভাগ অনুযায়ী দোকান</h3>${bars(s.by_division)}</div>
     <div class="card"><h3>সবচেয়ে বেশি দোকানের ১০ জেলা</h3>${s.by_district.length ? bars(s.by_district) : '<p class="muted">এখনো কোনো দোকান যোগ হয়নি</p>'}</div>
-    <div class="card"><h3>কর্মচারীর পারফরম্যান্স</h3>
+    <div class="card"><h3>টিমের কাজের হিসাব</h3>
       ${s.employee_perf.length ? `<div class="scroll"><table class="stack"><thead><tr><th>নাম</th><th>দোকান</th><th>আজ</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>
-      ${s.employee_perf.map((e) => `<tr><td>${esc(e.name)}</td><td>${num(e.shops)}</td><td>${num(e.shops_today)}</td><td>${num(e.orders)}</td><td>${money(e.sales)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কোনো কর্মচারী নেই। "কর্মচারী" পাতা থেকে যোগ করুন।</p>'}</div>
+      ${s.employee_perf.map((e) => `<tr><td>${esc(e.name)}</td><td>${num(e.shops)}</td><td>${num(e.shops_today)}</td><td>${num(e.orders)}</td><td>${money(e.sales)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">টিমে এখনো কেউ নেই। "টিম" পাতা থেকে যোগ করুন।</p>'}</div>
     <div class="card"><h3>WhatsApp প্রচার</h3><div id="wac"><p class="muted">লোড হচ্ছে…</p></div><a href="#/whatsapp">সব প্রচার</a></div>
   </div>`;
   campaignsCard();

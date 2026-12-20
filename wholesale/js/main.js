@@ -22,7 +22,7 @@ function navFor(role) {
     orders: ['#/orders', 'অর্ডার', 'order'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
     price: ['#/pricing', 'দাম ঠিক করা', 'tag'],
-    staff: ['#/staff', 'কর্মচারী', 'team'],
+    staff: ['#/staff', 'টিম', 'team'],
     wa: ['#/send', 'মেসেজ', 'wa'],
     acc: ['#/accounts', 'হিসাব', 'money'],
     ai: ['#/assistant', 'AI সহকারী', 'ai'],
