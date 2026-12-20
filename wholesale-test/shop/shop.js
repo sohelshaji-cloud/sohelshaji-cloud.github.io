@@ -11,6 +11,9 @@
   // one link: this page is what visitors see at the app's own address
   var ROOT = new URL('../', location.href).href;
   ['teamLogin', 'teamTop'].forEach(function (id) { var a = document.getElementById(id); if (a) a.href = ROOT + '#/login'; });
+  // the address bar shows the app address, so a tap on an app link (#/login, #/shops ...) only changes the part after #;
+  // load the app page for real when that happens
+  window.addEventListener('hashchange', function () { if (/^#\//.test(location.hash)) location.reload(); });
   if (/\/shop\/(index\.html)?$/.test(location.pathname) && history.replaceState) {
     try { history.replaceState(null, '', ROOT + location.search); } catch (e) { /* keep the shop/ address */ }
   }
