@@ -30,7 +30,7 @@ export async function list(tab = 'in') {
   const shown = tab === 'other' ? others : inStock;
   V().innerHTML = `
   <div class="top"><h1>${can('warehouse') ? 'স্টক' : 'পণ্য ও স্টক'}</h1>
-    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<a class="btn" href="#/pricing">দাম ঠিক করা</a><button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
   <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
   <div class="seg" style="margin-bottom:10px">
     <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>

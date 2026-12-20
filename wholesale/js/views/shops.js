@@ -1,6 +1,7 @@
 import { confirmBox, telInput, sb, state, bn, num, money, esc, toast, errMsg, can, L, loadGeo, geoName, normPhone, showPhone, getGPS, shrinkImage, uploadShopPhoto, photoUrl, queue, blobToDataURL, dt, dtt, orderChip, interestChip, modal, closeModal, toCSV, download } from '../core.js';
 
 const V = () => document.getElementById('view');
+const LAST_AREA = 'kcw-last-area';
 const opt = (arr, sel, ph) => `${ph ? `<option value="">${ph}</option>` : ''}${arr.map((x) => `<option value="${x.id}" ${String(x.id) === String(sel) ? 'selected' : ''}>${esc(x.name_bn || x.name || x.full_name)}</option>`).join('')}`;
 
 // ---------------- list ----------------
@@ -104,36 +105,45 @@ export async function form(id) {
   if (id) { const r = await sb.from('shops').select('*').eq('id', id).single(); if (r.error) throw r.error; s = r.data; }
   let emps = [];
   if (can('super_admin', 'manager')) emps = (await sb.from('profiles').select('id,full_name').in('role', ['marketing', 'manager', 'super_admin']).eq('active', true).order('full_name')).data || [];
+  // a new shop starts in the same area as the last one saved on this phone (field staff add many shops in one market)
+  let last = {}; if (!id) { try { last = JSON.parse(localStorage.getItem(LAST_AREA) || '{}') || {}; } catch {} }
+  if (!id && last.dis) Object.assign(s, { division_id: last.div ? +last.div : null, district_id: +last.dis, upazila_id: last.upa ? +last.upa : null, market_id: last.mkt && last.mkt !== 'new' ? +last.mkt : null });
   const dis0 = s.district_id ? geo.dis.find((d) => d.id === s.district_id) : null;
   const divSel = s.division_id || dis0?.division_id || '';
+  // the owner may add a shop from abroad (from a list), so only field staff must take the photo and GPS
+  const mustProof = !id && !can('super_admin');
   V().innerHTML = `
   <div class="top"><h1>${id ? 'দোকান এডিট' : 'নতুন দোকান'}</h1></div>
   <form id="f" class="card" novalidate>
+    ${!id && last.dis ? `<p class="hint" style="margin-top:0">এলাকা আগের দোকানের মতো বসানো আছে। অন্য এলাকা হলে বদলে নিন।</p>` : ''}
+    <div class="fgrid">
+      <div class="f"><label for="ph">দোকানের ছবি${mustProof ? ' *' : ''}</label><input id="ph" type="file" accept="image/*" capture="environment"><img id="prev" class="photo" hidden alt=""></div>
+      <div class="f"><label>দোকানের লোকেশন (GPS)${mustProof ? ' *' : ''}</label><button type="button" id="gpsb" class="wide">লোকেশন নিন</button><div id="gps" class="hint">${s.lat ? `আগে নেওয়া: ${bn(s.lat.toFixed(5))}, ${bn(s.lng.toFixed(5))}` : ''}</div></div>
+    </div>
     <div class="fgrid">
       <div class="f"><label for="name">দোকানের নাম *</label><input id="name" required value="${esc(s.name)}"></div>
       <div class="f"><label for="owner">মালিকের নাম</label><input id="owner" value="${esc(s.owner_name)}"></div>
       <div class="f"><label for="wa">WhatsApp নম্বর *</label>${telInput('wa', s.whatsapp, 'required')}<div id="dup"></div></div>
-      <div class="f"><label for="mob">অন্য মোবাইল নম্বর</label>${telInput('mob', s.mobile)}</div>
+      <div class="f"><label for="mob">দোকানের কর্মচারী / অন্য নম্বর</label>${telInput('mob', s.mobile)}</div>
       <div class="f"><label for="div">বিভাগ</label><select id="div">${opt(geo.div, divSel, 'বাছাই করুন')}</select></div>
       <div class="f"><label for="dis">জেলা</label><select id="dis"></select></div>
-      <div class="f"><label for="upa">উপজেলা</label><select id="upa"></select></div>
-      <div class="f"><label for="mkt">বাজার</label><select id="mkt"></select><input id="mktNew" placeholder="নতুন বাজারের নাম লিখুন" hidden style="margin-top:6px"></div>
+      <div class="f"><label for="upa">থানা / উপজেলা</label><select id="upa"></select></div>
+      <div class="f"><label for="mkt">গ্রাম / বাজার</label><select id="mkt"></select><input id="mktNew" placeholder="নতুন বাজারের নাম লিখুন" hidden style="margin-top:6px"></div>
     </div>
-    <div class="f"><label for="addr">পুরো ঠিকানা</label><input id="addr" value="${esc(s.address)}"></div>
+    <div class="f"><label for="addr">পুরো ঠিকানা (রাস্তা, দোকানের পাশে কী আছে)</label><input id="addr" value="${esc(s.address)}"></div>
+    <details class="more-stats" ${id ? 'open' : ''}><summary>আরও তথ্য (ইচ্ছা হলে)</summary>
     <div class="fgrid">
       <div class="f"><label for="type">দোকানের ধরন</label><select id="type"><option value="">বাছাই করুন</option>${L.shopTypes.map((t) => `<option ${s.shop_type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="f"><label for="fu">Follow-up তারিখ</label><input id="fu" type="date" value="${esc(s.follow_up_date || '')}"></div>
+      <div class="f"><label for="fu">আবার যোগাযোগের তারিখ</label><input id="fu" type="date" value="${esc(s.follow_up_date || '')}"></div>
     </div>
     <div class="f"><label>আগ্রহের মাত্রা</label><div class="seg" id="lvl">${Object.entries(L.interest).map(([k, v]) => `<button type="button" data-v="${k}" class="${s.interest_level === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
     <div class="f"><label>কোন পণ্যে আগ্রহ</label><div class="seg" id="pi">${L.interests.map((t) => `<button type="button" data-v="${t}" class="${(s.product_interest || []).includes(t) ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    ${id ? `<div class="f"><label for="st">Status</label><select id="st">${Object.entries(L.shopStatus).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
+    ${id ? `<div class="f"><label for="st">অবস্থা</label><select id="st">${Object.entries(L.shopStatus).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
     ${emps.length ? `<div class="f"><label for="emp">দায়িত্বে থাকা কর্মচারী</label><select id="emp">${opt(emps, s.assigned_employee || state.user.id)}</select></div>` : ''}
     <div class="f"><label for="notes">নোট</label><textarea id="notes">${esc(s.notes)}</textarea></div>
-    <div class="fgrid">
-      <div class="f"><label>দোকানের লোকেশন (GPS)${id ? '' : ' *'}</label><button type="button" id="gpsb" class="wide">লোকেশন নিন</button><div id="gps" class="hint">${s.lat ? `আগে নেওয়া: ${bn(s.lat.toFixed(5))}, ${bn(s.lng.toFixed(5))}` : ''}</div></div>
-      <div class="f"><label for="ph">দোকানের ছবি${id ? '' : ' *'}</label><input id="ph" type="file" accept="image/*" capture="environment"><img id="prev" class="photo" hidden alt=""></div>
-    </div>
-    <button class="p wide" id="save">${id ? 'পরিবর্তন সেভ করুন' : 'দোকান সেভ করুন'}</button>
+    </details>
+    ${id ? '<button class="p wide" id="save">পরিবর্তন সেভ করুন</button>'
+      : '<button class="p wide" id="saveNext" data-next="1">সেভ করে পরের দোকান ›</button><button class="wide" id="save" style="margin-top:8px">সেভ করে এই দোকান দেখুন</button>'}
     <p id="e" class="err"></p>
   </form>`;
   const $ = (i) => document.getElementById(i);
@@ -190,11 +200,13 @@ export async function form(id) {
     const miss = [];
     if (!name) miss.push('দোকানের নাম');
     if (!p) miss.push('সঠিক WhatsApp নম্বর');
-    if (!id && !gps) miss.push('GPS লোকেশন');
-    if (!id && !photo) miss.push('দোকানের ছবি');
+    if (mustProof && !gps) miss.push('GPS লোকেশন');
+    if (mustProof && !photo) miss.push('দোকানের ছবি');
     if (miss.length) { $('e').textContent = 'দরকার: ' + miss.join(', '); return; }
     if (dupBad) { $('e').textContent = 'নম্বরটি ঠিক করুন'; return; }
-    const btn = $('save'); btn.disabled = true;
+    const btn = e.submitter || $('save'); const goNext = !id && btn?.dataset.next === '1';
+    document.querySelectorAll('#save,#saveNext').forEach((b) => b.disabled = true);
+    const again = () => { toast('দোকান সেভ হয়েছে — এবার পরের দোকান'); form(); };
     try {
       let market_id = cur.mkt && cur.mkt !== 'new' ? +cur.mkt : null;
       if (cur.mkt === 'new' && $('mktNew').value.trim() && navigator.onLine) {
@@ -215,9 +227,11 @@ export async function form(id) {
       else if (!id) row.assigned_employee = state.user.id;
       if (!id) row.source = 'manual';
 
+      if (!id) { try { localStorage.setItem(LAST_AREA, JSON.stringify({ div: cur.div, dis: cur.dis, upa: cur.upa, mkt: market_id ? String(market_id) : '' })); } catch {} }
       if (!id && !navigator.onLine) {
         queue.add({ kind: 'shop', row, photo: photo ? await blobToDataURL(photo) : null });
         toast('নেট নেই — দোকান ফোনে জমা রইল, নেট এলে নিজে থেকে সেভ হবে');
+        if (goNext) { form(); return; }
         location.hash = '#/shops'; return;
       }
       if (photo) row.photo_path = await uploadShopPhoto(photo);
@@ -227,10 +241,12 @@ export async function form(id) {
       } else {
         const { data, error } = await sb.from('shops').insert(row).select('id').single(); if (error) throw error;
         await sb.from('shop_interactions').insert({ shop_id: data.id, kind: 'visit', note: 'দোকান যোগ করা হয়েছে', lat: row.lat, lng: row.lng });
+        if (goNext) { again(); return; }
         toast('দোকান সেভ হয়েছে'); location.hash = `#/shops/${data.id}`;
       }
-    } catch (x) { $('e').textContent = errMsg(x); btn.disabled = false; }
+    } catch (x) { $('e').textContent = errMsg(x); document.querySelectorAll('#save,#saveNext').forEach((b) => b.disabled = false); }
   };
+  window.scrollTo(0, 0);
 }
 
 // ---------------- detail ----------------
@@ -251,7 +267,7 @@ export async function detail(id) {
   <div class="grid g2">
     <div class="card stack">
       ${img ? `<img class="photo" src="${esc(img)}" alt="দোকানের ছবি">` : ''}
-      <div class="row">${interestChip(s.interest_level)}<span class="chip">${L.shopStatus[s.status]}</span><span class="chip gray">${L.category[s.category]}</span>${s.opted_out ? '<span class="chip bad">Opt-out</span>' : ''}${s.whatsapp_state === 'invalid' ? '<span class="chip bad">ভুল নম্বর</span>' : ''}</div>
+      <div class="row">${interestChip(s.interest_level)}<span class="chip">${L.shopStatus[s.status]}</span><span class="chip gray">${L.category[s.category]}</span>${s.opted_out ? '<span class="chip bad">STOP বলেছে</span>' : ''}${s.whatsapp_state === 'invalid' ? '<span class="chip bad">ভুল নম্বর</span>' : ''}</div>
       <div><b>${esc(s.owner_name || '')}</b> <span class="muted small">${esc(s.shop_code || '')}</span><br>
         WhatsApp: ${showPhone(s.whatsapp)}${s.mobile ? ` · মোবাইল: ${showPhone(s.mobile)}` : ''}<br>
         ${esc([s.address, s.markets?.name, geoName('upa', s.upazila_id), geoName('dis', s.district_id), geoName('div', s.division_id)].filter(Boolean).join(', '))}<br>
@@ -263,6 +279,7 @@ export async function detail(id) {
         <a class="btn" href="tel:${esc(s.whatsapp)}">কল</a>
         ${s.lat ? `<a class="btn" href="https://maps.google.com/?q=${s.lat},${s.lng}" target="_blank" rel="noopener">ম্যাপ</a>` : ''}
         <a class="btn p" href="#/orders/new?shop=${id}">+ অর্ডার</a>
+        ${can('super_admin', 'manager') ? `<button id="optx">${s.opted_out ? 'আবার মেসেজ পাঠানো যাবে' : 'STOP বলেছে (আর মেসেজ নয়)'}</button>` : ''}
       </div>
     </div>
     <div class="card">
@@ -277,6 +294,13 @@ export async function detail(id) {
     </div>
   </div>`;
   V().querySelectorAll('[data-k]').forEach((b) => b.onclick = () => logAction(id, b.dataset.k));
+  const optx = document.getElementById('optx');
+  if (optx) optx.onclick = async () => {
+    const off = !s.opted_out;
+    if (!(await confirmBox(off ? 'এই দোকানকে আর বাল্ক মেসেজ পাঠানো হবে না। ঠিক আছে?' : 'এই দোকান আবার মেসেজ পাঠানোর তালিকায় আসবে। ঠিক আছে?', 'হ্যাঁ'))) return;
+    const { error: e } = await sb.from('shops').update({ opted_out: off, opted_out_at: off ? new Date().toISOString() : null }).eq('id', id);
+    if (e) return toast(errMsg(e)); toast(off ? 'আর মেসেজ পাঠানো হবে না' : 'আবার মেসেজ পাঠানো যাবে'); detail(id);
+  };
   const del = document.getElementById('del'), rst = document.getElementById('rst');
   if (del) del.onclick = async () => { if (await removeShops([id], s.name)) location.hash = '#/shops'; };
   if (rst) rst.onclick = async () => { const { error: e } = await sb.rpc('restore_shop', { p_id: id }); if (e) return toast(errMsg(e)); toast('দোকান ফিরিয়ে আনা হয়েছে'); detail(id); };
@@ -328,7 +352,7 @@ export async function areas() {
         ${Object.entries(d.upa).sort((a, b) => b[1].shops.length - a[1].shops.length).map(([uk, u]) => `
           <details style="margin:6px 0 6px 6px"><summary class="row" style="justify-content:space-between;cursor:pointer"><span>${esc(u.name)}</span><span class="muted small">${bn(u.shops.length)}টি</span></summary>
             <div class="row" style="gap:8px;margin:6px 0"><button data-c="u${dk}_${uk}">নম্বর কপি</button><button data-x="u${dk}_${uk}">Excel</button></div>
-            <div class="list">${u.shops.map((s) => `<div class="item"><div class="grow"><a href="#/shops/${s.id}" class="t">${esc(s.name)}</a><div class="s">${esc([s.owner_name, s.markets?.name].filter(Boolean).join(' · '))}</div></div><a class="btn" href="https://wa.me/${s.whatsapp.replace('+', '')}" target="_blank" rel="noopener">${showPhone(s.whatsapp)}</a>${s.opted_out ? '<span class="chip bad">Opt-out</span>' : ''}</div>`).join('')}</div>
+            <div class="list">${u.shops.map((s) => `<div class="item"><div class="grow"><a href="#/shops/${s.id}" class="t">${esc(s.name)}</a><div class="s">${esc([s.owner_name, s.markets?.name].filter(Boolean).join(' · '))}</div></div><a class="btn" href="https://wa.me/${s.whatsapp.replace('+', '')}" target="_blank" rel="noopener">${showPhone(s.whatsapp)}</a>${s.opted_out ? '<span class="chip bad">STOP বলেছে</span>' : ''}</div>`).join('')}</div>
           </details>`).join('')}
       </details>`).join('') : '<div class="empty">কোনো দোকান পাওয়া যায়নি</div>');
     const pick = (k) => { if (k[0] === 'd') { const d = G[k.slice(1)]; return [Object.values(d.upa).flatMap((u) => u.shops), d.name]; } const [dk, uk] = k.slice(1).split('_'); const u = G[dk].upa[uk]; return [u.shops, u.name]; };
