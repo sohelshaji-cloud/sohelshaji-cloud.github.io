@@ -544,4 +544,11 @@
   render(); drawBanner(); drawTicker();
   fetchCatalog();
   window.__shop = { add: add, cart: function () { return cart; }, items: function () { return items; }, F: F };
+
+  // the same helper the app uses: newest version on every open, and one reload when a newer version takes over
+  if ('serviceWorker' in navigator) {
+    var hadOld = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadOld && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT, updateViaCache: 'none' }).then(function (r) { return r.update(); }).catch(function () {});
+  }
 })();
