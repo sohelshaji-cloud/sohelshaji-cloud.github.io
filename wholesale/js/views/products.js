@@ -30,7 +30,7 @@ export async function list(tab = 'in') {
   const shown = tab === 'other' ? others : inStock;
   V().innerHTML = `
   <div class="top"><h1>${can('warehouse') ? 'স্টক' : 'পণ্য ও স্টক'}</h1>
-    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
+    ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<a class="btn" href="shop/" target="_blank" rel="noopener">দোকানের পাতা</a><a class="btn" href="#/pricing">দাম ঠিক করা</a><button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
   <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
   <div class="seg" style="margin-bottom:10px">
     <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>
@@ -265,7 +265,7 @@ export async function form(id) {
     <div class="f"><label for="img">ছবি</label><input id="img" type="file" accept="image/*">${p.image_path ? `<img class="photo" src="${esc(media(p.image_path))}" alt="" style="margin-top:6px">` : ''}</div>
     <h3>পরিমাণ অনুযায়ী পাইকারি দাম</h3>
     <div id="tiers">${tiers.map((t, i) => `<div class="row" style="margin-bottom:6px"><input data-a="${i}" type="number" value="${t.min_qty}" style="max-width:90px" aria-label="থেকে"> – <input data-b="${i}" type="number" value="${t.max_qty ?? ''}" placeholder="বেশি" style="max-width:90px" aria-label="পর্যন্ত"> পিস: <input data-p="${i}" type="number" value="${t.price ?? ''}" placeholder="দাম ৳" style="max-width:130px" aria-label="দাম"></div>`).join('')}</div>
-    <p class="hint">শেষ ঘরের "পর্যন্ত" খালি রাখলে মানে তার বেশি সব পরিমাণ। কর্মচারী দাম বদলাতে পারবে না, এই দামই নিজে থেকে বসবে।</p>
+    <p class="hint">শেষ ঘরের "পর্যন্ত" খালি রাখলে মানে তার বেশি সব পরিমাণ। টিম সদস্যরা দাম বদলাতে পারবে না, এই দামই নিজে থেকে বসবে।</p>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="act" style="width:auto;min-height:0" ${p.active ? 'checked' : ''}> বিক্রির তালিকায় দেখাবে</label>
     <button class="p wide" id="sv">সেভ করুন</button><p id="e" class="err"></p>
     ${id ? '<button type="button" class="wide" id="dl" style="margin-top:8px;color:#c0392b">এই পণ্য মুছুন</button>' : ''}

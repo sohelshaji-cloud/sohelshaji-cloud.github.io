@@ -10,6 +10,7 @@ const I = {
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   ai: '<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
@@ -20,14 +21,15 @@ function navFor(role) {
     shops: ['#/shops', 'দোকান', 'shop'],
     orders: ['#/orders', 'অর্ডার', 'order'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
-    staff: ['#/staff', 'কর্মচারী', 'team'],
-    wa: ['#/send', 'মেসেজ পাঠান', 'wa'],
+    price: ['#/pricing', 'দাম ঠিক করা', 'tag'],
+    staff: ['#/staff', 'টিম', 'team'],
+    wa: ['#/send', 'মেসেজ', 'wa'],
     acc: ['#/accounts', 'হিসাব', 'money'],
     ai: ['#/assistant', 'AI সহকারী', 'ai'],
     me: ['#/me', 'আমি', 'me']
   };
   const keys = {
-    super_admin: ['home', 'shops', 'orders', 'products', 'staff', 'wa', 'acc', 'ai', 'me'],
+    super_admin: ['home', 'shops', 'wa', 'products', 'price', 'orders', 'staff', 'acc', 'ai', 'me'],
     manager: ['home', 'shops', 'orders', 'products', 'wa', 'ai', 'me'],
     marketing: ['home', 'shops', 'orders', 'products', 'me'],
     warehouse: ['home', 'orders', 'products', 'me'],
@@ -133,7 +135,8 @@ const routes = [
   [/^accounts$/, () => import('./views/accounts.js').then((m) => m.accounts())],
   [/^whatsapp$/, () => import('./views/whatsapp.js').then((m) => m.whatsapp())],
   [/^send$/, () => import('./views/send.js').then((m) => m.send())],
-  [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())]
+  [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())],
+  [/^pricing$/, () => import('./views/pricing.js').then((m) => m.pricing())]
 ];
 
 function soon(k) {
@@ -222,7 +225,7 @@ async function onSession(session) {
   queue.flush();
   if (changed) render();
   // fetch every page's code in the background so later taps open without waiting
-  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
+  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant', 'pricing'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
 }
 
