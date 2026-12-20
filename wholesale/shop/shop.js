@@ -11,7 +11,7 @@
 
   // one link: this page is what visitors see at the app's own address
   var ROOT = new URL('../', location.href).href;
-  var teamA = document.getElementById('teamLogin'); if (teamA) teamA.href = ROOT + '#/login';
+  ['teamLogin', 'teamTop'].forEach(function (id) { var a = document.getElementById(id); if (a) a.href = ROOT + '#/login'; });
   if (/\/shop\/(index\.html)?$/.test(location.pathname) && history.replaceState) {
     try { history.replaceState(null, '', ROOT + location.search); } catch (e) { /* keep the shop/ address */ }
   }

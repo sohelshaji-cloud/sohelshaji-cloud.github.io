@@ -156,3 +156,6 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 .pop{text-align:center}.pop b{display:block;font-size:30px;color:var(--brand)}.pop p{font-size:18px}.pop p span{font-size:34px;font-weight:700;color:#d84315}
 .page ul,.page ol{padding-left:22px}.page h3{font-size:16px;margin:10px 0 4px}
 @media (prefers-reduced-motion:reduce){.ticker-in,.marquee-in{animation:none}}
+.hd-r{display:flex;gap:6px;align-items:center}
+.team-btn{border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;padding:8px 10px;font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap;min-height:42px;display:flex;align-items:center}
+.logo{font-size:17px}
