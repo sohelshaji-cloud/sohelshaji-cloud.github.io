@@ -26,7 +26,6 @@ function navFor(role) {
     set: ['#/settings', 'সেটিং', 'gear'],
     store: ['./', 'দোকানের পাতা', 'shop'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
-    price: ['#/pricing', 'দাম ঠিক করা', 'tag'],
     staff: ['#/staff', 'টিম', 'team'],
     wa: ['#/send', 'মেসেজ', 'wa'],
     acc: ['#/accounts', 'হিসাব', 'money'],
@@ -57,7 +56,7 @@ function layout(content) {
   ${navigator.onLine ? '' : '<div class="offline">নেট নেই — নতুন দোকান ফোনে জমা থাকবে, নেট এলে সেভ হবে</div>'}
   <div class="shell">
     <aside class="side">
-      <div class="brand"><img src="icons/icon-192.png" alt="">লাবণ্য পাইকারি</div>
+      <div class="brand"><svg class="lotus" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l3 6 6-4-2 7H25l-2-7 6 4z" fill="currentColor" stroke="none"/><path d="M32 22c4 5 4 12 0 17-4-5-4-12 0-17z"/><path d="M18 27c6 1 11 5 13 11-6 0-11-4-13-11zM46 27c-6 1-11 5-13 11 6 0 11-4 13-11z"/><path d="M10 42c7 7 14 10 22 10s15-3 22-10c-3 9-11 14-22 14S13 51 10 42z"/></svg><span>লাবণ্য<br><small style="font-size:10px;letter-spacing:2px;color:var(--mute)">LABONNO WHOLESALE</small></span></div>
       <nav class="nav">${nav.map(([h, t, ic, soon]) => `<a href="${h}" class="${on(h)}">${icon(ic)}${t}${soon ? '<span class="soon">শীঘ্রই</span>' : ''}</a>`).join('')}</nav>
     </aside>
     <main class="main" id="view">${content}</main>
@@ -75,7 +74,7 @@ async function fnCall(body, auth) {
 export { fnCall };
 
 function authShell(inner) {
-  return `<div class="auth"><div class="card"><div class="logo"><img src="icons/icon-192.png" alt=""><div><h1 style="margin:0">লাবণ্য পাইকারি</h1><div class="muted small">Korean Cosmetics Wholesale</div></div></div>${inner}</div></div>`;
+  return `<div class="auth"><div class="card"><div class="logo"><svg class="lotus" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;color:var(--brand)"><path d="M32 8l3 6 6-4-2 7H25l-2-7 6 4z" fill="currentColor" stroke="none"/><path d="M32 22c4 5 4 12 0 17-4-5-4-12 0-17z"/><path d="M18 27c6 1 11 5 13 11-6 0-11-4-13-11zM46 27c-6 1-11 5-13 11 6 0 11-4 13-11z"/><path d="M10 42c7 7 14 10 22 10s15-3 22-10c-3 9-11 14-22 14S13 51 10 42z"/></svg><div><h1 style="margin:0">লাবণ্য</h1><div class="muted small" style="letter-spacing:2px">LABONNO WHOLESALE</div></div></div>${inner}</div></div>`;
 }
 
 async function showLogin(setup) {

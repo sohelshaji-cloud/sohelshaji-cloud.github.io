@@ -1,6 +1,8 @@
 import { sb, state, bn, money, num, esc, can, dt, orderChip, showPhone } from '../core.js';
 
 const V = () => document.getElementById('view');
+const LOTUS = '<svg class="lotus" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l3 6 6-4-2 7H25l-2-7 6 4z" fill="currentColor" stroke="none"/><path d="M32 22c4 5 4 12 0 17-4-5-4-12 0-17z"/><path d="M18 27c6 1 11 5 13 11-6 0-11-4-13-11zM46 27c-6 1-11 5-13 11 6 0 11-4 13-11z"/><path d="M10 42c7 7 14 10 22 10s15-3 22-10c-3 9-11 14-22 14S13 51 10 42z"/></svg>';
+const brandHead = (sub) => `<div class="home-brand">${LOTUS}<div class="grow"><h1>লাবণ্য</h1><div class="sub">Labonno Wholesale</div><span class="who">${sub}</span></div><span class="gold-pill">♛ পাইকারি</span></div>`;
 
 export async function home() {
   if (can('super_admin', 'manager', 'accountant')) return admin();
@@ -24,7 +26,17 @@ async function admin() {
   const max = Math.max(1, ...s.sales_14d.map((d) => Number(d.amount)));
   const hello = state.profile.full_name ? `${esc(state.profile.full_name)}, ` : '';
   V().innerHTML = `
-  <div class="home-brand"><img src="icons/icon-192.png" alt=""><div class="grow"><h1>লাবণ্য পাইকারি</h1><span class="who">${hello}আজ ${dt(new Date())}</span></div></div>
+  ${brandHead(`${hello}আজ ${dt(new Date())}`)}
+  <div class="hero-gold"><span class="tag">কোরিয়ান কসমেটিকস</span><h2>কসমেটিকস পাইকারি<br><em>দোকানের স্টক</em></h2><p>যাচাইকৃত দোকানে অর্ডার ও মেসেজ পাঠান এক জায়গা থেকে</p><a class="btn p" href="#/products">পণ্য দেখুন ›</a><div class="hero-imgs"><img src="img/products/TFS-RICE-CLN-100.jpg" alt=""><img src="img/products/ARENCIA-VITC-30.jpg" alt=""><img src="img/products/ANUA-NIA-TXA-10.jpg" alt=""></div></div>
+  <div class="sec-head"><h3>ক্যাটাগরি</h3><a href="#/products">সব দেখুন ›</a></div>
+  <div class="cat-row">
+    <a class="cat" href="#/products"><img src="img/products/TFS-RICE-CRM-50.jpg" alt="">স্কিনকেয়ার</a>
+    <a class="cat" href="#/products"><img src="img/products/COSRX-SAL-CLN-50.jpg" alt="">ক্লিনজার</a>
+    <a class="cat" href="#/products"><img src="img/products/ARENCIA-VITC-30.jpg" alt="">সিরাম</a>
+    <a class="cat" href="#/shops"><span class="cic">⌂</span>দোকান</a>
+    <a class="cat" href="#/orders"><span class="cic">▦</span>অর্ডার</a>
+    <a class="cat" href="#/send"><span class="cic">✆</span>মেসেজ</a>
+  </div>
   ${can('super_admin', 'manager') ? `
   ${webNew ? `<a class="card webnew" href="#/web-orders"><span><b>🛒 দোকানের পাতা থেকে নতুন অর্ডার: ${num(webNew)}টি</b><br><small class="muted">ফোন করে নিশ্চিত করুন</small></span><span>›</span></a>` : ''}
   <a class="hero-wa" href="#/send"><span class="hero-ic">✆</span><span class="grow"><b>WhatsApp-এ মেসেজ পাঠান</b><small>জেলা / থানা / দোকান বেছে, তৈরি মেসেজে এক চাপে পাঠান</small></span><span class="hero-go">›</span></a>
@@ -83,7 +95,7 @@ async function employee() {
   if (error) throw error;
   const t = d.target || {};
   V().innerHTML = `
-  <div class="top"><h1>আজকের কাজ</h1><span class="who">${esc(state.profile.full_name)}</span></div>
+  ${brandHead(esc(state.profile.full_name))}<div class="top"><h1>আজকের কাজ</h1></div>
   <div class="kpis">
     <div class="kpi hot"><span>আজ নতুন দোকান${t.daily_new_shops ? ` (টার্গেট ${bn(t.daily_new_shops)})` : ''}</span><b>${num(d.shops_today)}</b></div>
     <div class="kpi"><span>আজ ভিজিট${t.daily_visits ? ` (টার্গেট ${bn(t.daily_visits)})` : ''}</span><b>${num(d.visits_today)}</b></div>
@@ -102,7 +114,7 @@ async function warehouse() {
   const { data: o, error } = await sb.from('orders').select('id,order_no,status,created_at,total,shops(name)').in('status', ['confirmed', 'packing', 'ready_to_ship']).order('created_at');
   if (error) throw error;
   V().innerHTML = `
-  <div class="top"><h1>প্যাকিংয়ের তালিকা</h1></div>
+  ${brandHead('')}<div class="top"><h1>প্যাকিংয়ের তালিকা</h1></div>
   ${o.length ? `<div class="list">${o.map((x) => `<a class="item" href="#/orders/${x.id}"><div class="grow"><div class="t">${esc(x.order_no)} · ${esc(x.shops?.name || '')}</div><div class="s">${dt(x.created_at)}</div></div>${orderChip(x.status)}</a>`).join('')}</div>` : '<div class="empty">এখন প্যাক করার মতো কোনো অর্ডার নেই</div>'}`;
 }
 
