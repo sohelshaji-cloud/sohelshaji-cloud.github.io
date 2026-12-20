@@ -115,51 +115,48 @@ export async function form(id) {
   V().innerHTML = `
   <div class="top"><h1>${id ? 'দোকান এডিট' : 'নতুন দোকান'}</h1></div>
   <form id="f" class="card" novalidate>
-    ${!id && last.dis ? `<p class="hint" style="margin-top:0">এলাকা আগের দোকানের মতো বসানো আছে। অন্য এলাকা হলে বদলে নিন।</p>` : ''}
-    <div class="fgrid">
-      <div class="f"><label for="ph">দোকানের ছবি${mustProof ? ' *' : ''}</label><input id="ph" type="file" accept="image/*" capture="environment"><img id="prev" class="photo" hidden alt=""></div>
-      <div class="f"><label>দোকানের লোকেশন (GPS)${mustProof ? ' *' : ''}</label><button type="button" id="gpsb" class="wide">লোকেশন নিন</button><div id="gps" class="hint">${s.lat ? `আগে নেওয়া: ${bn(s.lat.toFixed(5))}, ${bn(s.lng.toFixed(5))}` : ''}</div></div>
-    </div>
-    <div class="fgrid">
-      <div class="f"><label for="name">দোকানের নাম *</label><input id="name" required value="${esc(s.name)}"></div>
+    <div class="f"><label for="ph" class="big">১. দোকানের ছবি${mustProof ? ' *' : ''}</label><input id="ph" type="file" accept="image/*" capture="environment"><img id="prev" class="photo" hidden alt="">
+      <div id="gps" class="hint">${s.lat ? 'লোকেশন নেওয়া আছে' : ''}</div><button type="button" id="gpsb" class="small" hidden>আবার লোকেশন নিন</button></div>
+    <div class="f"><label for="name" class="big">২. দোকানের নাম *</label><input id="name" required value="${esc(s.name)}"></div>
+    <div class="f"><label for="wa" class="big">৩. WhatsApp নম্বর *</label>${telInput('wa', s.whatsapp, 'required')}<div id="dup"></div></div>
+    <div class="f"><label for="mob">দোকানের কর্মচারীর নম্বর (থাকলে)</label>${telInput('mob', s.mobile)}</div>
+    <div class="f"><label class="big">৪. এলাকা</label>${!id && last.dis ? '<p class="hint" style="margin:0 0 6px">আগের দোকানের এলাকাই বসানো আছে।</p>' : ''}
+      <div class="fgrid">
+        <select id="dis" aria-label="জেলা"></select>
+        <select id="upa" aria-label="থানা"></select>
+        <select id="mkt" aria-label="বাজার"></select>
+      </div>
+      <input id="mktNew" placeholder="নতুন বাজারের নাম লিখুন" hidden style="margin-top:6px">
+      <input id="addr" value="${esc(s.address)}" placeholder="ঠিকানা: রাস্তা বা পাশে কী আছে (থাকলে)" style="margin-top:8px" aria-label="ঠিকানা"></div>
+    <details class="more-stats" ${id ? 'open' : ''}><summary>আরও তথ্য (দরকার নেই, চাইলে)</summary>
       <div class="f"><label for="owner">মালিকের নাম</label><input id="owner" value="${esc(s.owner_name)}"></div>
-      <div class="f"><label for="wa">WhatsApp নম্বর *</label>${telInput('wa', s.whatsapp, 'required')}<div id="dup"></div></div>
-      <div class="f"><label for="mob">দোকানের কর্মচারী / অন্য নম্বর</label>${telInput('mob', s.mobile)}</div>
-      <div class="f"><label for="div">বিভাগ</label><select id="div">${opt(geo.div, divSel, 'বাছাই করুন')}</select></div>
-      <div class="f"><label for="dis">জেলা</label><select id="dis"></select></div>
-      <div class="f"><label for="upa">থানা / উপজেলা</label><select id="upa"></select></div>
-      <div class="f"><label for="mkt">গ্রাম / বাজার</label><select id="mkt"></select><input id="mktNew" placeholder="নতুন বাজারের নাম লিখুন" hidden style="margin-top:6px"></div>
-    </div>
-    <div class="f"><label for="addr">পুরো ঠিকানা (রাস্তা, দোকানের পাশে কী আছে)</label><input id="addr" value="${esc(s.address)}"></div>
-    <details class="more-stats" ${id ? 'open' : ''}><summary>আরও তথ্য (ইচ্ছা হলে)</summary>
-    <div class="fgrid">
-      <div class="f"><label for="type">দোকানের ধরন</label><select id="type"><option value="">বাছাই করুন</option>${L.shopTypes.map((t) => `<option ${s.shop_type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="f"><label for="fu">আবার যোগাযোগের তারিখ</label><input id="fu" type="date" value="${esc(s.follow_up_date || '')}"></div>
-    </div>
-    <div class="f"><label>আগ্রহের মাত্রা</label><div class="seg" id="lvl">${Object.entries(L.interest).map(([k, v]) => `<button type="button" data-v="${k}" class="${s.interest_level === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-    <div class="f"><label>কোন পণ্যে আগ্রহ</label><div class="seg" id="pi">${L.interests.map((t) => `<button type="button" data-v="${t}" class="${(s.product_interest || []).includes(t) ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    ${id ? `<div class="f"><label for="st">অবস্থা</label><select id="st">${Object.entries(L.shopStatus).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
-    ${emps.length ? `<div class="f"><label for="emp">দায়িত্বে থাকা কর্মচারী</label><select id="emp">${opt(emps, s.assigned_employee || state.user.id)}</select></div>` : ''}
-    <div class="f"><label for="notes">নোট</label><textarea id="notes">${esc(s.notes)}</textarea></div>
+      <div class="f"><label>আগ্রহ</label><div class="seg" id="lvl">${Object.entries(L.interest).map(([k, v]) => `<button type="button" data-v="${k}" class="${s.interest_level === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+      <div class="f"><label>কোন পণ্যে আগ্রহ</label><div class="seg" id="pi">${L.interests.map((t) => `<button type="button" data-v="${t}" class="${(s.product_interest || []).includes(t) ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="fgrid">
+        <div class="f"><label for="type">দোকানের ধরন</label><select id="type"><option value="">বাছাই করুন</option>${L.shopTypes.map((t) => `<option ${s.shop_type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="f"><label for="fu">আবার যোগাযোগের তারিখ</label><input id="fu" type="date" value="${esc(s.follow_up_date || '')}"></div>
+      </div>
+      ${id ? `<div class="f"><label for="st">অবস্থা</label><select id="st">${Object.entries(L.shopStatus).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
+      ${emps.length ? `<div class="f"><label for="emp">দায়িত্বে থাকা কর্মচারী</label><select id="emp">${opt(emps, s.assigned_employee || state.user.id)}</select></div>` : ''}
+      <div class="f"><label for="notes">নোট</label><textarea id="notes">${esc(s.notes)}</textarea></div>
     </details>
-    ${id ? '<button class="p wide" id="save">পরিবর্তন সেভ করুন</button>'
-      : '<button class="p wide" id="saveNext" data-next="1">সেভ করে পরের দোকান ›</button><button class="wide" id="save" style="margin-top:8px">সেভ করে এই দোকান দেখুন</button>'}
+    <button class="p wide bigbtn" id="save" ${id ? '' : 'data-next="1"'}>${id ? 'সেভ করুন' : 'সেভ করুন, পরের দোকান ›'}</button>
     <p id="e" class="err"></p>
   </form>`;
   const $ = (i) => document.getElementById(i);
   let gps = s.lat ? { lat: s.lat, lng: s.lng } : null, photo = null, dupBad = false;
   let cur = { div: divSel, dis: s.district_id || '', upa: s.upazila_id || '', mkt: s.market_id || '' };
-  const fillDis = () => { $('dis').innerHTML = opt(geo.dis.filter((d) => d.division_id == cur.div), cur.dis, 'বাছাই করুন'); };
-  const fillUpa = () => { $('upa').innerHTML = opt(geo.upa.filter((u) => u.district_id == cur.dis), cur.upa, 'বাছাই করুন'); };
+  const byBn = (a, b) => (a.name_bn || '').localeCompare(b.name_bn || '', 'bn');
+  const fillDis = () => { $('dis').innerHTML = opt([...geo.dis].sort(byBn), cur.dis, 'জেলা বাছাই করুন'); };
+  const fillUpa = () => { $('upa').innerHTML = opt(geo.upa.filter((u) => u.district_id == cur.dis).sort(byBn), cur.upa, cur.dis ? 'থানা বাছাই করুন' : 'আগে জেলা'); };
   const fillMkt = async () => {
     let m = [];
     if (cur.upa && navigator.onLine) m = (await sb.from('markets').select('id,name').eq('upazila_id', cur.upa).order('name')).data || [];
-    $('mkt').innerHTML = opt(m, cur.mkt, cur.upa ? 'বাছাই করুন' : 'আগে উপজেলা বাছাই করুন') + (cur.upa ? '<option value="new">+ নতুন বাজার যোগ করুন</option>' : '');
+    $('mkt').innerHTML = opt(m, cur.mkt, cur.upa ? 'বাজার বাছাই করুন' : 'আগে থানা') + (cur.upa ? '<option value="new">+ নতুন বাজার যোগ করুন</option>' : '');
     $('mktNew').hidden = true;
   };
   fillDis(); fillUpa(); fillMkt();
-  $('div').onchange = (e) => { cur.div = e.target.value; cur.dis = cur.upa = cur.mkt = ''; fillDis(); fillUpa(); fillMkt(); };
-  $('dis').onchange = (e) => { cur.dis = e.target.value; cur.upa = cur.mkt = ''; fillUpa(); fillMkt(); };
+  $('dis').onchange = (e) => { cur.dis = e.target.value; cur.div = String(geo.dis.find((d) => String(d.id) === cur.dis)?.division_id || ''); cur.upa = cur.mkt = ''; fillUpa(); fillMkt(); };
   $('upa').onchange = (e) => { cur.upa = e.target.value; cur.mkt = ''; fillMkt(); };
   $('mkt').onchange = (e) => { cur.mkt = e.target.value; $('mktNew').hidden = e.target.value !== 'new'; if (e.target.value === 'new') $('mktNew').focus(); };
   $('lvl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('lvl').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
@@ -184,8 +181,8 @@ export async function form(id) {
   const takeGPS = async () => {
     $('gps').textContent = 'লোকেশন নেওয়া হচ্ছে…';
     const g = await getGPS();
-    if (g) { gps = g; $('gps').innerHTML = `<span class="okt">লোকেশন নেওয়া হয়েছে (±${bn(Math.round(g.acc))} মিটার)</span>`; }
-    else $('gps').innerHTML = '<span class="err">লোকেশন পাওয়া যায়নি — ফোনের Location চালু করে আবার চাপুন</span>';
+    if (g) { gps = g; $('gps').innerHTML = '<span class="okt">✓ লোকেশন নেওয়া হয়েছে</span>'; $('gpsb').hidden = true; }
+    else { $('gps').innerHTML = '<span class="err">লোকেশন পাওয়া যায়নি। ফোনের Location চালু করে নিচের বোতাম চাপুন।</span>'; $('gpsb').hidden = false; }
   };
   $('gpsb').onclick = takeGPS;
   if (!id) takeGPS();
@@ -200,12 +197,12 @@ export async function form(id) {
     const miss = [];
     if (!name) miss.push('দোকানের নাম');
     if (!p) miss.push('সঠিক WhatsApp নম্বর');
-    if (mustProof && !gps) miss.push('GPS লোকেশন');
+    if (mustProof && !gps) miss.push('লোকেশন (ফোনের Location চালু করুন)');
     if (mustProof && !photo) miss.push('দোকানের ছবি');
     if (miss.length) { $('e').textContent = 'দরকার: ' + miss.join(', '); return; }
     if (dupBad) { $('e').textContent = 'নম্বরটি ঠিক করুন'; return; }
     const btn = e.submitter || $('save'); const goNext = !id && btn?.dataset.next === '1';
-    document.querySelectorAll('#save,#saveNext').forEach((b) => b.disabled = true);
+    btn.disabled = true;
     const again = () => { toast('দোকান সেভ হয়েছে — এবার পরের দোকান'); form(); };
     try {
       let market_id = cur.mkt && cur.mkt !== 'new' ? +cur.mkt : null;
@@ -244,7 +241,7 @@ export async function form(id) {
         if (goNext) { again(); return; }
         toast('দোকান সেভ হয়েছে'); location.hash = `#/shops/${data.id}`;
       }
-    } catch (x) { $('e').textContent = errMsg(x); document.querySelectorAll('#save,#saveNext').forEach((b) => b.disabled = false); }
+    } catch (x) { $('e').textContent = errMsg(x); btn.disabled = false; }
   };
   window.scrollTo(0, 0);
 }

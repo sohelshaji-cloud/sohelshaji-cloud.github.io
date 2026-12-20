@@ -191,3 +191,10 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
 .tabbar a[href="#/send"]{color:#fff}
 .tabbar a[href="#/send"] svg{background:linear-gradient(135deg,#c2185b,#e91e63);border-radius:50%;padding:7px;width:38px;height:38px;margin-top:-18px;box-shadow:0 6px 16px rgb(194 24 91/.4)}
 .tabbar a[href="#/send"] span{color:var(--brand);font-weight:700}
+/* simple field pages: bigger labels and buttons */
+.big{font-size:17px;font-weight:700}
+label.big{display:block;margin-bottom:4px}
+.bigbtn{min-height:56px;font-size:18px;font-weight:700;border-radius:14px}
+.areaInfo{font-size:18px;margin:10px 0 4px}
+.areaInfo b{color:var(--brand);font-size:22px}
+.price-big{font-size:22px;font-weight:700;color:var(--brand)}
