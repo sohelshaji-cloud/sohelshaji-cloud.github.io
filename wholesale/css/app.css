@@ -203,3 +203,8 @@ label.big{display:block;margin-bottom:4px}
 .chips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .chip.s-new{background:#fff3e0;color:#e65100}.chip.s-delivered{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.chip.s-cancelled{background:#eee;color:#777}
 .webnew{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;border:1.5px solid #ffb74d;background:#fff8ee}
+/* owner settings page */
+.set-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.set-l{display:block;padding:12px;border-radius:12px;background:var(--bg,#f6f6f8);text-decoration:none;color:inherit;font-weight:600}
+.set-l small{display:block;font-weight:400;opacity:.7;margin-top:2px}
+.bn-row{border-top:1px dashed #ddd;padding-top:8px;margin-top:8px}

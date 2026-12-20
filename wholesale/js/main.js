@@ -11,6 +11,7 @@ const I = {
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   ai: '<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
 };
@@ -22,6 +23,8 @@ function navFor(role) {
     shops: ['#/shops', 'দোকান', 'shop'],
     orders: ['#/orders', 'অর্ডার', 'order'],
     web: ['#/web-orders', 'ওয়েব অর্ডার', 'cart'],
+    set: ['#/settings', 'সেটিং', 'gear'],
+    store: ['./', 'দোকানের পাতা', 'shop'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
     price: ['#/pricing', 'দাম ঠিক করা', 'tag'],
     staff: ['#/staff', 'টিম', 'team'],
@@ -31,11 +34,11 @@ function navFor(role) {
     me: ['#/me', 'আমি', 'me']
   };
   const keys = {
-    super_admin: ['home', 'shops', 'wa', 'products', 'price', 'orders', 'web', 'staff', 'acc', 'ai', 'me'],
-    manager: ['home', 'shops', 'orders', 'web', 'products', 'wa', 'ai', 'me'],
-    marketing: ['home', 'shops', 'orders', 'products', 'me'],
-    warehouse: ['home', 'orders', 'products', 'me'],
-    accountant: ['home', 'orders', 'acc', 'me']
+    super_admin: ['home', 'shops', 'wa', 'orders', 'web', 'products', 'set', 'acc', 'ai', 'store', 'me'],
+    manager: ['home', 'shops', 'orders', 'web', 'products', 'wa', 'ai', 'store', 'me'],
+    marketing: ['home', 'shops', 'orders', 'products', 'store', 'me'],
+    warehouse: ['home', 'orders', 'products', 'store', 'me'],
+    accountant: ['home', 'orders', 'acc', 'store', 'me']
   }[role] || ['me'];
   return keys.map((k) => all[k]);
 }
@@ -140,7 +143,9 @@ const routes = [
   [/^send$/, () => import('./views/send.js').then((m) => m.send())],
   [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())],
   [/^pricing$/, () => import('./views/pricing.js').then((m) => m.pricing())],
-  [/^web-orders$/, () => import('./views/weborders.js').then((m) => m.weborders())]
+  [/^web-orders$/, () => import('./views/weborders.js').then((m) => m.weborders())],
+  [/^settings$/, () => import('./views/settings.js').then((m) => m.settings())],
+  [/^(start|login)$/, () => import('./views/home.js').then((m) => m.home())]
 ];
 
 function soon(k) {
@@ -223,13 +228,14 @@ async function onSession(session) {
   if (error || !p) { state.profile = null; document.getElementById('app').innerHTML = authShell(`<p class="err">${esc(errMsg(error || 'প্রোফাইল পাওয়া যায়নি'))}</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
   if (!p.active) { state.profile = null; try { localStorage.removeItem(pk); } catch {} document.getElementById('app').innerHTML = authShell(`<p>আপনার অ্যাকাউন্ট এখনো চালু করা হয়নি। মালিককে জানান।</p><button id="lo" class="wide">লগআউট</button>`); document.getElementById('lo').onclick = () => sb.auth.signOut(); return; }
   try { localStorage.setItem(pk, JSON.stringify(p)); } catch {}
+  if (/^#\/(login|start)?$/.test(location.hash) && location.hash !== '#/') { location.replace(location.pathname + location.search); return; }
   const changed = !saved || saved.role !== p.role || saved.full_name !== p.full_name;
   state.profile = p;
   loadGeo().catch(() => {});
   queue.flush();
   if (changed) render();
   // fetch every page's code in the background so later taps open without waiting
-  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant', 'pricing', 'weborders'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
+  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant', 'pricing', 'weborders', 'settings'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
 }
 
