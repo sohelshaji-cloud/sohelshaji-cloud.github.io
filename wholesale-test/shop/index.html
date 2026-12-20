@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>লাবণ্য কসমেটিকস — আসল কোরিয়ান স্কিনকেয়ার</title>
-<meta name="description" content="আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি। ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ।">
+<meta name="description" content="আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি। ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ। মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে।">
 <meta name="theme-color" content="#c2185b">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="preconnect" href="https://hazdusgbfnvpsaxecmbw.supabase.co" crossorigin>
@@ -13,17 +13,23 @@
 <link rel="stylesheet" href="shop.css">
 </head>
 <body>
+<div class="ticker" aria-label="ঘোষণা"><div class="ticker-in" id="ticker"></div></div>
 <header class="hd">
   <div class="hd-top">
     <a class="logo" href="#" id="goHome"><img src="../icons/icon-192.png" alt="" width="34" height="34">লাবণ্য কসমেটিকস</a>
     <button class="cart-btn" id="openCart" aria-label="কার্ট খুলুন">কার্ট <b id="cartN">০</b></button>
   </div>
-  <div class="search"><input id="q" type="search" placeholder="খুঁজুন: সানস্ক্রিন, Anua, ব্রণ…" aria-label="পণ্য খুঁজুন"></div>
+  <div class="search">
+    <input id="q" type="search" list="sugg" placeholder="খুঁজুন: সানস্ক্রিন, Anua, ব্রণ…" aria-label="পণ্য খুঁজুন" autocomplete="off">
+    <datalist id="sugg"></datalist>
+    <button id="mic" class="mic" aria-label="বলে খুঁজুন" hidden>🎤</button>
+  </div>
   <nav class="cats" id="cats" aria-label="ক্যাটাগরি"></nav>
 </header>
 
 <main id="main">
   <div id="homeTop">
+    <section class="banner" id="banner" aria-label="অফার ব্যানার"><div class="slides" id="slides"></div><div class="dots" id="dots"></div></section>
     <div class="trust">
       <div>✔<b>১০০% আসল</b><span>বিশ্বস্ত আমদানিকারক থেকে</span></div>
       <div>🚚<b>সারা দেশে ডেলিভারি</b><span>নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে</span></div>
@@ -33,27 +39,46 @@
     <button class="quiz-card" id="quizCard"><span class="qc-ic">✨</span><span><b>আপনার ত্বকের জন্য কোনটা ঠিক?</b><small>৫টা সহজ প্রশ্ন, ১ মিনিটে আপনার রুটিন</small></span><span class="qc-go">শুরু ›</span></button>
     <div id="pick"></div>
     <div class="tip" id="tip"></div>
+    <div class="marquee" aria-hidden="true"><div class="marquee-in" id="brandRun"></div></div>
     <div class="ws-card"><b>দোকানদার বা রিসেলার?</b><span>৬ পিস বা বেশি নিলে পাইকারি দাম। দাম জানতে WhatsApp করুন।</span><a class="btn wa" id="wsBtn" target="_blank" rel="noopener">WhatsApp-এ পাইকারি দাম</a></div>
+    <h2 class="sec">ব্র্যান্ড</h2>
     <div class="brands" id="brands"></div>
   </div>
   <div class="list-head"><h2 id="listTitle">সব পণ্য</h2>
-    <select id="sort" aria-label="সাজান"><option value="">সাজান</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম: A–Z</option><option value="stock">স্টকে আছে আগে</option></select></div>
+    <div class="lh-r"><button id="filterBtn" class="fbtn">ফিল্টার <b id="fN"></b></button>
+    <select id="sort" aria-label="সাজান"><option value="">সাজান</option><option value="disc">বেশি ছাড়</option><option value="lo">দাম: কম থেকে বেশি</option><option value="hi">দাম: বেশি থেকে কম</option><option value="az">নাম: A–Z</option><option value="stock">স্টকে আছে আগে</option></select></div></div>
   <div class="grid" id="grid"><div class="empty">লোড হচ্ছে…</div></div>
+  <button class="more" id="more" hidden>আরও দেখুন</button>
+
   <section class="about">
-    <h3>কীভাবে অর্ডার করবেন</h3>
-    <ol><li>পণ্যের নিচে “কার্টে যোগ” চাপুন।</li><li>কার্ট খুলে নাম, মোবাইল আর ঠিকানা লিখুন।</li><li>“WhatsApp-এ অর্ডার পাঠান” চাপুন, তারপর WhatsApp-এ Send চাপুন।</li><li>আমরা ফোন করে অর্ডার নিশ্চিত করব। টাকা দেবেন মাল হাতে পেয়ে, অথবা বিকাশ বা নগদে।</li></ol>
-    <h3>লাবণ্য কসমেটিকস</h3>
-    <p>আসল কোরিয়ান স্কিনকেয়ার খুচরা ও পাইকারি বিক্রি করি। মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে, সারা বাংলাদেশে।</p>
-    <p class="pay"><span>ক্যাশ অন ডেলিভারি</span><span>বিকাশ</span><span>নগদ</span></p>
-    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস</p>
+    <h2>লাবণ্য কসমেটিকস সম্পর্কে</h2>
+    <p>লাবণ্য কসমেটিকস আসল কোরিয়ান স্কিনকেয়ার খুচরা ও পাইকারি বিক্রি করে। সিরাম, ময়েশ্চারাইজার, সানস্ক্রিন আর ফেসওয়াশ, সবই বিশ্বস্ত আমদানিকারকের কাছ থেকে কেনা।</p>
+    <div id="aboutMore" hidden>
+      <p>দোকানদার ও রিসেলাররা বেশি পরিমাণে নিলে পাইকারি দাম পাবেন। মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে, সারা বাংলাদেশে। ক্যাশ অন ডেলিভারি ও বিকাশ/নগদে পেমেন্ট করা যায়।</p>
+      <p>কোন পণ্য আপনার ত্বকে মানাবে বুঝতে না পারলে পণ্যের পাতায় “WhatsApp-এ জিজ্ঞেস করুন” চাপুন, অথবা ত্বক পরীক্ষা করে দেখুন।</p>
+    </div>
+    <button class="link" id="aboutBtn">আরও পড়ুন</button>
   </section>
+  <footer class="foot">
+    <div><h3>লাবণ্য কসমেটিকস</h3><p>আসল কোরিয়ান স্কিনকেয়ার, খুচরা ও পাইকারি।</p><p>মাল পাঠানো হয় নারায়ণগঞ্জ, ঢাকা ও চট্টগ্রাম থেকে।</p></div>
+    <div><h3>সাহায্য</h3>
+      <button class="link" data-page="how">কীভাবে অর্ডার করবেন</button>
+      <button class="link" data-page="ret">রিটার্ন পলিসি</button>
+      <button class="link" data-page="terms">শর্তাবলি</button>
+      <button class="link" data-page="priv">প্রাইভেসি পলিসি</button>
+      <button class="link" data-page="pts">পয়েন্ট পলিসি</button></div>
+    <div><h3>যোগাযোগ</h3><p>হোয়াটসঅ্যাপ: +82 10-2175-5690</p><p>পাইকারি অর্ডারের জন্য হোয়াটসঅ্যাপে মেসেজ দিন।</p>
+      <h3>পেমেন্ট</h3><p class="pay"><span>ক্যাশ অন ডেলিভারি</span><span>বিকাশ</span><span>নগদ</span></p></div>
+    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস · <a id="teamLogin" href="../#/login">টিম লগইন</a></p>
+  </footer>
 </main>
 
-<a class="wa-float" id="waFloat" target="_blank" rel="noopener" aria-label="WhatsApp-এ মেসেজ দিন">✆</a>
+<a class="wa-float" id="waFloat" target="_blank" rel="noopener" aria-label="WhatsApp-এ মেসেজ দিন">✆<small>আমরা আছি</small></a>
 <nav class="bottom">
   <button id="bHome">⌂<span>হোম</span></button>
+  <button id="bFilter">☰<span>ফিল্টার</span></button>
   <button id="bFav">♡<span>পছন্দ <b id="favN">০</b></span></button>
-  <button id="bQuiz">✨<span>ত্বক পরীক্ষা</span></button>
+  <button id="bAcct">👤<span>অ্যাকাউন্ট</span></button>
   <button id="bCart">🛒<span>কার্ট <b id="cartN2">০</b></span></button>
 </nav>
 <div id="sheet" class="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>

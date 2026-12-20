@@ -258,7 +258,8 @@ export async function form(id) {
       <div class="f"><label for="bc">Barcode</label><input id="bc" value="${esc(p.barcode)}"></div>
       <div class="f"><label for="size">সাইজ</label><input id="size" placeholder="150ml" value="${esc(p.size)}"></div>
       <div class="f"><label for="dgda">DGDA রেজিস্ট্রেশন নম্বর</label><input id="dgda" value="${esc(p.dgda_reg_no)}"></div>
-      <div class="f"><label for="rr">খুচরা রেফারেন্স দাম</label><input id="rr" type="number" value="${esc(p.retail_ref_price)}"></div>
+      <div class="f"><label for="rr">খুচরা দাম (দোকানের পাতায় এই দাম)</label><input id="rr" type="number" value="${esc(p.retail_ref_price)}"></div>
+      <div class="f"><label for="mrp">গায়ের দাম / MRP (থাকলে)</label><input id="mrp" type="number" value="${esc(p.mrp ?? '')}"><p class="hint">খুচরা দামের চেয়ে বেশি হলে দোকানের পাতায় কাটা দাম আর "% ছাড়" দেখাবে।</p></div>
       <div class="f"><label for="ms">সর্বনিম্ন স্টক (এর নিচে গেলে Alert)</label><input id="ms" type="number" value="${esc(p.min_stock)}"></div>
     </div>
     <div class="f"><label for="desc">বিবরণ</label><textarea id="desc">${esc(p.description)}</textarea></div>
@@ -284,7 +285,7 @@ export async function form(id) {
         if (!brand_id) { const r = await sb.from('brands').insert({ name: bn0 }).select('id').single(); if (r.error) throw r.error; brand_id = r.data.id; }
       }
       const row = { name: $('name').value.trim(), sku: $('sku').value.trim(), barcode: $('bc').value.trim() || null, brand_id, size: $('size').value.trim() || null,
-        dgda_reg_no: $('dgda').value.trim() || null, retail_ref_price: $('rr').value || null, min_stock: +$('ms').value || 0, description: $('desc').value.trim() || null, active: $('act').checked };
+        dgda_reg_no: $('dgda').value.trim() || null, retail_ref_price: $('rr').value || null, mrp: +$('mrp').value > 0 ? +$('mrp').value : null, min_stock: +$('ms').value || 0, description: $('desc').value.trim() || null, active: $('act').checked };
       const f = $('img').files[0];
       if (f) {
         const path = `p/${Date.now()}-${f.name.replace(/[^\w.]/g, '')}`;

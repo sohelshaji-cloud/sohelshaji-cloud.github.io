@@ -22,7 +22,7 @@ async function recentSends(days = 7) {
 }
 const vcf = (list) => list.map((s) => `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${(s.name || '').replace(/[,;\n]/g, ' ')} (দোকান)\r\nTEL;TYPE=CELL:+${digits(s.whatsapp)}\r\nEND:VCARD`).join('\r\n');
 
-const SHOP_URL = new URL('shop/', location.href.split('#')[0]).href; // the public shop page next to this app
+const SHOP_URL = location.href.split('#')[0].split('?')[0]; // one link: visitors see the shop here, the team signs in
 const TEMPLATES = [
   ['পরিচিতি', 'আসসালামু আলাইকুম {নাম}, লাবণ্য কসমেটিকস থেকে লিখছি। কোরিয়া থেকে সরাসরি আসল স্কিনকেয়ার পণ্য পাইকারি দামে দিচ্ছি। কোন পণ্য লাগবে জানালে দামের তালিকা পাঠিয়ে দেব ইনশাআল্লাহ।'],
   ['নতুন পণ্য', 'আসসালামু আলাইকুম {নাম}, নতুন কোরিয়ান স্কিনকেয়ার পণ্য এসেছে। পাইকারি দাম জানতে চাইলে এই নম্বরে মেসেজ দিন, তালিকা পাঠিয়ে দিচ্ছি।'],

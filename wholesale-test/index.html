@@ -2,6 +2,11 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<script>
+/* one link: visitors who are not signed in see the shop; the team signs in from there (#/login) */
+(function(){var s=null;try{s=localStorage.getItem('kcw-auth')}catch(e){}var h=location.hash;
+if(!s&&(!h||h==='#'||h==='#/'))location.replace('shop/'+location.search);})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>লাবণ্য পাইকারি (পরীক্ষা)</title>
 <meta name="theme-color" content="#9d1d4f">

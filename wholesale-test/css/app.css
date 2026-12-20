@@ -198,3 +198,8 @@ label.big{display:block;margin-bottom:4px}
 .areaInfo{font-size:18px;margin:10px 0 4px}
 .areaInfo b{color:var(--brand);font-size:22px}
 .price-big{font-size:22px;font-weight:700;color:var(--brand)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 10px;scrollbar-width:none}
+.chips button{white-space:nowrap;border-radius:999px;min-height:36px}
+.chips button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip.s-new{background:#fff3e0;color:#e65100}.chip.s-delivered{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.chip.s-cancelled{background:#eee;color:#777}
+.webnew{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;border:1.5px solid #ffb74d;background:#fff8ee}

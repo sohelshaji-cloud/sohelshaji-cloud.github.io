@@ -10,6 +10,7 @@ const I = {
   money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   ai: '<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
 };
@@ -20,6 +21,7 @@ function navFor(role) {
     home: ['#/', role === 'marketing' || role === 'warehouse' ? 'আজ' : 'হোম', 'home'],
     shops: ['#/shops', 'দোকান', 'shop'],
     orders: ['#/orders', 'অর্ডার', 'order'],
+    web: ['#/web-orders', 'ওয়েব অর্ডার', 'cart'],
     products: ['#/products', role === 'warehouse' ? 'স্টক' : 'পণ্য', 'box'],
     price: ['#/pricing', 'দাম ঠিক করা', 'tag'],
     staff: ['#/staff', 'টিম', 'team'],
@@ -29,8 +31,8 @@ function navFor(role) {
     me: ['#/me', 'আমি', 'me']
   };
   const keys = {
-    super_admin: ['home', 'shops', 'wa', 'products', 'price', 'orders', 'staff', 'acc', 'ai', 'me'],
-    manager: ['home', 'shops', 'orders', 'products', 'wa', 'ai', 'me'],
+    super_admin: ['home', 'shops', 'wa', 'products', 'price', 'orders', 'web', 'staff', 'acc', 'ai', 'me'],
+    manager: ['home', 'shops', 'orders', 'web', 'products', 'wa', 'ai', 'me'],
     marketing: ['home', 'shops', 'orders', 'products', 'me'],
     warehouse: ['home', 'orders', 'products', 'me'],
     accountant: ['home', 'orders', 'acc', 'me']
@@ -106,6 +108,7 @@ async function showLogin(setup) {
       <div class="f"><label for="w">পাসওয়ার্ড</label><input id="w" type="password" autocomplete="current-password" required></div>
       <button class="p wide">লগইন</button><p id="e" class="err small"></p>
       <p class="muted small">অ্যাকাউন্ট নেই? মালিকের কাছ থেকে নম্বর আর পাসওয়ার্ড নিন।</p>
+      <p class="small" style="text-align:center"><a href="shop/">← কাস্টমারদের দোকানের পাতা</a></p>
     </form>`);
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = e.submitter; b.disabled = true;
@@ -136,7 +139,8 @@ const routes = [
   [/^whatsapp$/, () => import('./views/whatsapp.js').then((m) => m.whatsapp())],
   [/^send$/, () => import('./views/send.js').then((m) => m.send())],
   [/^assistant$/, () => import('./views/assistant.js').then((m) => m.assistant())],
-  [/^pricing$/, () => import('./views/pricing.js').then((m) => m.pricing())]
+  [/^pricing$/, () => import('./views/pricing.js').then((m) => m.pricing())],
+  [/^web-orders$/, () => import('./views/weborders.js').then((m) => m.weborders())]
 ];
 
 function soon(k) {
@@ -225,7 +229,7 @@ async function onSession(session) {
   queue.flush();
   if (changed) render();
   // fetch every page's code in the background so later taps open without waiting
-  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant', 'pricing'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
+  const warm = () => ['home', 'shops', 'orders', 'products', 'me', ...(['super_admin', 'manager', 'accountant'].includes(p.role) ? ['accounts', 'send', 'staff', 'assistant', 'pricing', 'weborders'] : [])].forEach((v) => import(`./views/${v}.js`).catch(() => {}));
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else setTimeout(warm, 1500);
 }
 
