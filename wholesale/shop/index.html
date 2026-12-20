@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://hazdusgbfnvpsaxecmbw.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" onload="this.rel='stylesheet'">
-<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="shop.css?v=4">
 </head>
 <body>
 <div class="ticker" aria-label="ঘোষণা"><div class="ticker-in" id="ticker"></div></div>
 <header class="hd">
   <div class="hd-top">
     <a class="logo" href="#" id="goHome"><img src="../icons/icon-192.png" alt="" width="34" height="34">লাবণ্য কসমেটিকস</a>
-    <div class="hd-r"><a class="team-btn" id="teamTop" href="../#/login">টিম লগইন</a>
+    <div class="hd-r"><a class="team-btn" id="teamTop" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">টিম লগইন</a>
     <button class="cart-btn" id="openCart" aria-label="কার্ট খুলুন">কার্ট <b id="cartN">০</b></button></div>
   </div>
   <div class="search">
@@ -70,7 +70,7 @@
       <button class="link" data-page="pts">পয়েন্ট পলিসি</button></div>
     <div><h3>যোগাযোগ</h3><p>হোয়াটসঅ্যাপ: +82 10-2175-5690</p><p>পাইকারি অর্ডারের জন্য হোয়াটসঅ্যাপে মেসেজ দিন।</p>
       <h3>পেমেন্ট</h3><p class="pay"><span>ক্যাশ অন ডেলিভারি</span><span>বিকাশ</span><span>নগদ</span></p></div>
-    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস · <a id="teamLogin" href="../#/login">টিম লগইন</a></p>
+    <p class="muted">© ২০২৬ লাবণ্য কসমেটিকস · <a id="teamLogin" href="../#/login" onclick="this.href=new URL('./#/login',location.href.split('?')[0].replace(/shop\/(index\.html)?$/,'')).href">টিম লগইন</a></p>
   </footer>
 </main>
 
@@ -84,6 +84,6 @@
 </nav>
 <div id="sheet" class="sheet-bg" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="shop.js"></script>
+<script src="shop.js?v=4"></script>
 </body>
 </html>
