@@ -1,5 +1,5 @@
 // app files: open instantly from the phone's copy, then update it quietly in the background
-const V = 'kcw-test-v3'; // test copy: its own cache, leaves the live app's cache alone
+const V = 'kcw-test-v4'; // test copy: its own cache, leaves the live app's cache alone
 const SHELL = ['./', 'index.html', 'css/app.css', 'lib/supabase.js', 'js/main.js', 'js/core.js',
   'js/views/home.js', 'js/views/shops.js', 'js/views/orders.js', 'js/views/products.js', 'js/views/staff.js', 'js/views/me.js',
   'js/views/accounts.js', 'js/views/whatsapp.js', 'js/views/send.js', 'js/views/assistant.js', 'js/views/shop-import.js', 'js/views/pricing.js', 'js/views/weborders.js', 'js/views/settings.js',
