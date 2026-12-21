@@ -1,6 +1,6 @@
 // app files: always ask the server first (a quick check), so every open shows the newest version;
 // the phone's copy is used only when there is no net or the net is very slow
-const V = 'kcw-v20';
+const V = 'kcw-v21';
 const SHELL = ['./', 'index.html', 'css/app.css', 'lib/supabase.js', 'js/main.js', 'js/core.js',
   'js/views/home.js', 'js/views/shops.js', 'js/views/orders.js', 'js/views/products.js', 'js/views/staff.js', 'js/views/me.js',
   'js/views/accounts.js', 'js/views/whatsapp.js', 'js/views/send.js', 'js/views/assistant.js', 'js/views/shop-import.js', 'js/views/pricing.js', 'js/views/weborders.js', 'js/views/settings.js',
