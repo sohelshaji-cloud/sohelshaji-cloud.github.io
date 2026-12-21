@@ -77,6 +77,38 @@ function authShell(inner) {
   return `<div class="auth"><div class="card"><div class="logo"><svg class="lotus" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;color:var(--brand)"><path d="M32 8l3 6 6-4-2 7H25l-2-7 6 4z" fill="currentColor" stroke="none"/><path d="M32 22c4 5 4 12 0 17-4-5-4-12 0-17z"/><path d="M18 27c6 1 11 5 13 11-6 0-11-4-13-11zM46 27c-6 1-11 5-13 11 6 0 11-4 13-11z"/><path d="M10 42c7 7 14 10 22 10s15-3 22-10c-3 9-11 14-22 14S13 51 10 42z"/></svg><div><h1 style="margin:0">লাবণ্য</h1><div class="muted small" style="letter-spacing:2px">LABONNO WHOLESALE</div></div></div>${inner}</div></div>`;
 }
 
+// forgot password: a one-time code (given by the app's helper) lets the person type a new password themselves
+function showReset() {
+  const app = document.getElementById('app');
+  app.innerHTML = authShell(`
+    <h2>নতুন পাসওয়ার্ড</h2>
+    <p class="muted small">আপনাকে দেওয়া এককালীন কোড দিয়ে নিজেই নতুন পাসওয়ার্ড বসান। কোড একবারই কাজ করে।</p>
+    <form id="rf">
+      <div class="f"><label for="rp">মোবাইল নম্বর</label>${telInput('rp', '', 'autocomplete="username" required')}</div>
+      <div class="f"><label for="rc">এককালীন কোড</label><input id="rc" autocomplete="one-time-code" autocapitalize="characters" required></div>
+      <div class="f"><label for="rw">নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="rw" type="password" minlength="8" autocomplete="new-password" required></div>
+      <div class="f"><label for="rw2">নতুন পাসওয়ার্ড আবার</label><input id="rw2" type="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="p wide">পাসওয়ার্ড বসান আর লগইন করুন</button><p id="re" class="err small"></p>
+      <p class="small" style="text-align:center"><a href="#" id="back">← লগইনে ফিরুন</a></p>
+    </form>`);
+  document.getElementById('back').onclick = (e) => { e.preventDefault(); showLogin(false); };
+  document.getElementById('rf').onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true;
+    const $ = (id) => document.getElementById(id), phone = normPhone($('rp').value), pw = $('rw').value;
+    try {
+      if (!phone) throw new Error('সঠিক মোবাইল নম্বর দিন');
+      if (pw !== $('rw2').value) throw new Error('দুইবার একই পাসওয়ার্ড লিখুন');
+      const { data, error } = await sb.rpc('reset_password_with_code', { p_phone: phone, p_code: $('rc').value, p_password: pw });
+      if (error) throw error;
+      if (data?.error === 'short') throw new Error('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের দিন');
+      if (data?.error === 'locked') throw new Error('অনেকবার ভুল কোড দেওয়া হয়েছে। নতুন কোড লাগবে।');
+      if (data?.error) throw new Error('নম্বর বা কোড মেলেনি, অথবা কোডের সময় শেষ');
+      const r = await sb.auth.signInWithPassword({ email: `${phone}@staff.kcw`, password: pw });
+      if (r.error) throw r.error;
+    } catch (x) { $('re').textContent = errMsg(x); b.disabled = false; }
+  };
+}
+
 async function showLogin(setup) {
   const app = document.getElementById('app');
   // show the login form at once; only if the owner account was never made, switch to setup
@@ -110,8 +142,10 @@ async function showLogin(setup) {
       <div class="f"><label for="w">পাসওয়ার্ড</label><input id="w" type="password" autocomplete="current-password" required></div>
       <button class="p wide">লগইন</button><p id="e" class="err small"></p>
       <p class="muted small">অ্যাকাউন্ট নেই? মালিকের কাছ থেকে নম্বর আর পাসওয়ার্ড নিন।</p>
+      <p class="small" style="text-align:center"><a href="#" id="forgot">পাসওয়ার্ড ভুলে গেছি</a></p>
       <p class="small" style="text-align:center"><a href="shop/">← কাস্টমারদের দোকানের পাতা</a></p>
     </form>`);
+  document.getElementById('forgot').onclick = (e) => { e.preventDefault(); showReset(); };
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault(); const b = e.submitter; b.disabled = true;
     const phone = normPhone(document.getElementById('p').value);
