@@ -124,6 +124,29 @@ ul.ck li i{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;
 ul.ck li.has i{background:var(--mint);border-color:#7fd1b9;color:#1e7a5f}
 ul.ck li b{font-weight:700}ul.ck li small{display:block;font-size:14px;color:var(--soft);font-family:"Noto Sans KR","Hind Siliguri",sans-serif}
 ul.ck li em{font-style:normal;display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;background:#fff3c4;color:#7a5b00;border-radius:999px;padding:1px 8px;margin-left:4px;font-family:"Hind Siliguri",sans-serif}
+
+/* 💬 chat agent */
+.chcta{display:flex;gap:12px;align-items:center;text-align:left;background:var(--pine);color:#fff;border-radius:16px;padding:14px 16px;width:100%;min-height:64px}
+.chcta i{font-style:normal;font-size:28px}.chcta span{display:flex;flex-direction:column;gap:2px}.chcta b{font-size:17px}.chcta small{font-size:13px;opacity:.85;font-weight:400}
+.chtasks{display:flex;flex-direction:column;gap:6px}.chtasks button{background:#fff4ec;color:#7c2d12;border:1px solid #f3c9a8;border-radius:12px;min-height:44px;text-align:left;padding:8px 12px;font-weight:600}
+.chsearch{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:0 12px}.chsearch input{border:0!important;flex:1;padding:12px 0!important;outline:0;background:transparent}
+.chst{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12.5px;white-space:nowrap}.chst b{width:9px;height:9px;border-radius:5px;background:#9ca3af}
+.chst.auto{color:#166534}.chst.auto b{background:#16a34a}.chst.help{color:#92400e}.chst.help b{background:#d97706}.chst.soon{color:#4b5563}
+.row span small{display:block;font-size:12.5px;color:var(--soft)}
+.chopen{background:#fff;color:var(--pine);border:1.5px dashed var(--pine);border-radius:14px;min-height:50px;font-weight:700}
+.chhead{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:14px;padding:10px 14px}.chhead small{color:var(--soft);font-size:12.5px}
+.chsteps{display:flex;gap:4px}.chsteps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.chsteps i.on{background:var(--pine)}
+.chlog{display:flex;flex-direction:column;gap:8px;padding:10px 0 4px}
+.chb{max-width:86%;padding:9px 13px;border-radius:16px;line-height:1.5;font-size:15.5px;overflow-wrap:anywhere}
+.chb.ai{align-self:flex-start;background:#fff;border-top-left-radius:4px}.chb.me{align-self:flex-end;background:var(--pine);color:#fff;border-top-right-radius:4px}
+.chb.err{align-self:center;background:var(--redbg);color:var(--red);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.chb.wait{color:var(--soft)}
+.chopts{display:flex;flex-wrap:wrap;gap:6px;max-width:92%}.chopts button{min-height:44px;padding:6px 14px;border-radius:22px;background:#fff;color:var(--pine);border:1.5px solid var(--pine);font-weight:600}
+.chopts button:disabled,.chbtn:disabled,.chbtn.off{opacity:.45}
+.chcard{align-self:flex-start;max-width:92%;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.chcard small{color:var(--soft);font-size:12.5px}
+.chrow{display:flex;gap:8px;flex-wrap:wrap}
+.chbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:12px;background:var(--pine);color:#fff;font-weight:700;cursor:pointer;border:0}
+.chbtn.ghost{background:#fff;color:var(--pine);border:1.5px solid var(--line)}.chbtn.go{background:var(--sun);color:var(--ink)}.chbtn.round{width:46px;min-width:46px;padding:0;border-radius:23px;font-size:18px}
+.chin{display:flex;gap:8px;align-items:center;width:100%}.chin input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -148,13 +171,14 @@ ul.ck li em{font-style:normal;display:inline-block;white-space:nowrap;font-size:
 <script src="js/cred.js"></script>
 <script src="js/track.js"></script>
 <script src="js/gather.js"></script>
+<script src="js/chat.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-const VERSION='4.9.3';
+const VERSION='5.0.0';
 /* owner's rule: in any list the person READS, ID numbers show only the last 4 (form inputs keep the full value) */
 const ID_KEYS=/^(nid|brc|passport_no|pno|arc|id_number)$/;
 function maskId(k,v){v=String(v==null?'':v);if(!ID_KEYS.test(k))return v;const c=v.replace(/[^0-9A-Za-z]/g,'');return c.length>4?'•••• '+c.slice(-4):v}
@@ -400,7 +424,7 @@ function preview(cv){const run=()=>Form34.drawPreview(cv,bgImg,S.f,{});if(bgImg&
 
 /* ---------- render ---------- */
 function steps(){const inApp=S.scr==='e74';$('steps').classList.toggle('hide',!inApp);$('stname').classList.toggle('hide',S.scr==='home');$('homeBtn').classList.toggle('hide',S.scr==='home');
- $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='bag'?'আমার কাগজপত্র':S.scr==='track'?'আবেদনের ট্র্যাকিং':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
+ $('ttl').textContent=S.scr==='e74'||S.scr==='hub'?'E-7-4 আবেদন':S.scr==='exp'?'ভিসা চেক':S.scr==='mine'?'আমার কাগজ':S.scr==='acct'?'হাইকোরিয়া আইডি':S.scr==='bpass'?'ই-পাসপোর্ট আবেদন':S.scr==='bag'?'আমার কাগজপত্র':S.scr==='track'?'আবেদনের ট্র্যাকিং':S.scr==='svcs'?'চ্যাটে কাজ':S.scr==='chat'?'চ্যাট':S.scr==='cat'?(catOf(S.cat)||{}).t||'ভিসা সহায়ক':'ভিসা সহায়ক';
  if(!inApp){$('stname').textContent='';return}
  const cur=PAGE_STEP[S.st];
  $('steps').innerHTML=STEPS.map((s,k)=>`<button aria-label="ধাপ ${bn(k+1)}: ${s}" class="${k<cur?'ok':k===cur?'on':''}" data-go="${k}"></button>`).join('');$('stname').textContent=`ধাপ ${bn(cur+1)} / ${bn(STEPS.length)}: ${PAGES[S.st]}`;
@@ -412,6 +436,8 @@ const resRow=x=>`<div class="res ${x[0]}"><i>${x[0]==='ok'?'✓':x[0]==='no'?'�
 
 function draw(){if(S.scr==='exp')S.view='exp';else S.view='';steps();const v=$('view'),f=$('foot');f.innerHTML='';
  if(S.scr==='home'){drawHome();return}
+ if(S.scr==='svcs'){Chat.drawList();return}
+ if(S.scr==='chat'){Chat.draw();return}
  if(S.scr==='mine'){drawMine();return}
  if(S.scr==='cat'){drawCat();return}
  if(S.scr==='hub'){drawHub();return}
@@ -597,13 +623,17 @@ function openItem(id){
 }
 function drawHome(){
  const v=$('view'),f=$('foot');
+ const ct=Chat.tasks();
  v.innerHTML=`${notices().map(x=>`<div class="${x[0]}">${x[1]}</div>`).join('')}
+ <button class="chcta" id="hChat"><i>💬</i><span><b>কী কাজ করবেন? চ্যাটে বলুন</b><small>সব সার্ভিস এক জায়গায়। অ্যাপ নিজে প্রশ্ন করবে, কাগজ চাইবে, যতটা পারে নিজে করবে।</small></span></button>
+ ${ct.length?`<div class="chtasks">${ct.slice(0,3).map(t=>`<button data-ch="${esc(t.svc)}">${t.ic||'💬'} ${esc(t.t||'')} · ধাপ ${bn(t.step||1)}/${bn((t.steps||[]).length||1)}</button>`).join('')}</div>`:''}
  <div class="quick"><button class="dark" id="hBag">📁 আমার কাগজপত্র</button><button class="ghost" id="hExp">🛂 ভিসা চেক</button></div>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="${S.tab==='kr'}" class="${S.tab==='kr'?'on':''}" data-tab="kr">🇰🇷 কোরিয়া</button><button role="tab" aria-selected="${S.tab==='bd'}" class="${S.tab==='bd'?'on':''}" data-tab="bd">🇧🇩 বাংলাদেশ</button></div>
  <div class="cats">${CATS[S.tab].map(c=>{const live=c.sub.flatMap(x=>x.items).filter(i=>i.id).length;return `<button class="cat" data-cat="${c.id}"><i>${c.ic}</i><b>${c.t}</b><small>${live?bn(live)+'টা চালু':'শীঘ্রই'}</small></button>`}).join('')}</div>`;
  v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();drawHome()});
  v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;open_('cat')});
  $('hBag').onclick=()=>open_('bag');$('hExp').onclick=()=>open_('exp');
+ $('hChat').onclick=()=>open_('svcs');v.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>Chat.open(b.dataset.ch));
 }
 function drawCat(){
  const v=$('view'),f=$('foot'),c=catOf(S.cat);if(!c)return open_('home');
@@ -1332,8 +1362,8 @@ $('menuBtn').onclick=()=>{$('sheetBody').innerHTML=`<h2>মেনু</h2>
  $('sheet').classList.remove('hide');$('sheetBody').querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.mt;S.cat=b.dataset.mc;closeSheet();open_('cat')});$('m_home').onclick=()=>{closeSheet();open_('home')};$('m_bk').onclick=backup;$('m_rs').onclick=()=>$('restoreFile').click();$('m_sh').onclick=()=>shareText('কোরিয়ায় E-7-4 ভিসার আবেদন নিজে করুন, বাংলায়: https://sohelshaji-cloud.github.io/visa/');$('m_wp').onclick=wipe;$('m_ai').onclick=()=>{const u=prompt('AI সার্ভারের ঠিকানা (https://…workers.dev)',aiUrl());if(u===null)return;try{localStorage.setItem('visa_ai_url',u.trim())}catch(e){}closeSheet();draw();toast(u.trim()?'AI সংযোগ রাখা হয়েছে':'AI সংযোগ মুছে ফেলা হয়েছে')};$('m_x').onclick=closeSheet;$('m_x').focus()};
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass'||S.scr==='bag'||S.scr==='track')open_('home');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
-
+if(NATIVE&&P.App){P.App.addListener('backButton',()=>{if(!$('sheet').classList.contains('hide'))return closeSheet();if(S.scr==='e74'&&S.st>0)go(S.st-1);else if(S.scr==='e74')open_('hub');else if(S.scr==='bpass'||S.scr==='bag'||S.scr==='track')open_('home');else if(S.scr==='chat')open_('svcs');else if(S.scr==='hub'){S.cat='visa';open_('cat')}else if(S.scr!=='home')open_('home');else P.App.exitApp()})}
+Chat.init({get S(){return S},save,draw,open_,fetchDoc,toast,esc,bn,aiUrl,APP_KEY});
 draw();
 if('serviceWorker' in navigator&&!NATIVE&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
