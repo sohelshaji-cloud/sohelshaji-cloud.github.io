@@ -32,7 +32,7 @@ These come from real mistakes in this folder. Follow them every session.
 6. **Never put personal data into a site's storage, never solve a captcha, never press final submit / pay without the person's "হ্যাঁ".**
 
 ## ৩. পরের কাজ (NEXT TASKS — in order)
-- [ ] **CH1. Hermes: worker v11 deploy** (HERMES_TASK.md) — the 5.0.0 chat needs it.
+- [x] **CH1. Hermes: worker v11 deploy — DONE (2026-12-23 KST, Version ID `f273bcd3-988c-4499-a7d6-a7ed1300cd62`)** (HERMES_TASK.md) — the 5.0.0 chat needs it.
 - [ ] **CH2. Sohel: 5.0.0 phone run of the chat** — E-7-4 chat, one "তালিকায় নেই" request (e.g. NID সংশোধন); read the answers, tune `SVC` rules / prompt in worker.js.
 - [ ] **CH3. Stage 2 (ask Sohel first)** — stuck page hand-over + route learning; recipes in KV with admin approval; checker AI before submit.
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
@@ -60,6 +60,16 @@ These come from real mistakes in this folder. Follow them every session.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-23 KST · Hermes · worker v11 deployed — the 5.0.0 chat server is live
+Asked by Sohel: "HERMES_TASK.md অনুযায়ী worker v11 ডিপ্লয় করো… নতুন সার্ভারের ফাইল আমি আগেই ম্যাকএ রেখে দিয়েছি।" Followed HERMES_TASK.md steps 1–2.
+- **File verified**: `~/visa-ai/worker.js` (already the new file) equals `src/visa-app/server/worker.js` on `main` — sha256 `6f1f2e2ccf7c0bb6e1a0d248d4b7ef79af4c450d878b5c5bbdd2055cfe9cade3` (matches the task). `wrangler.toml` untouched (same KV `VISA_REPORTS`, keys `t:<id>`).
+- **Deployed**: `npx wrangler@latest deploy` → **Version ID `f273bcd3-988c-4499-a7d6-a7ed1300cd62`**.
+- **Proof — the three answers**:
+  1. `GET /health` → `{"ok":true,"version":11,"service":"labonno-visa-ai","model":"google/gemini-3.5-flash-lite","key":true}`
+  2. `GET /services` (`X-App-Key: labonno-visa-v1`) → `version:11`, **count: 22** (e74, income, tax, ko, exp, …)
+  3. `POST /chat {"svc":"e74"}` → task `3787d61b568c28bb49`, svc `e74`, step 1, `reply_bn`: "আসসালামু আলাইকুম! E-7-4 দক্ষ কর্মী ভিসার আবেদন ৫টি ধাপে সম্পন্ন হবে। আপনার বর্তমান ভিসা কোনটি?" , `cards`: `[{"type":"choices","options":["E-9 ভিসা","E-10 ভিসা","H-2 ভিসা","অন্যান্য"]}]`
+- **NOT tested**: a real phone. Next = **CH2** (Sohel runs the 5.0.0 chat, one "তালিকায় নেই" request; then tune `SVC` rules / prompt from the answers). Lock set `free`.
 
 ### 2026-12-23 KST · Claude · 5.0.0 (versionCode 44) — chat agent: every service has its own chat
 Asked by Sohel ("এখন শুরু করো", after the agreed plan in the project doc `claude/chat-agent-plan.md`).
