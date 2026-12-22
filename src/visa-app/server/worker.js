@@ -1,7 +1,8 @@
-/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 10, the code that is LIVE.
+/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 11 (chat agent; v10 is live until Hermes deploys this).
    Copied back from Cloudflare on 2026-12-08 (it is the bundled form Cloudflare keeps; logic unchanged).
    Endpoints: /health  /check (one document vs E-7-4 rules)  /act (next step on a hidden site)
               /why (why the hidden autopilot stopped, in Bengali)  /doc (read one paper once, for 📁 কাগজপত্র)
+              /services  /chat  /task (v11: one chat per service, task kept in KV "t:<id>")
    Secrets (Cloudflare → Worker → Settings): OPENROUTER_API_KEY (never print it), optional APP_KEY, MODEL, ACT_MODEL, DOC_MODEL.
    Deploy: Hermes deploys from ~/visa-ai — keep that copy and this file identical (see HANDOFF.md). */
 var __defProp = Object.defineProperty;
@@ -570,16 +571,192 @@ async function reportsList(req, env) {
 }
 __name(reportsList, "reportsList");
 
+/* ---------- v11: chat agent — every service has its own chat (/services, /chat, /task) ----------
+   The phone asks GET /services for the list (with status), then POST /chat for each turn.
+   The task (which step, the last messages) is kept here in KV ("t:<id>"), so a closed app or a new phone
+   can carry on. Documents, passwords and full ID numbers never come here: the app sends only which papers
+   it has and plain facts; long numbers are cut to their last 4 characters before they are stored or sent
+   to the model. The model may only return the cards and actions the service lists (checked below). */
+var SVC = [
+  /* st: auto = the app itself does the site work · help = the chat guides step by step · soon = rules not checked yet */
+  { id: "e74", c: "kr", ic: "🛠️", t: "E-7-4 দক্ষ কর্মী ভিসা", st: "auto", steps: ["যোগ্যতা", "কাগজের তালিকা", "কাগজ জমা", "ফর্ম তৈরি", "জমা"],
+    actions: ["open:e74", "fetch:income", "fetch:tax", "fetch:ko"], logins: ["hikorea", "hometax", "topik"],
+    docs: ["passport", "arc", "photo", "income", "taxclear", "korean", "recommend", "contract", "bizreg", "insur"],
+    rules: `E-9, E-10 or H-2 to E-7-4 (숙련기능인력) status change. Checked rules (from the app's own work page):
+- In the last 10 years, a total of 4 years of work on E-9, E-10 or H-2.
+- 1 year at the current company, and the company's recommendation (추천).
+- New contract at this same company for 2 years, yearly pay at least 2,600만원 (2,500만원 for agriculture/fishery).
+- 200 points needed. Without Korean language proof, 150 points is allowed only until 31 December 2026.
+- No unpaid tax or health insurance, or the application is refused.
+- Online application only on the weekday set by the last digit of the birth year, 07:00–22:00.
+- Identity check (본인인증), the fee and the final submit are done by the person.
+Papers: own = passport, residence card, photo; the app fetches = income certificate (소득금액증명원, 홈택스), tax certificate (납세증명서, 홈택스), TOPIK result (topik.go.kr); company gives = recommendation, contract, business registration, insured-employee list.
+Flow: ask the current visa → years worked → current company time → Korean proof → then ask for the own papers → offer to fetch the online papers (cards run fetch:*) → when papers are in, card open:e74 opens the app's E-7-4 form and filing screens.` },
+  { id: "income", c: "kr", ic: "💰", t: "আয়ের সনদ (소득금액증명원)", st: "auto", steps: ["লগইন", "সনদ আনা"], actions: ["fetch:income"], logins: ["hometax"], docs: [],
+    rules: "The app logs in to 홈택스 with the person's own 간편인증 (카카오톡/PASS approval on their phone) and brings the 소득금액증명원 for the last 2 years as a PDF into 'আমার কাগজ'. Explain that in two lines, ask if their phone number is in their own name (identity apps need that), then give card run fetch:income." },
+  { id: "tax", c: "kr", ic: "🧾", t: "ট্যাক্স সনদ (납세증명서)", st: "auto", steps: ["লগইন", "সনদ আনা"], actions: ["fetch:tax"], logins: ["hometax"], docs: [],
+    rules: "The app logs in to 홈택스 with 간편인증 and brings 납세증명서 as a PDF. Ask if the phone number is in their own name, then card run fetch:tax." },
+  { id: "ko", c: "kr", ic: "🇰🇷", t: "TOPIK ফলের সনদ", st: "auto", steps: ["তথ্য", "সনদ আনা"], actions: ["fetch:ko"], logins: ["topik"], docs: [],
+    rules: "The app opens topik.go.kr and brings the 성적증명서. It may need the exam number (수험번호): ask for it, then card run fetch:ko." },
+  { id: "exp", c: "kr", ic: "⏰", t: "ভিসার মেয়াদ চেক", st: "auto", steps: ["চেক"], actions: ["open:exp"], logins: [], docs: [],
+    rules: "The app checks the stay expiry on HiKorea (체류만료일 조회) with the residence card details. Give card run open:exp." },
+  { id: "epass", c: "bd", ic: "🛂", t: "ই-পাসপোর্ট (সিউল দূতাবাস)", st: "auto", steps: ["তথ্য", "অনলাইন ফর্ম", "দূতাবাসে হাজিরা"], actions: ["open:bpass"], logins: ["epassport"], docs: ["passport", "nid", "brc"],
+    rules: "Bangladesh e-passport from Korea: online form on epassport.gov.bd, then the person goes to the embassy in person for photo and fingerprints. The app's e-passport screen fills the online form. Ask whether it is new or renewal and whether they have NID or online birth registration, then card run open:bpass. Do not state fees or delivery times." },
+  { id: "f2r", c: "kr", ic: "🏘️", t: "F-2-R অঞ্চলভিত্তিক ভিসা", st: "help", steps: ["যোগ্যতা", "কাগজ", "আবেদন"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "" },
+  { id: "f3", c: "kr", ic: "👨‍👩‍👧", t: "F-3 / C-3 পরিবার আনা", st: "help", steps: ["যোগ্যতা", "কাগজ", "আমন্ত্রণ"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "" },
+  { id: "f299", c: "kr", ic: "📈", t: "E-7 থেকে F-2-99", st: "help", steps: ["যোগ্যতা", "কাগজ", "আবেদন"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "" },
+  { id: "extend", c: "kr", ic: "📅", t: "ভিসার মেয়াদ বাড়ানো", st: "help", steps: ["কাগজ", "আবেদন"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "Often the company's office does this for E-9 workers; ask first whether the company handles it." },
+  { id: "addr", c: "kr", ic: "🏠", t: "ঠিকানা বদলের রিপোর্ট", st: "help", steps: ["তথ্য", "রিপোর্ট"], actions: [], logins: ["hikorea"], docs: ["arc"], rules: "Must be reported within 14 days of moving (HiKorea online or the immigration office / community centre)." },
+  { id: "newpass", c: "kr", ic: "📘", t: "নতুন পাসপোর্টের তথ্য দেওয়া", st: "help", steps: ["তথ্য", "রিপোর্ট"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "" },
+  { id: "reentry", c: "kr", ic: "✈️", t: "রি-এন্ট্রি অনুমতি", st: "help", steps: ["তথ্য", "আবেদন"], actions: [], logins: ["hikorea"], docs: ["passport", "arc"], rules: "" },
+  { id: "arccert", c: "kr", ic: "🪪", t: "বিদেশি নিবন্ধন সনদ (외국인등록사실증명)", st: "help", steps: ["লগইন", "সনদ"], actions: [], logins: ["hikorea"], docs: [], rules: "" },
+  { id: "kiip", c: "kr", ic: "🏫", t: "사회통합프로그램 (KIIP)", st: "help", steps: ["তথ্য", "রেজিস্ট্রেশন"], actions: [], logins: [], docs: [], rules: "" },
+  { id: "taxrefund", c: "kr", ic: "💵", t: "ট্যাক্স রিফান্ড", st: "help", steps: ["তথ্য", "আবেদন"], actions: [], logins: ["hometax"], docs: [], rules: "" },
+  { id: "pcc", c: "kr", ic: "👮", t: "পুলিশ ক্লিয়ারেন্স (কোরিয়া / বাংলাদেশ)", st: "help", steps: ["তথ্য", "আবেদন"], actions: [], logins: [], docs: ["passport"], rules: "" },
+  { id: "translate", c: "kr", ic: "🌐", t: "সনদের অনুবাদ (বিয়ে, পরিবার, টিকা)", st: "help", steps: ["কাগজ", "অনুবাদ"], actions: [], logins: [], docs: [], rules: "The app can make a draft translation only; never call it certified. A notary office (공증사무소) certifies it." },
+  { id: "breg", c: "bd", ic: "👶", t: "জন্ম নিবন্ধন ও সংশোধন", st: "help", steps: ["তথ্য", "কাগজ", "আবেদন"], actions: [], logins: [], docs: ["passport"], rules: "" },
+  { id: "nid", c: "bd", ic: "🪪", t: "NID সংশোধন", st: "help", steps: ["তথ্য", "কাগজ", "আবেদন"], actions: [], logins: [], docs: ["nid"],
+    rules: "Online on services.nidw.gov.bd. Login is checked with the NID Wallet app (face scan) — the person does that. The government fee is paid by the person (bKash/Rocket). Applying does not mean it is corrected: the Election Commission decides. Name or birth date changes usually need the birth registration certificate and at least the secondary (SSC) certificate. Some corrections need a hearing in person." },
+  { id: "poa", c: "bd", ic: "✍️", t: "পাওয়ার অব অ্যাটর্নি", st: "help", steps: ["তথ্য", "খসড়া", "দূতাবাস"], actions: [], logins: [], docs: ["passport"], rules: "Signed in person at the embassy; later attested in Dhaka. Do not state the embassy's fee or days." },
+  { id: "boesl", c: "bd", ic: "🧳", t: "BOESL (জামানত ফেরত, অ্যারাইভাল রিপোর্ট)", st: "soon", steps: ["তথ্য"], actions: [], logins: [], docs: [], rules: "" }
+];
+var LOGIN_BN = { hikorea: "HiKorea", hometax: "홈택스", topik: "TOPIK", epassport: "ই-পাসপোর্ট" };
+var DOC_BN = { passport: "পাসপোর্টের ছবির পাতা", arc: "এলিয়েন রেজিস্ট্রেশন কার্ড (দুই পাশ)", photo: "সাদা পটভূমির ছবি", income: "আয়ের সনদ", taxclear: "ট্যাক্স সনদ",
+  korean: "TOPIK / KIIP সনদ", recommend: "কোম্পানির সুপারিশপত্র", contract: "নতুন চুক্তিপত্র", bizreg: "কোম্পানির ব্যবসা নিবন্ধন", insur: "কোম্পানির বীমা তালিকা", nid: "জাতীয় পরিচয়পত্র", brc: "জন্ম নিবন্ধন সনদ" };
+
+/* any run of 7+ letters/digits that looks like an ID number keeps only its last 4 */
+function maskIds(s) {
+  return String(s || "").replace(/[A-Za-z]{0,2}[0-9][0-9\- ]{5,}[0-9A-Za-z]/g, (m) => { const d = m.replace(/[\s\-]/g, ""); return d.length >= 7 ? "••••" + d.slice(-4) : m; }).slice(0, 1200);
+}
+__name(maskIds, "maskIds");
+function svcOf(id) { return SVC.find((s) => s.id === id) || null; }
+__name(svcOf, "svcOf");
+function svcList() {
+  return SVC.map((s) => ({ id: s.id, c: s.c, ic: s.ic, t: s.t, st: s.st, steps: s.steps }));
+}
+__name(svcList, "svcList");
+function newId() {
+  const a = new Uint8Array(9); crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+__name(newId, "newId");
+async function taskGet(env, id) {
+  if (!env.VISA_REPORTS || !/^[0-9a-f]{18}$/.test(id || "")) return null;
+  try { const v = await env.VISA_REPORTS.get("t:" + id); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+__name(taskGet, "taskGet");
+async function taskPut(env, t) {
+  if (!env.VISA_REPORTS) return false;
+  try { await env.VISA_REPORTS.put("t:" + t.id, JSON.stringify(t), { expirationTtl: 60 * 60 * 24 * 90 }); return true; } catch (e) { return false; }
+}
+__name(taskPut, "taskPut");
+
+function chatPrompt(s, t, p) {
+  const open = s.id === "open";
+  const steps = open ? ["বোঝা", "পরিকল্পনা", "কাজ"] : s.steps;
+  const have = Array.isArray(p.have) ? p.have.filter((k) => typeof k === "string").slice(0, 30) : [];
+  const facts = p.facts && typeof p.facts === "object" ? Object.fromEntries(Object.entries(p.facts).slice(0, 15).map(([k, v]) => [String(k).slice(0, 30), maskIds(v).slice(0, 80)])) : {};
+  const saved = Array.isArray(p.logins) ? p.logins.filter((k) => LOGIN_BN[k]) : [];
+  const list = SVC.filter((x) => x.st !== "soon").map((x) => x.id + " = " + x.t).join("; ");
+  return `You are the chat agent inside "ভিসা সহায়ক", an Android app that helps Bangladeshi workers in South Korea do their own Korean immigration and Bangladesh paperwork. TODAY is ${new Date().toISOString().slice(0, 10)}.
+${open ? `This is the OPEN chat: the person writes any paperwork need. First decide if it is one of the app's services: ${list}. If yes, reply with "switch":"<id>" and one short Bengali line. If not, help as an EXPERIMENTAL service: say once that this is new for the app, find out exactly what they need, then give a short step plan, the papers, and the official website.` : `This chat is for ONE service: ${s.t} (id ${s.id}). Status: ${s.st === "auto" ? "the app itself does the website work" : s.st === "help" ? "the app guides step by step; the person does the website work" : "rules not checked yet"}.
+Steps of this service, in order (1-based): ${steps.map((x, i) => i + 1 + ". " + x).join(" · ")}.
+Checked rules for this service (trust these over your own memory):
+${s.rules || "(none written yet — use only what you are sure of, name the official website, and say clearly when something must be checked there)"}`}
+Papers the person already has in the app: ${have.length ? have.join(", ") : "none"}.
+Facts the app knows: ${JSON.stringify(facts)}.
+Logins already saved in the phone's safe: ${saved.length ? saved.join(", ") : "none"}.
+How to talk:
+- Simple Bengali (বাংলা script) for a factory worker; short: at most 3 short sentences per reply. Explain any Korean word in Bengali. Call the residence card "এলিয়েন রেজিস্ট্রেশন কার্ড", never "ARC".
+- Ask ONE question at a time, and give tap answers whenever the answer is a choice.
+- Never ask for or repeat a password, full passport/registration/NID number, card number or OTP. For a website login, give a "login" card — the person types it into the phone's safe screen, never into the chat.
+- Never invent fees, dates, quotas or office rules that are not in the checked rules. If unsure, say it must be checked and name the official site.
+- Captcha, identity approval (본인인증 / NID Wallet face scan), fee payment and the final submit are always done by the person. The app never says an application is approved: say "জমা হয়েছে, সিদ্ধান্ত দেবে সরকার".
+- Paid filing for other people may need a licensed 행정사; this app is for doing your own paperwork.
+Cards you may return (only these types):
+{"type":"choices","options":["...","..."]} (2–5 short Bengali options)
+${s.docs && s.docs.length ? `{"type":"doc","key":"<one of: ${s.docs.join(", ")}>"} — ask for a paper photo; skip papers already in "have"` : ""}
+${(s.logins || []).length ? `{"type":"login","site":"<one of: ${s.logins.join(", ")}>"} — only when a website step needs it and it is not saved yet` : ""}
+${(s.actions || []).length ? `{"type":"run","action":"<one of: ${s.actions.join(", ")}>","label":"<short Bengali button text>"} — the app does that work itself` : ""}
+Reply with JSON only:
+{"reply_bn":"...","cards":[...],"step":<1-${steps.length}>,"done":false${open ? ',"switch":null' : ""}}`;
+}
+__name(chatPrompt, "chatPrompt");
+
+function cleanCards(s, cards) {
+  const out = [];
+  for (const c of Array.isArray(cards) ? cards.slice(0, 4) : []) {
+    if (!c || typeof c !== "object") continue;
+    if (c.type === "choices" && Array.isArray(c.options)) {
+      const o = c.options.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 60)).slice(0, 5);
+      if (o.length >= 2) out.push({ type: "choices", options: o });
+    } else if (c.type === "doc" && (s.docs || []).includes(c.key)) out.push({ type: "doc", key: c.key, label: DOC_BN[c.key] || c.key });
+    else if (c.type === "login" && (s.logins || []).includes(c.site)) out.push({ type: "login", site: c.site, label: LOGIN_BN[c.site] });
+    else if (c.type === "run" && (s.actions || []).includes(c.action)) out.push({ type: "run", action: c.action, label: String(c.label || "শুরু করুন").slice(0, 40) });
+  }
+  return out;
+}
+__name(cleanCards, "cleanCards");
+
+async function chat(req, env) {
+  let p;
+  try { p = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
+  let t = await taskGet(env, p.task);
+  const sid = t ? t.svc : String(p.svc || "");
+  const s = sid === "open" ? { id: "open", t: "অন্য কাজ", st: "help", steps: ["বোঝা", "পরিকল্পনা", "কাজ"], actions: [], logins: ["hikorea", "hometax"], docs: ["passport", "arc"], rules: "" } : svcOf(sid);
+  if (!s) return json(req, { error: "unknown service" }, 400);
+  if (!t) t = { id: newId(), svc: s.id, step: 1, msgs: [], created: Date.now() };
+  /* what happened since the last turn: the person's words, or an app event such as a paper read or a run finished */
+  const said = p.text ? maskIds(p.text).slice(0, 600) : "";
+  const ev = p.event ? maskIds(p.event).slice(0, 300) : "";
+  if (said) t.msgs.push({ r: "u", x: said });
+  if (ev) t.msgs.push({ r: "e", x: ev });
+  if (!said && !ev && t.msgs.length) return json(req, { task: t.id, svc: s.id, step: t.step, steps: s.steps, msgs: t.msgs.slice(-30) });
+  const history = t.msgs.slice(-24).map((m) => ({ role: m.r === "a" ? "assistant" : "user", content: m.r === "e" ? "[app event] " + m.x : m.r === "a" ? JSON.stringify({ reply_bn: m.x }) : m.x }));
+  if (!history.length) history.push({ role: "user", content: "[app event] the person opened this service's chat; greet in one line (আসসালামু আলাইকুম), say how many steps, ask the first question" });
+  let out;
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://sohelshaji-cloud.github.io/visa/", "X-Title": "Labonno Visa Chat" },
+      body: JSON.stringify({ model: env.CHAT_MODEL || env.MODEL || DEFAULT_MODEL, temperature: 0.3, max_tokens: 700, response_format: { type: "json_object" }, messages: [{ role: "system", content: chatPrompt(s, t, p) }, ...history] })
+    });
+    const j = await r.json();
+    out = parseJson(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
+  } catch (e) { out = null; }
+  if (!out || typeof out.reply_bn !== "string") return json(req, { error: "ai", task: t.id }, 502);
+  const reply = maskIds(out.reply_bn).slice(0, 700);
+  const cards = cleanCards(s, out.cards);
+  const step = Math.min(Math.max(parseInt(out.step, 10) || t.step, 1), s.steps.length);
+  t.step = step; t.updated = Date.now(); t.done = !!out.done;
+  t.msgs.push({ r: "a", x: reply, c: cards });
+  t.msgs = t.msgs.slice(-40);
+  const sw = s.id === "open" && out.switch && svcOf(out.switch) && svcOf(out.switch).st !== "soon" ? out.switch : null;
+  await taskPut(env, t);
+  return json(req, { task: t.id, svc: s.id, reply_bn: reply, cards, step, steps: s.steps, done: t.done, switch: sw });
+}
+__name(chat, "chat");
+async function taskRead(req, env, url) {
+  const t = await taskGet(env, url.searchParams.get("id"));
+  if (!t) return json(req, { error: "no task" }, 404);
+  const s = t.svc === "open" ? { steps: ["বোঝা", "পরিকল্পনা", "কাজ"] } : svcOf(t.svc) || { steps: [] };
+  return json(req, { task: t.id, svc: t.svc, step: t.step, steps: s.steps, done: !!t.done, msgs: t.msgs.slice(-30) });
+}
+__name(taskRead, "taskRead");
+
 var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 10, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 11, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
     /* the stuck-notes do not need the AI key or the model */
     if (req.method === "POST" && url.pathname === "/report") return reportPost(req, env);
     if (url.pathname === "/reports") return reportsList(req, env);
+    if (url.pathname === "/services") return json(req, { version: 11, services: svcList() });
+    if (url.pathname === "/task") return taskRead(req, env, url);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: "OPENROUTER_API_KEY is not set" }, 500);
+    if (req.method === "POST" && url.pathname === "/chat") return chat(req, env);
     if (req.method === "POST" && url.pathname === "/check") return check(req, env);
     if (req.method === "POST" && url.pathname === "/act") return act(req, env);
     if (req.method === "POST" && url.pathname === "/why") return why(req, env);
