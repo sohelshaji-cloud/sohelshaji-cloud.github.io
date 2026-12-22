@@ -102,6 +102,9 @@ Real-phone test: 홈택스 reached the identity step; TOPIK stopped asking for e
 3. Then HiKorea online items (extension, address change, passport update, ARC fact certificate), then F-2/F-3/C-3,
    re-entry, then Bangladesh (e-passport, birth registration, POA, NID, BOESL), then exams/tax guides.
 
+## Chat agent (5.0.0, 23 Dec 2026)
+Plan: project doc `claude/chat-agent-plan.md`. Every service has its own chat: `www/js/chat.js` (screens `svcs`, `chat`) talks to worker v11 `/services`, `/chat`, `/task`. The service list, each service's checked rules, allowed cards and actions live in `SVC` in `server/worker.js` — a new service = one `SVC` entry (rules only from checked sources; never invent fees/dates). Cards: choices, doc (paper → Vault/Bag on the phone), login (→ 🔑 safe; password never in chat), run (→ existing fetchDoc / open_). The chat itself never shows a website page, so the hidden-site rule stands; the "show the stuck page to the person" idea (owner, 15 Dec) is stage 2 and needs his go-ahead because it changes that rule.
+
 ## Open items
 - Live AI server is still the old version; needs Hermes redeploy of `server/worker.js` (version 3).
 - Nothing tested yet on a real phone against real HiKorea.

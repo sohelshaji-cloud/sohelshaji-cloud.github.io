@@ -32,6 +32,9 @@ These come from real mistakes in this folder. Follow them every session.
 6. **Never put personal data into a site's storage, never solve a captcha, never press final submit / pay without the person's "হ্যাঁ".**
 
 ## ৩. পরের কাজ (NEXT TASKS — in order)
+- [ ] **CH1. Hermes: worker v11 deploy** (HERMES_TASK.md) — the 5.0.0 chat needs it.
+- [ ] **CH2. Sohel: 5.0.0 phone run of the chat** — E-7-4 chat, one "তালিকায় নেই" request (e.g. NID সংশোধন); read the answers, tune `SVC` rules / prompt in worker.js.
+- [ ] **CH3. Stage 2 (ask Sohel first)** — stuck page hand-over + route learning; recipes in KV with admin approval; checker AI before submit.
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
 - [x] **B. ই-পাসপোর্ট পুরো পথ (4.8.0, Claude)** — sign-up → e-mail activation → login → form → "হ্যাঁ, জমা দিন" → PDF. Code done, NOT yet tested on a real phone (the site blocks server/datacenter IPs with "Access Denied", so only a phone can test it).
 - [x] **B2. Hermes: server deploy — DONE (2026-12-08 19:45 KST, worker v7).** `server/worker.js` copied to ~/visa-ai and deployed (Version `8b4a8665-b083-44e5-a70e-ca7b74e6c9c5`). `/health` → `version:7`. The new value keys (sur, giv, father, mother, spouse, nid, brc, pno, addr_bd, addr_kr), the `"final":true` rule and the `/why` prompt fix are live. Old copy kept as `~/visa-ai/worker.js.bak-*`.
@@ -57,6 +60,15 @@ These come from real mistakes in this folder. Follow them every session.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-23 KST · Claude · 5.0.0 (versionCode 44) — chat agent: every service has its own chat
+Asked by Sohel ("এখন শুরু করো", after the agreed plan in the project doc `claude/chat-agent-plan.md`).
+- **Server (worker v11, `server/worker.js`)**: `GET /services` (22 services, status auto / help / soon), `POST /chat` (one turn; the model must answer JSON `reply_bn` + cards; cards are checked against the service's own list: `choices`, `doc` (allowed paper keys), `login` (allowed sites), `run` (allowed actions such as `fetch:income`, `open:e74`)), `GET /task?id=` (resume). Task = step + last 40 messages in KV `t:<id>` (90 days). Runs of 7+ digits/letters are cut to the last 4 before they are stored or sent to the model. `open` service = "তালিকায় নেই" chat: the model may `switch` to a listed service, else helps as experimental. Model `CHAT_MODEL` → `MODEL` → default.
+- **App (`www/js/chat.js`, index.html)**: home has "💬 কী কাজ করবেন? চ্যাটে বলুন" + open tasks; screen `svcs` (search, 🇰🇷/🇧🇩 tabs, status chips, "তালিকায় নেই? চ্যাটে লিখুন"), screen `chat` (step bar, bubbles, tap answers, paper card → Vault/Bag on the phone, 🔒 login card → acct / 🔑 cred screen (password never in chat; warns if typed), ▶ run card → existing `fetchDoc` / `open_`, then tells the server what happened, ⏱ while waiting, 🔄 retry). index.html's script is one block, so it hands its functions over with `Chat.init({...})`.
+- **Tests**: worker with a fake model + fake KV (bad cards dropped, step clamped, ID numbers masked in prompt and store, unknown service 400); app in Chrome 390×844 with a mocked server: home → list → E-7-4 chat → tap E-9 → passport photo → run/login cards → reload resumes the chat. No page errors. NOT tested: the real model's answers (v11 not deployed yet), a real phone.
+- **Published**: APK signed in the cloud with the release key (cert 847e44bd…77c3 checked), `visa/` + `visa/app/VisaSohayok.apk` (commit `91d981b`), `_transfer/VisaSohayok-5.0.0.apk`. `~/visa-ai/worker.js` = v11 (backup `worker.js.bak-20261223-v10`), **waiting for Hermes to deploy** (HERMES_TASK.md). Until then the chat shows "সার্ভার উত্তর দিল না" and the rest of the app works as 4.9.3.
+- Not done (stage 2, discussed with Sohel): "আটকালে গ্রাহকের হাতে" (show the stuck page, person does it, app continues and learns the route) — this changes the hidden-site rule, so ask Sohel before building; server recipes from KV + admin approval page; checker AI before submit; D1 instead of KV when daily writes grow (free KV: 1000 writes/day).
+
 
 ### 2026-12-20 KST · Hermes · 4.9.3 — real-key signed + published; worker v10 deployed
 Asked by Sohel: "৪.৯.৩ আসল চাবি দিয়ে সই করে সাইটে তোলো, আর server/worker.js ডিপ্লয় করো।" Did HERMES_TASK.md steps 1–2 (CI built the APK; GitHub cannot publish it because the release key is not a repo secret, so this Mac signs + publishes).

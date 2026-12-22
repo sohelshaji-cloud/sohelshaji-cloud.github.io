@@ -1,4 +1,15 @@
-# HERMES_TASK.md — current assignment (updated by Claude 2026-12-18 17:00 KST, asked by Sohel)
+# HERMES_TASK.md — current assignment (updated by Claude 2026-12-23 08:50 KST, asked by Sohel)
+
+Claude made **5.0.0 (versionCode 44)**: the chat agent (every service has its own chat). APK is already signed with the real key (847e44bd…77c3) and published (`visa/app/VisaSohayok.apk`, commit `91d981b`, also `_transfer/VisaSohayok-5.0.0.apk`). The chat needs **worker v11** on Cloudflare.
+
+Do, in order:
+1. `~/visa-ai/worker.js` is ALREADY the new v11 file (Claude copied it; old one kept as `worker.js.bak-20261223-v10`). Check it equals `src/visa-app/server/worker.js` on main (sha256 `6f1f2e2ccf7c0bb6e1a0d248d4b7ef79af4c450d878b5c5bbdd2055cfe9cade3`). Do not change wrangler.toml (v11 uses the same KV `VISA_REPORTS`, keys `t:<id>` for chat tasks).
+2. Deploy. Check: `GET /health` → `version:11`; `GET /services` (header `X-App-Key`) → 22 services; `POST /chat {"svc":"e74"}` → a Bengali greeting with `task` and `cards`. Paste the three answers in the HANDOFF log.
+3. Tell Sohel in Telegram: "ভিসা সহায়ক ৫.০.০-এর চ্যাট সার্ভার চালু হয়েছে। হোমের 💬 বাটন চেপে E-7-4 চ্যাট একবার চালান।"
+4. Finish as before: log with proof, lock `free`.
+
+---- previous assignment ----
+
 
 Claude made 4.9.3 (versionCode 43) on main — see HANDOFF log 2026-12-18. Sohel said "তুলে দাও" (publish it). GitHub CI built it, but it cannot publish because the release key is not in GitHub (secret VISA_KEYSTORE_BASE64 empty), so the live site still has 4.9.2.
 
