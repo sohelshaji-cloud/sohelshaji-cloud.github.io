@@ -33,6 +33,7 @@ These come from real mistakes in this folder. Follow them every session.
 
 ## ৩. পরের কাজ (NEXT TASKS — in order)
 - [x] **CH1. Hermes: worker v11 deploy — DONE (2026-12-23 KST, Version ID `f273bcd3-988c-4499-a7d6-a7ed1300cd62`)** (HERMES_TASK.md) — the 5.0.0 chat needs it.
+- [ ] **CH1b. Hermes: worker v12 deploy** (HERMES_TASK.md) — fixes lost chat turns.
 - [ ] **CH2. Sohel: 5.0.0 phone run of the chat** — E-7-4 chat, one "তালিকায় নেই" request (e.g. NID সংশোধন); read the answers, tune `SVC` rules / prompt in worker.js.
 - [ ] **CH3. Stage 2 (ask Sohel first)** — stuck page hand-over + route learning; recipes in KV with admin approval; checker AI before submit.
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
@@ -60,6 +61,10 @@ These come from real mistakes in this folder. Follow them every session.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-23 09:40 KST · Claude · 5.0.1 (versionCode 45) + worker v12 — chat turns were being lost
+Live test of worker v11 (after Hermes' deploy): `/health` 11, `/services` 22, E-7-4 greeting + choices fine. But turn 3 re-asked the visa: `/task` showed the "E-9" turn missing — **KV read-after-write is eventually consistent**, so a quick next turn read the old task and overwrote it. Fix: the phone sends the conversation every turn (`hist`: last 30 of `{r:"u"|"a"|"e",x}`, plus `step`); the server uses it as the truth, masks numbers again, stores to KV only for resume; a task id the phone already has is kept even if KV has not caught up. App events ("paper added", "run finished", "opened screen") are now kept in the phone's copy too (not shown). Tested: worker with a fake model (prompt carries the phone's history in order, id kept, step from the phone); app in Chrome with a mocked server (whole walk-through, no page errors). Published 5.0.1 (APK signed in the cloud, cert 847e44bd…77c3 checked). **v12 waits for Hermes' deploy** (`~/visa-ai/worker.js` already v12, v11 backup kept). Until then 5.0.1 works with v11 but can still lose quick turns.
+
 
 ### 2026-12-23 KST · Hermes · worker v11 deployed — the 5.0.0 chat server is live
 Asked by Sohel: "HERMES_TASK.md অনুযায়ী worker v11 ডিপ্লয় করো… নতুন সার্ভারের ফাইল আমি আগেই ম্যাকএ রেখে দিয়েছি।" Followed HERMES_TASK.md steps 1–2.

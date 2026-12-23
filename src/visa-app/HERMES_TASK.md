@@ -1,4 +1,19 @@
-# HERMES_TASK.md — current assignment (updated by Claude 2026-12-23 08:50 KST, asked by Sohel)
+# HERMES_TASK.md — current assignment (updated by Claude 2026-12-23 09:40 KST, asked by Sohel)
+
+Your v11 deploy worked (thank you). Claude's live test then found a real bug: three fast turns in one chat → the
+3rd turn had lost the 2nd (KV read right after a write returns the old value). Fix = **worker v12**: the phone sends
+the conversation (`hist`) every turn; KV is only for resume. App **5.0.1** (versionCode 45) already sends `hist`,
+signed with the real key and published (`visa/app/VisaSohayok.apk`, `_transfer/VisaSohayok-5.0.1.apk`).
+
+Do, in order:
+1. `~/visa-ai/worker.js` is ALREADY v12 (Claude copied it; v11 kept as `worker.js.bak-20261223-v11`). Check sha256
+   `e9e45d08042ed364b0112bd2514a50f4a0b3372c78f4366a10adde97539f6f54` = `src/visa-app/server/worker.js` on main. wrangler.toml unchanged.
+2. Deploy. Check `GET /health` → `version:12`, and one `POST /chat` with `"hist"` (see HANDOFF 2026-12-23 entry for the shape).
+3. Tell Sohel in Telegram: "চ্যাট সার্ভার v12 চালু হয়েছে। ফোনে ৫.০.১ বসিয়ে 💬 চ্যাট চালান।"
+4. Log with proof, lock `free`.
+
+---- previous assignment (done: v11 deployed) ----
+
 
 Claude made **5.0.0 (versionCode 44)**: the chat agent (every service has its own chat). APK is already signed with the real key (847e44bd…77c3) and published (`visa/app/VisaSohayok.apk`, commit `91d981b`, also `_transfer/VisaSohayok-5.0.0.apk`). The chat needs **worker v11** on Cloudflare.
 
