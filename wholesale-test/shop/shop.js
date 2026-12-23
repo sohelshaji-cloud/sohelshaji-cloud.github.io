@@ -216,7 +216,7 @@
     $('pick').innerHTML = '<div class="pick">' + (p.image ? '<img src="' + esc(img(p.image)) + '" alt="" loading="lazy">' : '') + '<div class="grow"><span class="tag">⭐ আজকের বাছাই</span>' +
       '<div class="muted">প্রতিদিন রাত ১২টায় নতুন পণ্য · পরেরটা আসবে <b class="cd" id="cd"></b></div>' +
       '<div style="font-weight:700;margin:4px 0">' + esc(p.name) + (p.size ? ' ' + esc(p.size) : '') + '</div>' + priceHtml(p) +
-      '<div class="two"><button class="p" data-add="' + p.id + '">কার্টে যোগ করুন</button><button data-open="' + p.id + '">বিস্তারিত</button></div></div></div>';
+      '<div class="two"><button class="p" data-add="' + p.id + '">কার্টে যোগ</button><button data-open="' + p.id + '">বিস্তারিত</button></div></div></div>';
     tick();
   }
   function tick() {
