@@ -314,3 +314,4 @@ button{background:linear-gradient(160deg,#221b10,#171208);border:1px solid #5543
 .cline .qty,.cline img,.cline>button{flex:none}
 .list-head{gap:10px}
 .list-head h2{flex:1;min-width:0}
+.sheet h2 + *{clear:both}
