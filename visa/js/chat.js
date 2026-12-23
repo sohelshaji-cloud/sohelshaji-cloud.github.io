@@ -87,13 +87,14 @@
       var body = { svc: id, task: t && t.task, hist: hist, step: t && t.step, text: text ? mask(text) : '', event: event ? mask(event) : '', have: await have(), logins: await logins(), facts: {} };
       var r = await fetch(api() + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Key': X.APP_KEY }, body: JSON.stringify(body) });
       res = await r.json();
+      if (r.status === 502 && res && res.error === 'ai') { if (res.task) body.task = res.task; r = await fetch(api() + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Key': X.APP_KEY }, body: JSON.stringify(body) }); res = await r.json(); }
       if (!r.ok || !res || res.error) { err = res && res.error === 'ai' ? 'AI এখন উত্তর দিতে পারছে না' : 'সার্ভার উত্তর দিল না'; if (res && res.task) saveTask(id, s, res); res = null; }
     } catch (e) { err = 'ইন্টারনেট নেই বা সার্ভারে পৌঁছানো গেল না'; }
     clearInterval(tick); busy = false;
     if (res) {
       saveTask(id, s, res);
       push(id, { r: 'a', x: res.reply_bn, c: res.cards || [] });
-      if (res['switch'] && svc(res['switch'])) { var to = res['switch']; render(id); setTimeout(function () { openChat(to); }, 900); return; }
+      if (res['switch'] && svc(res['switch'])) { var to = res['switch']; render(id); setTimeout(function () { var t2 = task(to); openChat(to, t2 && t2.task ? '' : text); }, 1200); return; }
     } else push(id, { r: 'x', x: err, retry: { text: text || '', event: event || '' } });
     render(id);
   }
@@ -142,7 +143,11 @@
     X.S.chSvc = id; X.S.scr = 'chat'; X.S.view = ''; X.save(); X.draw(); window.scrollTo(0, 0);
     var t = task(id);
     if (firstText) send(id, firstText);
-    else if (!t || (!msgs(id).length && !t.task)) send(id, '', '');
+    else if (!t || (!msgs(id).length && !t.task)) {
+      /* the open chat starts with our own question: with nothing said yet the model would guess a service */
+      if (id === 'open') { push(id, { r: 'a', x: 'আসসালামু আলাইকুম! কোন কাগজের কাজটা করতে চান? নিজের ভাষায় লিখুন, যেমন: "এনআইডিতে জন্মতারিখ ভুল"।', c: [] }); render(id); }
+      else send(id, '', '');
+    }
     else if (t.task && !msgs(id).length) restore(id);
   }
   async function restore(id) {

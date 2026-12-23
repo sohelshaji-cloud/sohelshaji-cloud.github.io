@@ -62,6 +62,10 @@ These come from real mistakes in this folder. Follow them every session.
 
 ## ৪. কাজের খাতা (log — newest first)
 
+### 2026-12-23 10:20 KST · Claude · 5.0.2 (versionCode 46) — live chat checked on worker v12
+Live test after Hermes' v12 deploy (health 12), real model: E-7-4 chat kept every answer in 4 fast turns (visa → 4 years → company → no TOPIK → step 2, asks for the passport); NID chat asked the right papers (birth registration + SSC); open chat with "এনআইডিতে জন্মতারিখ ভুল" → `switch: nid`. Two faults, fixed in the app only (no server change): (1) the open chat's first turn with nothing said made the model guess a service ("ভিসার মেয়াদ বাড়ানো") → the open chat now starts with the app's own question, no server call; (2) one first call returned `error: ai` (model JSON not readable) → the app retries once quietly. Also: after a `switch`, the person's request is carried into the new service's chat. Browser test against the LIVE server: open chat → request → moved to NID chat with the request, no page errors. Published 5.0.2 (signed in the cloud, cert 847e44bd…77c3). Server idea for later: retry once inside /chat when the model's JSON is unreadable; the e74 greeting sometimes comes without tap answers.
+
+
 ### 2026-12-23 KST · Hermes · worker v12 deployed — the chat keeps its history now
 Asked by Sohel: "HERMES_TASK.md অনুযায়ী worker v12 ডিপ্লয় করো।" Followed HERMES_TASK.md steps 1–2.
 - **File verified**: `~/visa-ai/worker.js` equals `src/visa-app/server/worker.js` on `main` — sha256 `e9e45d08042ed364b0112bd2514a50f4a0b3372c78f4366a10adde97539f6f54` (matches the task). `wrangler.toml` untouched. v11 kept as `worker.js.bak-20261223-v11`.
