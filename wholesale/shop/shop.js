@@ -73,7 +73,7 @@
     var nm = S.shop_name;
     document.title = nm + ' — আসল কোরিয়ান স্কিনকেয়ার';
     $('logoName').textContent = nm; $('footName').textContent = nm; $('copyName').textContent = nm;
-    if (S.logo) $('logoImg').src = img(S.logo);
+    if (S.logo) { $('logoImg').src = img(S.logo); $('logoImg').hidden = false; $('logoSvg').style.display = 'none'; }
     $('footTag').textContent = S.tagline; $('footWa').textContent = S.wa_show;
     document.querySelectorAll('.shipFrom').forEach(function (e) { e.textContent = S.ship_from + ' থেকে'; });
     document.querySelectorAll('.shipFrom2').forEach(function (e) { e.textContent = S.ship_from; });
