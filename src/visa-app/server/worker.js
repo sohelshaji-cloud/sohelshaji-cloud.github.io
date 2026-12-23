@@ -1,4 +1,4 @@
-/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 11 (chat agent; v10 is live until Hermes deploys this).
+/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 12 (chat: the phone sends the conversation, KV only for resume; v11 is live until Hermes deploys this).
    Copied back from Cloudflare on 2026-12-08 (it is the bundled form Cloudflare keeps; logic unchanged).
    Endpoints: /health  /check (one document vs E-7-4 rules)  /act (next step on a hidden site)
               /why (why the hidden autopilot stopped, in Bengali)  /doc (read one paper once, for 📁 কাগজপত্র)
@@ -705,7 +705,13 @@ async function chat(req, env) {
   const sid = t ? t.svc : String(p.svc || "");
   const s = sid === "open" ? { id: "open", t: "অন্য কাজ", st: "help", steps: ["বোঝা", "পরিকল্পনা", "কাজ"], actions: [], logins: ["hikorea", "hometax"], docs: ["passport", "arc"], rules: "" } : svcOf(sid);
   if (!s) return json(req, { error: "unknown service" }, 400);
-  if (!t) t = { id: newId(), svc: s.id, step: 1, msgs: [], created: Date.now() };
+  if (!t) t = { id: p.task && /^[0-9a-f]{18}$/.test(p.task) ? p.task : newId(), svc: s.id, step: 1, msgs: [], created: Date.now() };
+  /* KV is eventually consistent: a read right after the last write can miss the newest turns. The phone keeps the
+     conversation itself and sends it (hist); when it does, it is the truth for this turn. */
+  if (Array.isArray(p.hist) && p.hist.length) {
+    t.msgs = p.hist.slice(-30).filter((m) => m && (m.r === "u" || m.r === "a" || m.r === "e") && typeof m.x === "string").map((m) => ({ r: m.r, x: maskIds(m.x).slice(0, 700) }));
+    if (typeof p.step === "number") t.step = p.step;
+  }
   /* what happened since the last turn: the person's words, or an app event such as a paper read or a run finished */
   const said = p.text ? maskIds(p.text).slice(0, 600) : "";
   const ev = p.event ? maskIds(p.event).slice(0, 300) : "";
@@ -748,12 +754,12 @@ var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 11, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 12, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
     /* the stuck-notes do not need the AI key or the model */
     if (req.method === "POST" && url.pathname === "/report") return reportPost(req, env);
     if (url.pathname === "/reports") return reportsList(req, env);
-    if (url.pathname === "/services") return json(req, { version: 11, services: svcList() });
+    if (url.pathname === "/services") return json(req, { version: 12, services: svcList() });
     if (url.pathname === "/task") return taskRead(req, env, url);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: "OPENROUTER_API_KEY is not set" }, 500);
     if (req.method === "POST" && url.pathname === "/chat") return chat(req, env);

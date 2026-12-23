@@ -76,12 +76,15 @@
   async function send(id, text, event) {
     if (busy) return; busy = true;
     var s = svc(id), t = task(id);
+    /* the conversation so far, sent every turn (the server's own copy may lag behind) */
+    var hist = msgs(id).filter(function (m) { return m.r === 'u' || m.r === 'a' || m.r === 'e'; }).slice(-30).map(function (m) { return { r: m.r, x: m.x }; });
+    if (event) push(id, { r: 'e', x: mask(event) });
     if (text) push(id, { r: 'u', x: mask(text) });
     render(id, true);
     var t0 = Date.now(), tick = setInterval(function () { var el = document.getElementById('chWait'); if (el) el.textContent = '⏱ ' + N(Math.round((Date.now() - t0) / 1000)) + ' সেকেন্ড'; }, 1000);
     var res = null, err = '';
     try {
-      var body = { svc: id, task: t && t.task, text: text ? mask(text) : '', event: event ? mask(event) : '', have: await have(), logins: await logins(), facts: {} };
+      var body = { svc: id, task: t && t.task, hist: hist, step: t && t.step, text: text ? mask(text) : '', event: event ? mask(event) : '', have: await have(), logins: await logins(), facts: {} };
       var r = await fetch(api() + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Key': X.APP_KEY }, body: JSON.stringify(body) });
       res = await r.json();
       if (!r.ok || !res || res.error) { err = res && res.error === 'ai' ? 'AI এখন উত্তর দিতে পারছে না' : 'সার্ভার উত্তর দিল না'; if (res && res.task) saveTask(id, s, res); res = null; }
@@ -147,7 +150,7 @@
     try {
       var r = await fetch(api() + '/task?id=' + encodeURIComponent(t.task), { headers: { 'X-App-Key': X.APP_KEY } });
       var j = await r.json();
-      if (j && Array.isArray(j.msgs)) { D.msgs[t.task] = j.msgs.filter(function (m) { return m.r !== 'e'; }); t.step = j.step || t.step; store(D); render(id); }
+      if (j && Array.isArray(j.msgs)) { D.msgs[t.task] = j.msgs; t.step = j.step || t.step; store(D); render(id); }
     } catch (e) { }
   }
 
@@ -231,7 +234,7 @@
     if (a[0] === 'open') {
       var scr = a[1] === 'e74' ? 'hub' : a[1];
       push(id, { r: 'u', x: '▶ অ্যাপের পাতা খুললাম' });
-      fetch(api() + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Key': X.APP_KEY }, body: JSON.stringify({ svc: id, task: (task(id) || {}).task, event: 'the person opened the app screen ' + a[1], have: await have(), logins: [], facts: {} }) }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.reply_bn) { saveTask(id, svc(id), j); push(id, { r: 'a', x: j.reply_bn, c: j.cards || [] }); } }).catch(function () { });
+      send(id, '', 'the person opened the app screen ' + a[1]);
       X.open_(scr);
     }
   }
