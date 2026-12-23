@@ -309,5 +309,8 @@ button{background:linear-gradient(160deg,#221b10,#171208);border:1px solid #5543
 .pick{align-items:flex-start}
 .pick .two button{white-space:nowrap;padding-left:6px;padding-right:6px}
 .pick .muted{line-height:1.5}
-.bottom button,.bottom .wa-nav{font-size:12px}
 @media(max-width:380px){ .team-btn .tb-t{display:none} .team-btn{padding:6px 11px} .pick img{width:72px;height:72px} }
+.cline .grow{flex:1 1 auto;min-width:0}
+.cline .qty,.cline img,.cline>button{flex:none}
+.list-head{gap:10px}
+.list-head h2{flex:1;min-width:0}
