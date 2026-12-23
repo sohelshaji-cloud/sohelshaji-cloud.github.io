@@ -280,3 +280,25 @@ button{background:linear-gradient(160deg,#221b10,#171208);border:1px solid #5543
 .fbtn{min-height:40px}
 /* numbers and prices in the heading font so they line up */
 .card .pr,.pr.big,.pts b,.pop b{font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
+
+/* --- phone width fixes (2026-12-23): chips and buttons must never squeeze into each other --- */
+.cats button,.work>*,.brands button,.chips button,.dots button{flex:none}
+.hd-top{gap:8px}
+.logo{flex:1;min-width:0}
+.logo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo .lotus,.logo img{flex:none}
+.hd-r{flex:none}
+.cart-btn,.team-btn,.fbtn,.btn,.qc-go{white-space:nowrap}
+.work .who{max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){
+  .logo{font-size:17px}.logo .lotus{width:30px;height:30px}
+  .team-btn{padding:6px 10px;font-size:13px;min-height:40px}
+  .cart-btn{padding:6px 10px;min-height:40px}
+  .slide b{font-size:22px}
+  .card .two{grid-template-columns:1fr}
+  .list-head h2{font-size:17px}
+}
+/* WhatsApp sits in the bottom menu now, so nothing floats over the page */
+.bottom .wa-nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#7ee2a4;font-size:12px;min-height:52px}
+.bottom .wa-nav b{display:grid;place-items:center;width:44px;height:44px;margin-top:-20px;border-radius:50%;background:linear-gradient(135deg,#0f5c33,#1d9e57);border:2px solid #35c46f;color:#fff;font-size:22px;box-shadow:0 8px 20px rgb(29 158 87/.4)}
+.bottom .wa-nav span{font-size:12px;color:#7ee2a4}
