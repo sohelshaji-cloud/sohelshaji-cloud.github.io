@@ -164,3 +164,94 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 .work::-webkit-scrollbar{display:none}
 .work .who{font-weight:700;font-size:13px;white-space:nowrap;color:var(--brand)}
 .work a{flex:none;background:#fff;border:1px solid #f0c4d2;border-radius:999px;padding:8px 12px;font-size:14px;text-decoration:none;color:inherit;white-space:nowrap;min-height:38px;display:flex;align-items:center}
+
+/* --- dark premium gold, same design as the owner/team app (design 02, 2026-12-23) --- */
+:root{color-scheme:dark;--bg:#070604;--card:#14110b;--card2:#1c1710;--ink:#f7efe0;--mute:#b8a888;--line:#3a2f1c;--brand:#d4af37;--brand2:#f1d27a;--brand-ink:#1a1405;--soft:#2a2110;--ok:#63d68f;--wa:#1d9e57;--r:18px;--gold:linear-gradient(135deg,#a8841c,#d4af37 55%,#f1d27a)}
+body{background:radial-gradient(900px 500px at 85% -10%,#3a2a0d 0,transparent 55%),radial-gradient(700px 420px at -10% 30%,#241a08 0,transparent 50%),var(--bg);background-attachment:fixed;color:var(--ink)}
+h1,h2,h3,.logo,.sec,.list-head h2{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;letter-spacing:.2px}
+h2,.sec,.list-head h2{color:var(--brand2)}
+a{color:var(--brand2)}
+.muted,.empty{color:var(--mute)}
+button{background:linear-gradient(160deg,#221b10,#171208);border:1px solid #55431f;color:var(--ink);border-radius:14px}
+.p,.cart-btn,.cats button.on,.brands button.on,.seg button.on,.card .add,.qc-go{background:var(--gold);color:var(--brand-ink);border-color:#f1d27a;font-weight:700}
+.wa,.btn.wa,.wa-big{background:linear-gradient(135deg,#0f5c33,#1d9e57);color:#fff;border:1px solid #35c46f}
+/* header */
+.ticker{background:#120e06;color:var(--brand2);border-bottom:1px solid #3a2f1c}
+.hd{background:rgb(12 10 6/.94);backdrop-filter:blur(10px);box-shadow:0 8px 24px rgb(0 0 0/.45);border-bottom:1px solid #3a2f1c}
+.logo{color:var(--brand2);font-size:21px}
+.logo .lotus{width:36px;height:36px;flex:none;color:var(--brand)}
+.logo img{border:1px solid #6b551f}
+.cart-btn b{background:#1a1405;color:var(--brand2)}
+.team-btn{background:#171208;border:1px solid #6b551f;color:var(--brand2);border-radius:999px}
+.search input{background:#0d0b07;border:1.5px solid #6b551f;border-radius:14px;color:var(--ink)}
+.search input::placeholder{color:#8d7c5c}
+.search input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.mic{background:#2a2110;color:var(--brand2)}
+.mic.on{background:var(--gold);color:var(--brand-ink)}
+.cats button{background:#171208;border:1px solid #55431f;color:var(--brand2)}
+.work{background:#120e06;border-top:1px solid #3a2f1c}
+.work .who{color:var(--brand2)}
+.work a{background:#171208;border:1px solid #55431f;color:var(--ink)}
+/* banner like the app's home hero */
+.banner{border:1px solid #6b551f;border-radius:22px;box-shadow:0 16px 36px rgb(0 0 0/.5)}
+.slide{color:#fff}
+.slide b{color:#fff;font-family:"Baloo Da 2","Hind Siliguri",sans-serif;font-size:26px}
+.slide p{color:#d8c9a3}
+.s1,.s2,.s3,.s4{background:radial-gradient(420px 240px at 88% 20%,#6b4d0e 0,transparent 60%),linear-gradient(120deg,#241a07,#120e06 60%)}
+.s2{background:radial-gradient(420px 240px at 12% 90%,#6b4d0e 0,transparent 60%),linear-gradient(120deg,#1c1508,#0e0b05 60%)}
+.s4{background:radial-gradient(420px 240px at 88% 20%,#0f5c33 0,transparent 60%),linear-gradient(120deg,#0d1a10,#070a06 60%)}
+.btn.light,.slide .btn{background:var(--gold);color:var(--brand-ink);border:0;font-weight:700}
+.dots button{background:rgb(241 210 122/.35)}.dots button.on{background:var(--brand2)}
+/* cards and blocks */
+.trust div,.pick,.about,.foot,.marquee,.card,.sheet,.ws-card,.tip,.quiz-card,.acct-box,.pts{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);box-shadow:0 10px 26px rgb(0 0 0/.35),inset 0 1px 0 rgb(241 210 122/.08)}
+.trust div{border-radius:var(--r);color:var(--mute)}
+.trust b{color:var(--brand2)}
+.quiz-card{border-color:#6b551f;border-radius:18px;color:var(--ink)}
+.quiz-card small{color:var(--mute)}
+.tip{border-color:#55431f;color:#d8c9a3;border-radius:14px}
+.ws-card{border:1px dashed #8a6a14;border-radius:18px}
+.ws-card b{color:var(--brand2)}.ws-card span{color:var(--mute)}
+.marquee-in span{color:var(--brand2)}
+.brands button{background:#171208;border:1px solid #55431f;color:var(--ink)}
+.brands small{color:var(--mute)}
+.pick img{background:#0d0b07;border:1px solid #3a2f1c}
+.pick .tag,.pay span,.stt{background:#2e2410;color:var(--brand2);border:1px solid #55431f}
+.pick .cd{color:var(--brand2)}
+.list-head select{background:#0d0b07;border:1px solid #4a3a1c;color:var(--ink);border-radius:12px}
+.fbtn b{color:var(--brand2)}
+/* product cards */
+.card{border-radius:var(--r)}
+.card .img{background:#0d0b07}
+.card .br{color:var(--mute)}
+.card .nm{color:var(--ink);background:none;border:0}
+.card .pr,.pr.big{color:var(--brand2)}
+.card .st{color:var(--mute)}.card .st.ok{color:var(--ok)}
+.card .buy,.buy{background:transparent;color:var(--brand2);border:1.5px solid #8a6a14}
+.fav{background:rgb(12 10 6/.8);color:var(--brand2);border:1px solid #6b551f}
+.badge{background:var(--gold);color:var(--brand-ink)}
+.pr s{color:#8d7c5c}.pr .off{color:#ffb14a}
+.hot{background:#8a6a14;color:#fff8e1}
+.more{background:transparent;border:1.5px solid #8a6a14;color:var(--brand2)}
+.link{background:none;border:0;color:var(--brand2)}
+.about,.foot{border-radius:18px}
+.foot h3,.about h2,.about h3{color:var(--brand2)}
+/* bottom nav, float, sheets */
+.bottom{background:rgb(12 10 6/.96);border-top:1px solid #55431f;backdrop-filter:blur(10px)}
+.bottom button{background:none;border:0;color:#a8946e}
+.bottom b{color:var(--brand2)}
+.wa-float{background:linear-gradient(135deg,#0f5c33,#1d9e57);border:1px solid #35c46f;box-shadow:0 10px 24px rgb(29 158 87/.35)}
+.sheet-bg{background:rgb(0 0 0/.7)}
+.sheet{background:linear-gradient(170deg,#1e180e,#100d08);border:1px solid #55431f}
+.sheet h2{color:var(--brand2)}
+.sheet img.big,.cline img{background:#0d0b07}
+.f input,.f textarea,.f select{background:#0d0b07;border:1px solid #4a3a1c;color:var(--ink);border-radius:14px}
+.f input::placeholder,.f textarea::placeholder{color:#8d7c5c}
+.cline,.oline{border-bottom-color:#2c2313}
+.opt:hover{border-color:var(--brand)}
+.bar{background:#2a2110}.bar i{background:linear-gradient(90deg,#a8841c,#f1d27a)}
+.pts b,.pop b{color:var(--brand2)}.pop p span{color:#ffb14a}
+.s-delivered{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.s-cancelled{background:#241d12;color:var(--mute)}
+.done .ok-ic{background:var(--gold);color:var(--brand-ink)}
+.err{color:#ff8a80}
+#toast{background:#f1d27a;color:#1a1405;font-weight:600}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
