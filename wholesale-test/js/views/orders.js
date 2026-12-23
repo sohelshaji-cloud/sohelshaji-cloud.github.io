@@ -128,7 +128,7 @@ export async function detail(id) {
   if (admin && ['new', 'verification', 'confirmed', 'packing', 'ready_to_ship'].includes(s)) acts.push(['cancelled', 'বাতিল', 'd']);
   if (can('super_admin', 'accountant') && s === 'delivered' && o.payment_status !== 'paid') acts.push(['paid', 'টাকা পাওয়া গেছে', 'p']);
   V().innerHTML = `
-  <div class="top"><h1>${esc(o.order_no || 'অর্ডার')}</h1>${orderChip(s)}${can('super_admin') ? '<button id="odel" style="color:#c0392b">অর্ডার মুছুন</button>' : ''}</div>
+  <div class="top"><h1>${esc(o.order_no || 'অর্ডার')}</h1>${orderChip(s)}${can('super_admin') ? '<button id="odel" style="color:var(--bad)">অর্ডার মুছুন</button>' : ''}</div>
   <div class="grid g2">
     <div class="card stack">
       <div><a href="#/shops/${o.shops?.id}"><b>${esc(o.shops?.name || '')}</b></a><br><span class="muted small">${esc(o.shops?.owner_name || '')} · ${showPhone(o.shops?.whatsapp)}</span></div>

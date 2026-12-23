@@ -147,8 +147,8 @@ async function picker() {
       : `<div class="empty">${ok.length ? 'এই এলাকায় কোনো দোকান নেই' : 'এখনো কোনো দোকান নেই'}</div>`;
     const n = SEL.size;
     document.getElementById('cnt').innerHTML = n > MAX
-      ? `<span style="color:#c0392b">বাছাই ${bn(n)} জন, সর্বোচ্চ ${bn(MAX)}</span>`
-      : recent.today + n > SAFE_DAY ? `বাছাই: <b>${bn(n)}</b> জন <span style="color:#c0392b">(আজ মোট ${bn(recent.today + n)} হবে)</span>` : `বাছাই: <b>${bn(n)}</b> জন`;
+      ? `<span style="color:var(--bad)">বাছাই ${bn(n)} জন, সর্বোচ্চ ${bn(MAX)}</span>`
+      : recent.today + n > SAFE_DAY ? `বাছাই: <b>${bn(n)}</b> জন <span style="color:var(--bad)">(আজ মোট ${bn(recent.today + n)} হবে)</span>` : `বাছাই: <b>${bn(n)}</b> জন`;
   };
 
   document.getElementById('list').addEventListener('change', (e) => {
@@ -220,7 +220,7 @@ function runner(job) {
       <a class="btn wa-big" id="send" href="${url}" target="_blank" rel="noopener">WhatsApp-এ পাঠান ›</a>
       <p class="hint">WhatsApp খুললে Send চাপুন, তারপর এই অ্যাপে ফিরে আসুন। পরেরটা নিজে থেকে চলে আসবে।</p>
       <div class="row" style="gap:8px;justify-content:center;margin-top:10px"><button id="skip">বাদ দিন</button><button id="optOut">STOP বলেছে</button><button id="stop">পরে করব</button></div>
-      <button id="cancel" class="small" style="margin-top:10px;background:none;border:0;color:#c0392b;text-decoration:underline">বাকিদের আর পাঠাব না</button>
+      <button id="cancel" class="small" style="margin-top:10px;background:none;border:0;color:var(--bad);text-decoration:underline">বাকিদের আর পাঠাব না</button>
     </div>
     <div class="card"><b>মেসেজ</b><p style="white-space:pre-wrap;margin:6px 0 0">${esc(fill(job.text, s, job.optout))}</p></div>
     <p class="hint">টিপস: যারা আপনাকে চেনে না, তাদের একদিনে খুব বেশি মেসেজ পাঠালে WhatsApp আপনার নম্বর সাময়িক বন্ধ করে দিতে পারে। নতুন দোকানদারদের দিনে ৫০ জনের মতো পাঠানো নিরাপদ।</p>`;

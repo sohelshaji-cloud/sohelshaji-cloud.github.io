@@ -277,7 +277,7 @@ async function set(P, st) {
     const r = await callFn('wa', { action: 'test' }).catch((x) => ({ ok: false, error: errMsg(x) }));
     tst.disabled = false;
     out.innerHTML = r.ok
-      ? `<div class="card" style="border-color:#1a7f37">✅ সংযোগ ঠিক আছে। নম্বর: <b>${esc(r.number || '')}</b>${r.name ? ` · নাম: ${esc(r.name)}` : ''}${r.quality ? ` · মান: ${esc(r.quality)}` : ''}</div>`
-      : `<div class="card" style="border-color:#c0392b">❌ সংযোগ হয়নি: ${esc(r.error || 'অজানা সমস্যা')}<br><span class="small">Token বা Phone number ID ভুল হতে পারে, বা Token-এর মেয়াদ শেষ।</span></div>`;
+      ? `<div class="card" style="border-color:var(--ok)">✅ সংযোগ ঠিক আছে। নম্বর: <b>${esc(r.number || '')}</b>${r.name ? ` · নাম: ${esc(r.name)}` : ''}${r.quality ? ` · মান: ${esc(r.quality)}` : ''}</div>`
+      : `<div class="card" style="border-color:var(--bad)">❌ সংযোগ হয়নি: ${esc(r.error || 'অজানা সমস্যা')}<br><span class="small">Token বা Phone number ID ভুল হতে পারে, বা Token-এর মেয়াদ শেষ।</span></div>`;
   };
 }

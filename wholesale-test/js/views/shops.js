@@ -13,7 +13,7 @@ export async function list() {
   if (can('super_admin', 'manager')) emps = (await sb.from('profiles').select('id,full_name').eq('role', 'marketing').order('full_name')).data || [];
   V().innerHTML = `
   <div class="top"><h1>দোকান</h1><a class="btn" href="#/shops/areas">এলাকা অনুযায়ী নম্বর</a>${can('super_admin') ? '<button id="imp">Excel থেকে আনুন</button><button id="exp">Excel-এ নামান</button><button id="selm">বাছাই করে মুছুন</button>' : ''}</div>
-  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
+  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:var(--bad)">মুছুন</button></span></div>
   <div class="filters">
     <input id="q" placeholder="নাম বা নম্বর দিয়ে খুঁজুন" value="${esc(F.q)}">
     <select id="div">${opt(geo.div, F.div, 'সব বিভাগ')}</select>
@@ -259,8 +259,8 @@ export async function detail(id) {
   const wa = s.whatsapp.replace('+', '');
   const kindL = { visit: 'ভিজিট', call: 'কল', whatsapp: 'WhatsApp', note: 'নোট', status_change: 'Status', follow_up: 'Follow-up' };
   V().innerHTML = `
-  <div class="top"><h1>${esc(s.name)}</h1><a class="btn" href="#/shops/${id}/edit">এডিট</a>${can('super_admin') ? (s.deleted_at ? '<button id="rst">ফিরিয়ে আনুন</button>' : '<button id="del" style="color:#c0392b">মুছুন</button>') : ''}</div>
-  ${s.deleted_at ? `<div class="card" style="border-color:#c0392b">এই দোকান ${dt(s.deleted_at)} তারিখে মুছে লুকানো হয়েছে। পুরোনো অর্ডারের হিসাব ঠিক রাখতে তথ্য রাখা আছে।</div>` : ''}
+  <div class="top"><h1>${esc(s.name)}</h1><a class="btn" href="#/shops/${id}/edit">এডিট</a>${can('super_admin') ? (s.deleted_at ? '<button id="rst">ফিরিয়ে আনুন</button>' : '<button id="del" style="color:var(--bad)">মুছুন</button>') : ''}</div>
+  ${s.deleted_at ? `<div class="card" style="border-color:var(--bad)">এই দোকান ${dt(s.deleted_at)} তারিখে মুছে লুকানো হয়েছে। পুরোনো অর্ডারের হিসাব ঠিক রাখতে তথ্য রাখা আছে।</div>` : ''}
   <div class="grid g2">
     <div class="card stack">
       ${img ? `<img class="photo" src="${esc(img)}" alt="দোকানের ছবি">` : ''}

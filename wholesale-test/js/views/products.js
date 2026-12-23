@@ -31,7 +31,7 @@ export async function list(tab = 'in') {
   V().innerHTML = `
   <div class="top"><h1>${can('warehouse') ? 'স্টক' : 'পণ্য ও স্টক'}</h1>
     ${stockRole ? '<button id="sin">+ নতুন মাল / Batch</button>' : ''}${admin ? '<a class="btn" href="shop/" target="_blank" rel="noopener">দোকানের পাতা</a><a class="btn" href="#/pricing">দাম ঠিক করা</a><button id="selm">বাছাই করে মুছুন</button><a class="btn p" href="#/products/new">+ নতুন পণ্য</a>' : ''}</div>
-  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:#c0392b">মুছুন</button></span></div>
+  <div id="selbar" class="card row" style="display:none;justify-content:space-between;position:sticky;top:0;z-index:5"><span id="selc">০টি বাছাই করা</span><span class="row" style="gap:8px"><button id="selx">বাতিল</button><button class="p" id="seld" style="background:#c0392b;border-color:var(--bad)">মুছুন</button></span></div>
   <div class="seg" style="margin-bottom:10px">
     <a href="#/products" class="${tab !== 'other' ? 'on' : ''}">স্টকে আছে (${bn(inStock.length)})</a>
     <a href="#/products/other" class="${tab === 'other' ? 'on' : ''}">অন্যান্য পণ্য (${bn(others.length)})</a>
@@ -119,11 +119,11 @@ async function productSheet(x, items, tab) {
       <div class="row" style="justify-content:space-between"><b>আসছে মাল</b>${editInc ? '<button type="button" id="ia">+ আসছে যোগ করুন</button>' : ''}</div>
       ${(inc || []).length ? inc.map((r) => `<div class="row" style="justify-content:space-between;gap:6px;margin-top:8px;flex-wrap:wrap" data-i="${r.item_id}" data-q="${r.qty}" data-c="${r.cost_bdt ?? ''}" data-r="${esc(r.reference)}">
         <span>${bn(r.qty)} পিস · ${esc(r.reference)}${r.cost_bdt ? ` · ক্রয় ৳${bn(r.cost_bdt)}/পিস` : ''}</span>
-        <span class="row" style="gap:6px"><button type="button" class="p" data-act="rcv">এসে গেছে</button>${editInc ? '<button type="button" data-act="ed">বদলান</button><button type="button" data-act="del" style="color:#c0392b">মুছুন</button>' : ''}</span></div>`).join('') : '<p class="hint" style="margin:6px 0 0">এই পণ্যের কোনো মাল আসার পথে নেই।</p>'}
+        <span class="row" style="gap:6px"><button type="button" class="p" data-act="rcv">এসে গেছে</button>${editInc ? '<button type="button" data-act="ed">বদলান</button><button type="button" data-act="del" style="color:var(--bad)">মুছুন</button>' : ''}</span></div>`).join('') : '<p class="hint" style="margin:6px 0 0">এই পণ্যের কোনো মাল আসার পথে নেই।</p>'}
       <div id="incf"></div>
     </div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a><button id="dp" type="button" style="color:#c0392b">মুছুন</button>` : ''}</div>
+      <div class="row" style="gap:8px"><button id="nb" type="button">+ নতুন মাল / Batch</button>${admin ? `<a class="btn" href="#/products/${x.id}">এডিট / দাম</a><button id="dp" type="button" style="color:var(--bad)">মুছুন</button>` : ''}</div>
       <div class="row" style="gap:8px"><button id="c" type="button">বন্ধ</button>${rows.length ? '<button class="p" id="s" type="button">সেভ</button>' : ''}</div>
     </div>`, (m) => {
     const upd = (card) => {
@@ -269,7 +269,7 @@ export async function form(id) {
     <p class="hint">শেষ ঘরের "পর্যন্ত" খালি রাখলে মানে তার বেশি সব পরিমাণ। টিম সদস্যরা দাম বদলাতে পারবে না, এই দামই নিজে থেকে বসবে।</p>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="act" style="width:auto;min-height:0" ${p.active ? 'checked' : ''}> বিক্রির তালিকায় দেখাবে</label>
     <button class="p wide" id="sv">সেভ করুন</button><p id="e" class="err"></p>
-    ${id ? '<button type="button" class="wide" id="dl" style="margin-top:8px;color:#c0392b">এই পণ্য মুছুন</button>' : ''}
+    ${id ? '<button type="button" class="wide" id="dl" style="margin-top:8px;color:var(--bad)">এই পণ্য মুছুন</button>' : ''}
   </form>`;
   const $ = (i) => document.getElementById(i);
   if ($('dl')) $('dl').onclick = async () => {
