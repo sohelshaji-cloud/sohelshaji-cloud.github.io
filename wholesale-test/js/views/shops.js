@@ -99,6 +99,14 @@ async function exportCSV() {
 }
 
 // ---------------- add / edit ----------------
+// how many shops this person added today (saved ones plus ones waiting on the phone for the net)
+async function todayCount() {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const waiting = queue.all().filter((j) => j.kind === 'shop').length;
+  if (!navigator.onLine) return waiting;
+  const { count, error } = await sb.from('shops').select('id', { count: 'exact', head: true }).eq('created_by', state.user.id).is('deleted_at', null).gte('created_at', d.toISOString());
+  return error ? null : (count || 0) + waiting;
+}
 export async function form(id) {
   const geo = await loadGeo();
   let s = { interest_level: 'medium', product_interest: [], status: 'new_lead' };
@@ -114,6 +122,7 @@ export async function form(id) {
   const mustProof = !id && !can('super_admin');
   V().innerHTML = `
   <div class="top"><h1>${id ? 'দোকান এডিট' : 'নতুন দোকান'}</h1></div>
+  ${id ? '' : '<div id="todayN" class="dup ok" style="margin-bottom:10px" hidden></div>'}
   <form id="f" class="card" novalidate>
     <div class="f"><label for="ph" class="big">১. দোকানের ছবি${mustProof ? ' *' : ''}</label><input id="ph" type="file" accept="image/*" capture="environment"><img id="prev" class="photo" hidden alt="">
       <div id="gps" class="hint">${s.lat ? 'লোকেশন নেওয়া আছে' : ''}</div><button type="button" id="gpsb" class="small" hidden>আবার লোকেশন নিন</button></div>
@@ -156,6 +165,7 @@ export async function form(id) {
     $('mktNew').hidden = true;
   };
   fillDis(); fillUpa(); fillMkt();
+  if (!id) todayCount().then((n) => { const el = $('todayN'); if (el && n != null) { el.innerHTML = n ? `আজ আপনি <b>${bn(n)}</b>টি দোকান যোগ করেছেন` : 'আজ এখনো কোনো দোকান যোগ হয়নি'; el.hidden = false; } });
   $('dis').onchange = (e) => { cur.dis = e.target.value; cur.div = String(geo.dis.find((d) => String(d.id) === cur.dis)?.division_id || ''); cur.upa = cur.mkt = ''; fillUpa(); fillMkt(); };
   $('upa').onchange = (e) => { cur.upa = e.target.value; cur.mkt = ''; fillMkt(); };
   $('mkt').onchange = (e) => { cur.mkt = e.target.value; $('mktNew').hidden = e.target.value !== 'new'; if (e.target.value === 'new') $('mktNew').focus(); };

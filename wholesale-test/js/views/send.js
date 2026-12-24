@@ -10,7 +10,24 @@ const save = (s) => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : l
 const digits = (p) => String(p || '').replace(/\D/g, '');
 const OPTOUT = 'আর মেসেজ না চাইলে STOP লিখে পাঠান।';
 const SAFE_DAY = 50; // new numbers per day that is usually safe from one WhatsApp
-const fill = (text, shop, optout) => text.replace(/\{নাম\}/g, shop.name || '').replace(/\{মালিক\}/g, shop.owner_name || shop.name || '') + (optout ? '\n\n' + OPTOUT : '');
+const fill = (text, shop, optout, prices) => text.replace(/\{নাম\}/g, shop.name || '').replace(/\{মালিক\}/g, shop.owner_name || shop.name || '').replace(/\{দাম\}/g, prices || '') + (optout ? '\n\n' + OPTOUT : '');
+const MINE = KEY + '-mine'; // messages the owner saved on this phone to use again
+const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch { return []; } };
+const saveMine = (a) => { try { localStorage.setItem(MINE, JSON.stringify(a.slice(0, 12))); } catch { /* ignore */ } };
+const tk = (v) => '৳' + bn(Math.round(+v || 0).toLocaleString('en-IN'));
+// today's wholesale price list from the app's own prices, one line per product
+async function priceList() {
+  const [{ data: p }, { data: t }] = await Promise.all([
+    sb.from('products').select('id,name,size').eq('active', true).order('name'),
+    sb.from('product_price_tiers').select('product_id,min_qty,price').order('min_qty')
+  ]);
+  return (p || []).map((x) => {
+    const ts = (t || []).filter((y) => y.product_id === x.id);
+    if (!ts.length) return null;
+    const six = ts.filter((y) => y.min_qty > 1 && y.min_qty <= 6).pop();
+    return `• ${x.name}${x.size ? ' ' + x.size : ''}: ${tk(ts[0].price)}${six ? ` (${bn(six.min_qty)}+ পিস ${tk(six.price)})` : ''}`;
+  }).filter(Boolean).join('\n');
+}
 const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
 // shops messaged in the last N days, and how many were sent today
 async function recentSends(days = 7) {
@@ -27,7 +44,7 @@ const TEMPLATES = [
   ['পরিচিতি', 'আসসালামু আলাইকুম {নাম}, লাবণ্য কসমেটিকস থেকে লিখছি। কোরিয়া থেকে সরাসরি আসল স্কিনকেয়ার পণ্য পাইকারি দামে দিচ্ছি। কোন পণ্য লাগবে জানালে দামের তালিকা পাঠিয়ে দেব ইনশাআল্লাহ।'],
   ['নতুন পণ্য', 'আসসালামু আলাইকুম {নাম}, নতুন কোরিয়ান স্কিনকেয়ার পণ্য এসেছে। পাইকারি দাম জানতে চাইলে এই নম্বরে মেসেজ দিন, তালিকা পাঠিয়ে দিচ্ছি।'],
   ['দোকানের লিংক', 'আসসালামু আলাইকুম {নাম}, লাবণ্য কসমেটিকসের সব পণ্য আর দাম এখানে দেখুন: ' + SHOP_URL + ' \nপাইকারি দাম জানতে এই নম্বরে মেসেজ দিন।'],
-  ['দামের তালিকা', 'আসসালামু আলাইকুম {নাম}, পাইকারি দামের নতুন তালিকা তৈরি। কোন পণ্যগুলোর দাম জানতে চান লিখুন, সাথে সাথে পাঠিয়ে দেব।'],
+  ['দামের তালিকা', 'আসসালামু আলাইকুম {নাম}, লাবণ্য কসমেটিকসের আজকের পাইকারি দাম (প্রতি পিস):\n{দাম}\n\nঅর্ডার দিতে বা আরও জানতে এই নম্বরে মেসেজ দিন।'],
   ['ফলো-আপ', 'আসসালামু আলাইকুম {নাম}, আগের মেসেজের ব্যাপারে জানতে চাচ্ছিলাম — পণ্য লাগলে জানাবেন, আপনার জন্য আলাদা করে রাখতে পারব ইনশাআল্লাহ।'],
   ['অর্ডার নিশ্চিত', 'আসসালামু আলাইকুম {নাম}, আপনার অর্ডার নিশ্চিত হয়েছে। মাল পাঠানোর পর জানিয়ে দেব ইনশাআল্লাহ। ধন্যবাদ।']
 ];
@@ -54,7 +71,7 @@ async function picker() {
     all.push(...data); if (data.length < 1000) break;
   }
   const ok = all.filter((s) => !s.opted_out && s.whatsapp_state !== 'invalid' && s.whatsapp);
-  const recent = await recentSends(7);
+  const [recent, prices] = await Promise.all([recentSends(7), priceList().catch(() => '')]);
   ok.forEach((s) => { s._div = s.division_id || geo.dis.find((d) => d.id === s.district_id)?.division_id || null; });
   const byId = new Map(ok.map((s) => [s.id, s]));
   SEL = new Set([...SEL].filter((id) => byId.has(id)));
@@ -102,8 +119,11 @@ async function picker() {
     </div>
     <div class="card"><b class="big">২. মেসেজ</b>
       <div class="tpls" style="margin-top:8px">${TEMPLATES.map(([t], i) => `<button type="button" data-tpl="${i}">${t}</button>`).join('')}</div>
+      <div class="tpls" id="mineTpl" style="margin-top:6px"></div>
       <textarea id="msg" rows="5" style="width:100%;margin-top:8px" placeholder="উপরের একটা বেছে নিন, বা নিজে লিখুন">${esc(draftText)}</textarea>
-      <p class="hint" style="margin:4px 0 0">{নাম} লিখলে সেখানে দোকানের নাম বসবে। শেষে লেখা যাবে: “${OPTOUT}” <span id="chars"></span></p>
+      <p class="hint" style="margin:4px 0 0">{নাম} লিখলে সেখানে দোকানের নাম বসবে, {দাম} লিখলে আজকের পাইকারি দামের তালিকা বসবে। শেষে লেখা যাবে: “${OPTOUT}” <span id="chars"></span></p>
+      <div class="row" style="gap:8px;margin-top:8px"><button type="button" id="saveMine">এই মেসেজ সেভ করুন</button><button type="button" id="prevBtn">কেমন দেখাবে</button></div>
+      <div id="prevBox" class="card" style="white-space:pre-wrap;margin-top:8px" hidden></div>
     </div>
     <details class="card more-stats"><summary>অন্য উপায়: WhatsApp Business-এর Broadcast</summary>
       <p class="hint">বাছাই করা নম্বরগুলো ফাইলে নামিয়ে ফোনের Contacts-এ সেভ করুন। তারপর WhatsApp Business-এ Broadcast list (একবারে ২৫৬ জন) বানাতে পারবেন। Broadcast শুধু তারাই পায় যারা আপনার নম্বরও সেভ করেছে।</p>
@@ -181,7 +201,24 @@ async function picker() {
   const msgEl = document.getElementById('msg');
   const chars = () => { document.getElementById('chars').textContent = msgEl.value ? `(${bn(msgEl.value.length)} অক্ষর)` : ''; };
   msgEl.oninput = (e) => { draftText = e.target.value; chars(); }; chars();
-  document.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => { msgEl.value = TEMPLATES[+b.dataset.tpl][1]; draftText = msgEl.value; chars(); toast('তৈরি মেসেজ বসানো হয়েছে, চাইলে বদলে নিন'); });
+  const useText = (t) => { msgEl.value = t; draftText = t; chars(); document.getElementById('prevBox').hidden = true; toast('মেসেজ বসানো হয়েছে, চাইলে বদলে নিন'); };
+  document.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => useText(TEMPLATES[+b.dataset.tpl][1]));
+  const drawMine = () => {
+    const a = mine();
+    document.getElementById('mineTpl').innerHTML = a.map((t, i) => `<span class="row" style="gap:2px;display:inline-flex"><button type="button" data-mine="${i}">★ ${esc(t.slice(0, 18))}${t.length > 18 ? '…' : ''}</button><button type="button" data-del="${i}" aria-label="মুছুন" style="padding:0 10px">×</button></span>`).join('');
+    document.querySelectorAll('[data-mine]').forEach((b) => b.onclick = () => useText(mine()[+b.dataset.mine]));
+    document.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { const x = mine(); x.splice(+b.dataset.del, 1); saveMine(x); drawMine(); toast('সেভ করা মেসেজ মুছে গেছে'); });
+  };
+  drawMine();
+  document.getElementById('saveMine').onclick = () => {
+    const t = msgEl.value.trim(); if (!t) return toast('আগে মেসেজ লিখুন');
+    const a = mine().filter((x) => x !== t); a.unshift(t); saveMine(a); drawMine(); toast('মেসেজ সেভ হয়েছে, ★ চাপলে আবার পাবেন');
+  };
+  document.getElementById('prevBtn').onclick = () => {
+    const t = msgEl.value.trim(); if (!t) return toast('আগে মেসেজ লিখুন');
+    const first = [...SEL].map((id) => byId.get(id))[0] || filtered()[0] || { name: 'দোকানের নাম' };
+    const box = document.getElementById('prevBox'); box.textContent = fill(t, first, true, prices); box.hidden = false;
+  };
   document.getElementById('go').onclick = async () => {
     const text = msgEl.value.trim();
     if (!SEL.size) return toast('আগে কাদের পাঠাবেন বাছাই করুন');
@@ -191,7 +228,8 @@ async function picker() {
     const optout = true;
     const warn = recent.today + queue.length > SAFE_DAY ? ` সাবধান: আজ মোট ${bn(recent.today + queue.length)} জন হবে। যারা আপনার নম্বর সেভ করেনি, তাদের বেশি পাঠালে WhatsApp নম্বর সাময়িক বন্ধ করতে পারে। চাইলে আজ ৫০ জন, কাল বাকিদের পাঠান।` : '';
     if (!(await confirmBox(`${bn(queue.length)} জনকে মেসেজ পাঠাবেন। প্রতিটিতে একবার চাপ দিলে আপনার WhatsApp খুলবে, মেসেজ লেখা থাকবে, শুধু Send চাপবেন।${warn}`, 'শুরু করুন'))) return;
-    const job = { text, optout, queue, idx: 0, sent: [], started: new Date().toISOString() };
+    if (/\{দাম\}/.test(text) && !prices) return toast('কোনো পণ্যের দাম বসানো নেই, তাই {দাম} খালি থাকবে। আগে দাম ঠিক করুন।');
+    const job = { text, optout, prices, queue, idx: 0, sent: [], started: new Date().toISOString() };
     save(job); SEL.clear(); draftText = '';
     runner(job);
   };
@@ -211,7 +249,7 @@ function runner(job) {
     return;
   }
   const s = job.queue[job.idx];
-  const url = `https://wa.me/${digits(s.wa)}?text=${encodeURIComponent(fill(job.text, s, job.optout))}`;
+  const url = `https://wa.me/${digits(s.wa)}?text=${encodeURIComponent(fill(job.text, s, job.optout, job.prices))}`;
   V().innerHTML = `<div class="top"><h1>মেসেজ পাঠান</h1><span class="chip">${bn(job.idx + 1)} / ${bn(total)}</span></div>
     <div style="height:8px;background:var(--line,#ddd);border-radius:8px;overflow:hidden;margin-bottom:12px"><div style="height:100%;width:${Math.round(job.idx / total * 100)}%;background:var(--brand,#9d1d4f)"></div></div>
     <div class="card" style="text-align:center">
@@ -222,7 +260,7 @@ function runner(job) {
       <div class="row" style="gap:8px;justify-content:center;margin-top:10px"><button id="skip">বাদ দিন</button><button id="optOut">STOP বলেছে</button><button id="stop">পরে করব</button></div>
       <button id="cancel" class="small" style="margin-top:10px;background:none;border:0;color:var(--bad);text-decoration:underline">বাকিদের আর পাঠাব না</button>
     </div>
-    <div class="card"><b>মেসেজ</b><p style="white-space:pre-wrap;margin:6px 0 0">${esc(fill(job.text, s, job.optout))}</p></div>
+    <div class="card"><b>মেসেজ</b><p style="white-space:pre-wrap;margin:6px 0 0">${esc(fill(job.text, s, job.optout, job.prices))}</p></div>
     <p class="hint">টিপস: যারা আপনাকে চেনে না, তাদের একদিনে খুব বেশি মেসেজ পাঠালে WhatsApp আপনার নম্বর সাময়িক বন্ধ করে দিতে পারে। নতুন দোকানদারদের দিনে ৫০ জনের মতো পাঠানো নিরাপদ।</p>`;
   const next = (sent) => {
     if (sent) { job.sent.push(s.id); job.logged = (job.logged || 0) + 1; logOne(s.id, job.text); }
