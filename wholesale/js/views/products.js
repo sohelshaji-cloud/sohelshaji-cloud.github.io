@@ -4,6 +4,16 @@ const V = () => document.getElementById('view');
 // a full link (e.g. photos kept with the app) is used as is; otherwise it is a file in Supabase storage
 const media = (p) => !p ? '' : /^https?:\/\//.test(p) ? p : `${SUPABASE_URL}/storage/v1/object/public/product-media/${p}`;
 
+// after a new buying price: automatic prices (only when the owner turned them on in "দাম ঠিক করা")
+async function autoMsg(pid, cost) {
+  if (!can('super_admin') || !(+cost > 0)) return '';
+  try {
+    const { autoPrice } = await import('./pricing.js');
+    const np = await autoPrice(pid, +cost);
+    return np ? `। নতুন দাম বসেছে: পাইকারি ${money(np.tiers[0].price)}, খুচরা ${money(np.retail)}` : '';
+  } catch (e) { return '। দাম বসানো যায়নি: ' + errMsg(e); }
+}
+
 async function catalog() {
   const [{ data: p, error }, { data: t }, { data: st }, { data: br }, { data: inc }] = await Promise.all([
     sb.from('products').select('*').eq('active', true).order('name'),
@@ -157,14 +167,14 @@ async function productSheet(x, items, tab) {
     if (ia) ia.onclick = () => form('নতুন আসছে মাল', fld('iq', 'কত পিস আসছে') + fld('ic', 'ক্রয়মূল্য প্রতি পিস ৳ (জানা থাকলে)') + fld('ir', 'অর্ডারের নাম (যেমন ORD-03)', '', 'text'), async () => {
       if (!(+v('iq') > 0)) return { message: 'কত পিস আসছে লিখুন' };
       const { error: e } = await sb.rpc('save_incoming', { p_item: null, p_product: x.id, p_qty: +v('iq'), p_cost_bdt: v('ic') ? +v('ic') : null, p_ref: v('ir') || null });
-      if (!e) done('আসছে মাল যোগ হয়েছে'); return e;
+      if (!e) done('আসছে মাল যোগ হয়েছে' + await autoMsg(x.id, v('ic'))); return e;
     });
     m.querySelectorAll('[data-i] [data-act]').forEach((b) => b.onclick = async () => {
       const row = b.closest('[data-i]'), id = +row.dataset.i, q = +row.dataset.q;
       if (b.dataset.act === 'ed') form('আসছে মাল বদলান', fld('iq', 'কত পিস আসছে', q) + fld('ic', 'ক্রয়মূল্য প্রতি পিস ৳', row.dataset.c), async () => {
         if (!(+v('iq') > 0)) return { message: 'পরিমাণ লিখুন' };
         const { error: e } = await sb.rpc('save_incoming', { p_item: id, p_product: x.id, p_qty: +v('iq'), p_cost_bdt: v('ic') ? +v('ic') : null, p_ref: null });
-        if (!e) done('বদলানো হয়েছে'); return e;
+        if (!e) done('বদলানো হয়েছে' + (+v('ic') !== +row.dataset.c ? await autoMsg(x.id, v('ic')) : '')); return e;
       });
       if (b.dataset.act === 'rcv') form('মাল এসে গেছে, স্টকে তুলুন', fld('iq', 'আসলে কত পিস পেয়েছেন', q) + fld('ie', 'মেয়াদ শেষের তারিখ (জানা থাকলে)', '', 'date'), async () => {
         if (v('iq') === '' || +v('iq') < 0) return { message: 'কত পিস পেয়েছেন লিখুন' };
@@ -248,6 +258,11 @@ export async function form(id) {
     if (t?.length) tiers = t;
   }
   const { data: br } = await sb.from('brands').select('*').order('name');
+  const PR = await import('./pricing.js');
+  const rule = await PR.loadRule();
+  let cost0 = id ? rule.costs[id] : null;
+  if (id && cost0 == null) cost0 = (await sb.from('import_items').select('landed_unit_cost_bdt').eq('product_id', id).not('landed_unit_cost_bdt', 'is', null).order('id', { ascending: false }).limit(1)).data?.[0]?.landed_unit_cost_bdt ?? null;
+  const tierRow = (t, i) => `<div class="row" style="margin-bottom:6px"><input data-a="${i}" type="number" value="${t.min_qty}" style="max-width:90px" aria-label="থেকে"> – <input data-b="${i}" type="number" value="${t.max_qty ?? ''}" placeholder="বেশি" style="max-width:90px" aria-label="পর্যন্ত"> পিস: <input data-p="${i}" type="number" value="${t.price ?? ''}" placeholder="দাম ৳" style="max-width:130px" aria-label="দাম"></div>`;
   V().innerHTML = `
   <div class="top"><h1>${id ? 'পণ্য এডিট' : 'নতুন পণ্য'}</h1></div>
   <form id="f" class="card">
@@ -265,13 +280,21 @@ export async function form(id) {
     <div class="f"><label for="desc">বিবরণ</label><textarea id="desc">${esc(p.description)}</textarea></div>
     <div class="f"><label for="img">ছবি</label><input id="img" type="file" accept="image/*">${p.image_path ? `<img class="photo" src="${esc(media(p.image_path))}" alt="" style="margin-top:6px">` : ''}</div>
     <h3>পরিমাণ অনুযায়ী পাইকারি দাম</h3>
-    <div id="tiers">${tiers.map((t, i) => `<div class="row" style="margin-bottom:6px"><input data-a="${i}" type="number" value="${t.min_qty}" style="max-width:90px" aria-label="থেকে"> – <input data-b="${i}" type="number" value="${t.max_qty ?? ''}" placeholder="বেশি" style="max-width:90px" aria-label="পর্যন্ত"> পিস: <input data-p="${i}" type="number" value="${t.price ?? ''}" placeholder="দাম ৳" style="max-width:130px" aria-label="দাম"></div>`).join('')}</div>
+    <div class="f"><label for="cost" class="big">কেনা দাম প্রতি পিস ৳</label><input id="cost" type="number" inputmode="decimal" value="${esc(cost0 ?? '')}" placeholder="লিখলে নিচের দাম নিজে বসবে" style="max-width:200px">
+      <p class="hint" id="ruleTxt">পাইকারি ${bn(rule.w_pct)}%, খুচরা ${bn(rule.r_pct)}% লাভ ধরে দাম বসে। % বদলাতে <a href="#/pricing">দাম ঠিক করা</a> পাতায় যান। নিচের দাম হাতে বদলানোও যায়।</p></div>
+    <div id="tiers">${tiers.map(tierRow).join('')}</div>
     <p class="hint">শেষ ঘরের "পর্যন্ত" খালি রাখলে মানে তার বেশি সব পরিমাণ। টিম সদস্যরা দাম বদলাতে পারবে না, এই দামই নিজে থেকে বসবে।</p>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="act" style="width:auto;min-height:0" ${p.active ? 'checked' : ''}> বিক্রির তালিকায় দেখাবে</label>
     <button class="p wide" id="sv">সেভ করুন</button><p id="e" class="err"></p>
     ${id ? '<button type="button" class="wide" id="dl" style="margin-top:8px;color:#c0392b">এই পণ্য মুছুন</button>' : ''}
   </form>`;
   const $ = (i) => document.getElementById(i);
+  $('cost').oninput = () => {
+    const c = +$('cost').value; if (!(c > 0)) return;
+    const np = PR.priceFor(c, rule);
+    $('tiers').innerHTML = np.tiers.map(tierRow).join('');
+    $('rr').value = np.retail;
+  };
   if ($('dl')) $('dl').onclick = async () => {
     const it = (await catalog()).find((x) => x.id === id) || { id, name: p.name, stock: { on_hand: 0 } };
     if (await removeProducts([it])) location.hash = '#/products';
@@ -298,6 +321,8 @@ export async function form(id) {
       const T = [...$('tiers').children].map((_, i) => ({ product_id: pid, min_qty: +$('tiers').querySelector(`[data-a="${i}"]`).value, max_qty: $('tiers').querySelector(`[data-b="${i}"]`).value ? +$('tiers').querySelector(`[data-b="${i}"]`).value : null, price: $('tiers').querySelector(`[data-p="${i}"]`).value })).filter((t) => t.min_qty && t.price !== '');
       await sb.from('product_price_tiers').delete().eq('product_id', pid);
       if (T.length) { const { error } = await sb.from('product_price_tiers').insert(T); if (error) throw error; }
+      const c = +$('cost').value;
+      if (c > 0 && String(c) !== String(+cost0 || '')) { try { await PR.rememberCost(pid, c); } catch (x2) { console.warn(x2); } }
       toast('পণ্য সেভ হয়েছে'); location.hash = '#/products';
     } catch (x) { $('e').textContent = errMsg(x); $('sv').disabled = false; }
   };
