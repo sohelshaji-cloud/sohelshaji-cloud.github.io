@@ -80,7 +80,7 @@ a{color:var(--b)}
 
 /* ---- ৩D আর নড়াচড়া ---- */
 :root{--g0:#064e3b;--teal:#0d9488;--gold:#f59e0b}
-body{background:radial-gradient(1200px 500px at 50% -200px,#d1fae5 0,transparent 70%),var(--bg)}
+html{background:var(--bg)}body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#d1fae5 0,transparent 70%) no-repeat,var(--bg)}
 header{background:linear-gradient(120deg,#064e3b,#0f766e 60%,#0d9488);box-shadow:0 4px 14px rgba(6,78,59,.25)}
 header .logo{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .card{box-shadow:0 1px 0 rgba(0,0,0,.02),0 6px 16px -10px rgba(6,78,59,.25);animation:up .45s both}
@@ -113,8 +113,9 @@ main>.card:nth-child(2){animation-delay:.05s}main>.card:nth-child(3){animation-d
 .streak{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);border-radius:99px;padding:2px 10px;font-size:13px}
 #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#022c22,#0f766e 60%,#14b8a6);color:#fff;transition:opacity .5s}
 #splash .stage{width:220px;height:160px;perspective:700px}
-#splash .db{transform:scale(1.9);animation:spin 2.4s cubic-bezier(.4,0,.2,1) infinite}
-#splash .db{width:110px}
+#splash .stage>.sc{transform:scale(1.9)}
+#splash .db{animation:spin 2.4s cubic-bezier(.4,0,.2,1) infinite}
+.stage.mini>.sc{transform:scale(.7)}
 #splash h1{margin:18px 0 2px;font-size:28px;letter-spacing:.5px;animation:up .7s .2s both}
 #splash p{margin:0;opacity:.85;animation:up .7s .4s both}
 .burst{position:fixed;left:50%;top:45%;width:0;height:0;z-index:40;pointer-events:none}
@@ -686,7 +687,7 @@ function dbHtml(){
   [0,60,120].forEach(function(a){h+='<div class="bar" style="transform:rotateX('+a+'deg)"></div>';});
   return h+'</div>';
 }
-function splash(){var sp=$('splash');if(!sp)return;$('spst').innerHTML=dbHtml();var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;setTimeout(function(){sp.style.opacity='0';setTimeout(function(){sp.remove();},500);},rm?200:1500);}
+function splash(){var sp=$('splash');if(!sp)return;$('spst').innerHTML='<div class="sc">'+dbHtml()+'</div>';var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;setTimeout(function(){sp.style.opacity='0';setTimeout(function(){sp.remove();},500);},rm?200:1500);}
 function burst(){var b=document.createElement('div');b.className='burst';var cols=['#f59e0b','#10b981','#14b8a6','#fde68a','#ef4444','#3b82f6'];for(var i=0;i<36;i++){var a=Math.random()*Math.PI*2,r=90+Math.random()*130,e=document.createElement('i');e.style.background=cols[i%cols.length];e.style.setProperty('--x',Math.round(Math.cos(a)*r)+'px');e.style.setProperty('--y',Math.round(Math.sin(a)*r-60)+'px');e.style.animationDelay=(Math.random()*.15)+'s';b.appendChild(e);}document.body.appendChild(b);setTimeout(function(){b.remove();},1500);}
 /* ---------- হোমের বড় কার্ড ---------- */
 function ringSvg(pct){var r=56,c=2*Math.PI*r;return '<svg viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><circle cx="66" cy="66" r="'+r+'" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="12"/><circle class="ring-fg" data-off="'+(c*(1-pct/100))+'" cx="66" cy="66" r="'+r+'" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'"/></svg>';}
@@ -697,7 +698,7 @@ function heroHtml(){
   if(g){h+='<div class="sm">লক্ষ্য <b>'+n1(g.start+g.gain)+' কেজি</b></div><div class="sm">'+(gs?'বেড়েছে '+n1(Math.max(0,gs.gained))+' কেজি, '+B(gs.pct)+'%':'শুরু '+n1(g.start)+' কেজি')+'</div><div class="sm">বাকি '+B(gs?gs.daysLeft:g.days)+' দিন</div>';
     if(gs)h+='<div class="sm" style="margin-top:4px">'+({done:'🏆 লক্ষ্য পূরণ, মাশাআল্লাহ!',ahead:'⚡ পরিকল্পনার চেয়ে এগিয়ে',on:'✅ পরিকল্পনা মতো চলছে',behind:'⚠️ পরিকল্পনার চেয়ে '+n1(Math.abs(gs.diff))+' কেজি পিছিয়ে'})[gs.status]+'</div>';}
   else h+='<div class="sm">কত দিনে কত কেজি বাড়াবেন, এখনো ঠিক করেননি।</div><button class="btn s" style="margin-top:6px;background:#f59e0b;box-shadow:0 3px 0 #b45309" onclick="go(\'goal\',\'home\')">লক্ষ্য ঠিক করুন</button>';
-  h+='<div class="sm" style="margin-top:4px">BMI '+(b?B(b):'–')+', '+Core.bmiLabel(b)+'</div></div><div class="stage" style="width:84px;margin-right:-6px">'+dbHtml()+'</div></div>';
+  h+='<div class="sm" style="margin-top:4px">BMI '+(b?B(b):'–')+', '+Core.bmiLabel(b)+'</div></div><div class="stage mini" style="width:80px"><div class="sc">'+dbHtml()+'</div></div></div>';
   h+='<div class="row" style="margin-top:10px;position:relative"><button class="btn s sec" onclick="App.logTab=\'w\';go(\'log\')">⚖️ ওজন লিখুন</button><button class="btn s sec" onclick="go(\'goal\',\'home\')">🎯 লক্ষ্য ও পরিকল্পনা</button></div>';
   if(daysSinceW()>=7&&S.weights.length)h+='<p class="sm" style="position:relative;margin-bottom:0">শেষ ওজন '+B(daysSinceW())+' দিন আগে লেখা। সপ্তাহে একবার সকালে খালি পেটে মাপুন।</p>';
   return h+'</div>';
@@ -712,7 +713,7 @@ function after_home(){animateHome();}
 function pg_goal(){
   var g=S.goal||{},w=curW()||+S.profile.weightKg,p=S.profile,sug=Core.suggestGoal(p);
   var dg=g.gain||(sug&&sug>w?Math.round((sug-w)*10)/10:4),dd=g.days||Math.max(56,Math.ceil(dg/0.35*7/7)*7);
-  var h='<div class="card hero"><div class="row" style="flex-wrap:nowrap;position:relative"><div style="flex:1"><h2 style="margin:0">আমার লক্ষ্য</h2><p class="sm" style="margin:4px 0 0">কত দিনে কত কেজি বাড়াতে চান, ঠিক করুন। অ্যাপ সপ্তাহ ধরে ব্যায়াম আর খাবারের পরিকল্পনা দেখাবে।</p></div><div class="stage" style="width:84px">'+dbHtml()+'</div></div></div>';
+  var h='<div class="card hero"><div class="row" style="flex-wrap:nowrap;position:relative"><div style="flex:1"><h2 style="margin:0">আমার লক্ষ্য</h2><p class="sm" style="margin:4px 0 0">কত দিনে কত কেজি বাড়াতে চান, ঠিক করুন। অ্যাপ সপ্তাহ ধরে ব্যায়াম আর খাবারের পরিকল্পনা দেখাবে।</p></div><div class="stage mini" style="width:80px"><div class="sc">'+dbHtml()+'</div></div></div></div>';
   h+='<div class="card"><div class="g2"><div><label>এখনকার ওজন (কেজি)</label><input id="gl_s" inputmode="decimal" value="'+esc(g.start||w||'')+'"></div><div><label>কত কেজি বাড়াবেন</label><input id="gl_g" inputmode="decimal" value="'+esc(dg)+'" oninput="goalPreview()"></div></div>'+
   '<label>কত দিনে</label><div class="chips">'+[[56,'৮ সপ্তাহ'],[84,'৩ মাস'],[120,'৪ মাস'],[180,'৬ মাস'],[270,'৯ মাস']].map(function(x){return '<button class="chip" data-d="'+x[0]+'" onclick="$(\'gl_d\').value='+x[0]+';goalPreview()">'+x[1]+'</button>';}).join('')+'</div><input id="gl_d" inputmode="numeric" value="'+esc(dd)+'" oninput="goalPreview()"><p class="mu sm">দিনের সংখ্যা। '+(sug?'আপনার উচ্চতায় প্রস্তাবিত ওজন প্রায় '+n1(sug)+' কেজি।':'')+'</p><div id="gl_prev"></div>'+
   '<button class="btn full" onclick="saveGoal()">এই লক্ষ্য রাখুন</button>'+(S.goal?'<p class="mu sm">শুরু: '+fmtDate(S.goal.startDate)+'। নতুন করে রাখলে আজ থেকে নতুন হিসাব শুরু হবে।</p>':'')+'</div>';
