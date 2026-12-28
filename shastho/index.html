@@ -663,7 +663,7 @@ function pg_learn(){
 }
 function pg_settings(){
   var p=S.profile,T=tg(),L=S.lim;
-  var h='<div class="card"><h2>আপনার তথ্য</h2><p class="sm">'+esc(p.name||'')+' · জন্ম '+B(p.birthYear)+' · উচ্চতা '+B(p.heightCm)+' সেমি</p><button class="btn s sec" onclick="go(\'setup\',\'settings\')">তথ্য বদলান</button></div>';
+  var h='<div class="card"><h2>আপনার তথ্য</h2><p class="sm">'+[p.name?esc(p.name):'','জন্ম '+B(p.birthYear),'উচ্চতা '+B(p.heightCm)+' সেমি'].filter(Boolean).join(' · ')+'</p><button class="btn s sec" onclick="go(\'setup\',\'settings\')">তথ্য বদলান</button></div>';
   h+='<div class="card"><h2>লক্ষ্য</h2><label>লক্ষ্য ওজন (কেজি)</label><input id="g_w" inputmode="decimal" value="'+esc(p.goalKg||'')+'"><p class="mu sm">প্রস্তাব: '+B(Core.suggestGoal(p)||'')+' কেজি। ডাক্তারের সাথে মিলিয়ে নিন।</p>'+
   '<label>দিনে বাড়তি ক্যালরি</label><select id="g_s">'+[300,400,500].map(function(v){return '<option'+(+p.surplus===v?' selected':'')+' value="'+v+'">'+B(v)+'</option>';}).join('')+'</select>'+
   '<label>প্রোটিন (গ্রাম প্রতি কেজি)</label><select id="g_p">'+[1.0,1.2,1.3,1.4,1.6].map(function(v){return '<option'+(+p.ppk===v?' selected':'')+' value="'+v+'">'+B(v)+'</option>';}).join('')+'</select><p class="mu sm">কিডনির সমস্যা থাকলে প্রোটিন কতটা খাবেন, ডাক্তারকে জিজ্ঞেস করুন।</p>'+
