@@ -135,6 +135,9 @@ function playNext() {
   audio.play().catch(() => {});
 }
 function speak(text, code) {
+  try { speakNow(text, code); } catch (e) { console.warn(e); }
+}
+function speakNow(text, code) {
   if (!text) return;
   stopSpeak();
   const v = 'speechSynthesis' in window ? voiceFor(code) : null;
@@ -176,12 +179,12 @@ async function fromMe(text) {
     const r = await translate(text, 'bn', S.lang);
     const p = pron(r.text, S.lang) || r.rom;
     setThem(r.text, '');
-    setMe(text, r.text, L().bn + 'য় বলা হলো', p);
+    setMe(text, r.text, L().bn + ' ভাষায় বলা হলো', p);
     last = { me: text, them: r.text, p };
     addHist({ who: 'me', src: text, dst: r.text, p, lang: S.lang, t: Date.now() });
     if (S.autoThem) speak(r.text, S.lang);
     if (S.back) {
-      google(r.text, S.lang, 'bn').then(b => { if (last && last.them === r.text) setMe(text, r.text, L().bn + 'য় বলা হলো', p, b.text); }).catch(() => {});
+      google(r.text, S.lang, 'bn').then(b => { if (last && last.them === r.text) setMe(text, r.text, L().bn + ' ভাষায় বলা হলো', p, b.text); }).catch(() => {});
     }
   } catch (e) { console.warn(e); toast('অনুবাদ হলো না। ইন্টারনেট চালু আছে কিনা দেখুন।'); }
   busy(false);
@@ -192,7 +195,7 @@ async function fromThem(text) {
   try {
     const r = await translate(text, S.lang, 'bn');
     const p = pron(text, S.lang);
-    setMe(r.text, text, 'ওনি ' + L().bn + 'য় বললেন', p);
+    setMe(r.text, text, 'ওনি ' + L().bn + ' ভাষায় বললেন', p);
     last = { me: r.text, them: text, p };
     addHist({ who: 'them', src: text, dst: r.text, p, lang: S.lang, t: Date.now() });
     if (S.autoMe) speak(r.text, 'bn');
@@ -289,7 +292,7 @@ async function drawPhrases() {
     }
     b.onclick = () => {
       close('sPh');
-      setThem(tg[i], ''); setMe(it[0], tg[i], L().bn + 'য় বলা হলো', p);
+      setThem(tg[i], ''); setMe(it[0], tg[i], L().bn + ' ভাষায় বলা হলো', p);
       last = { me: it[0], them: tg[i], p };
       addHist({ who: 'me', src: it[0], dst: tg[i], p, lang: S.lang, t: Date.now() });
       speak(tg[i], S.lang);
