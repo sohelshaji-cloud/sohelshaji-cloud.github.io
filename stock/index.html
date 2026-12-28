@@ -54,7 +54,8 @@ a{color:var(--b)}
 .src{font-size:13px;color:var(--mu)}
 table.cal{border-collapse:collapse;width:100%;font-size:12px}
 table.cal th,table.cal td{border:1px solid var(--ln);padding:3px 2px;text-align:center}
-table.cal td.n{text-align:left;padding-left:6px;white-space:nowrap;font-size:13px;cursor:pointer}
+table.cal td.n{text-align:left;padding-left:6px;font-size:13px;cursor:pointer;min-width:84px;max-width:110px;line-height:1.25}
+table.cal th,table.cal td:not(.n){min-width:22px}
 table.cal td.k{background:#86efac}
 table.cal td.s{background:#fdba74}
 table.cal td.ks{background:linear-gradient(135deg,#86efac 50%,#fdba74 50%)}
