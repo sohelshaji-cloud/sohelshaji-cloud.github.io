@@ -49,6 +49,8 @@ button:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
 .mic span{position:absolute;bottom:-20px;font-size:12px;color:#fff;white-space:nowrap;font-weight:600}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,216,77,.7)}100%{box-shadow:0 0 0 22px rgba(255,216,77,0)}}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.raw{font-size:14px;opacity:.8}
+.tip{background:#ffd84d;color:#3b2c00;font-weight:700;font-size:15px;border-radius:12px;padding:10px 12px;text-align:left}
 .busy{position:absolute;right:16px;top:14px;font-size:14px;background:rgba(0,0,0,.25);padding:4px 10px;border-radius:99px;display:none}
 .busy.show{display:block}
 /* নিচ থেকে ওঠা পাতা */
@@ -125,10 +127,12 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:16px}
     <button class="ic" id="bSet" aria-label="সেটিংস"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="say">
+    <div class="raw" id="meRaw" hidden></div>
     <div class="big" id="meText">মাঝের বোতাম চেপে বাংলায় বলুন</div>
     <div class="pron" id="mePron" hidden></div>
     <div class="back" id="meBack" hidden></div>
   </div>
+  <button class="tip" id="aiTip" hidden>অনুবাদ ঠিক আসছে না? AI চালু করুন, ভুল বললেও বুঝে নেবে</button>
   <div class="busy" id="busy">অনুবাদ হচ্ছে…</div>
 </section>
 
@@ -187,9 +191,12 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:16px}
     <div class="sw"><input type="checkbox" id="setBack"><label for="setBack">ফেরত অনুবাদ দেখাবে (ঠিক বুঝল কিনা যাচাই)</label></div>
     <label class="f" for="setRate">কথা বলার গতি</label>
     <select id="setRate"><option value="0.75">ধীরে</option><option value="0.9">একটু ধীরে</option><option value="1">স্বাভাবিক</option></select>
-    <label class="f" for="setKey">উন্নত AI অনুবাদ (ইচ্ছা হলে)</label>
+    <label class="f" for="setKey">AI অনুবাদ: ভুল বা এলোমেলো বললেও বুঝে নেয়</label>
     <input id="setKey" type="password" autocomplete="off" placeholder="Gemini চাবি এখানে বসান">
-    <p class="note">চাবি না দিলেও অ্যাপ পুরোপুরি চলে, Google অনুবাদ দিয়ে। Google AI Studio থেকে নিজের বিনামূল্যের Gemini চাবি বসালে অনুবাদ আরও স্বাভাবিক আর ভদ্র হয়, আগের কথা মিলিয়ে বোঝে, আর ছবির লেখা আরও ভালো পড়ে। চাবি শুধু এই ফোনেই থাকে।</p>
+    <p class="note">AI চালু থাকলে আগের কথা মিলিয়ে আপনি আসলে কী বলতে চেয়েছেন সেটা বুঝে গুছিয়ে নেয়, তারপর ভদ্র ভাষায় অনুবাদ করে। ছবির লেখাও ভালো পড়ে। চাবি ছাড়া শুধু Google অনুবাদ চলে, যা হুবহু শব্দ ধরে অনুবাদ করে।</p>
+    <p class="note"><b>বিনামূল্যের চাবি পেতে:</b> ১. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> খুলুন, নিজের Gmail দিয়ে ঢুকুন। ২. "Create API key" চাপুন। ৩. চাবিটা কপি করে উপরের ঘরে বসান। ৪. "চাবি পরীক্ষা" চাপুন, তারপর "সংরক্ষণ"। চাবি শুধু এই ফোনেই থাকে, কাউকে পাঠাবেন না।</p>
+    <div class="btns"><button class="btn alt" id="setTest">চাবি পরীক্ষা</button></div>
+    <p class="note" id="setTestOut"></p>
     <div class="btns"><button class="btn" id="setSave">সংরক্ষণ</button></div>
     <p class="note" id="verTxt"></p>
   </div>

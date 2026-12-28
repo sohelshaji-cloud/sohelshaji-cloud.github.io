@@ -1,6 +1,6 @@
 /* অনুবাদ সাথী — মুখোমুখি কথা বলার অনুবাদ অ্যাপ */
 {
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const $ = id => document.getElementById(id);
 
 // সামনের মানুষের ভাষা। sr = কথা শোনার ভাষা কোড, ocr = ছবির লেখা পড়ার ভাষা
@@ -76,13 +76,18 @@ function langName(code) {
   return m[code] || code;
 }
 
+let aiErr = '';
 async function gemini(parts, json) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
     method: 'POST', signal: withTimeout(20000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
     body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: Object.assign({ temperature: 0.2 }, json ? { responseMimeType: 'application/json' } : {}) })
   });
-  if (!r.ok) throw new Error('gemini ' + r.status);
+  if (!r.ok) {
+    aiErr = r.status === 429 ? 'আজকের বিনামূল্যের AI সীমা শেষ, একটু পরে আবার চলবে' :
+      (r.status === 400 || r.status === 401 || r.status === 403) ? 'AI চাবিটা ঠিক নয়, সেটিংসে আবার বসান' : 'AI এখন উত্তর দিচ্ছে না';
+    throw new Error('gemini ' + r.status);
+  }
   const j = await r.json();
   const t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   const out = t.map(p => p.text || '').join('').trim();
@@ -90,21 +95,28 @@ async function gemini(parts, json) {
   return out;
 }
 
+// AI: ভুল বা এলোমেলো কথা থেকে আসল কথা বুঝে গুছিয়ে নেয়, তারপর অনুবাদ করে
 async function aiTranslate(text, sl, tl) {
-  const ctx = hist.slice(-4).map(h => (h.who === 'me' ? 'Bangladeshi person' : 'Other person') + ': ' + h.src + ' => ' + h.dst).join('\n');
-  const prompt = 'You are a live interpreter helping a Bangladeshi family talk face to face with a ' + langName(S.lang) +
-    ' speaker. Translate the ' + langName(sl) + ' text below into natural, everyday spoken ' + langName(tl) + '.' +
-    (tl === 'ko' ? ' Use polite 해요체 (or 합니다체 for formal places like hospitals and offices).' : '') +
-    ' The text came from speech recognition and may have small mistakes: translate what the speaker most likely meant.' +
-    ' Keep names, numbers and amounts exactly. Reply with the translation only, no notes, no quotes.' +
-    (ctx ? '\n\nRecent conversation for context:\n' + ctx : '') + '\n\nText:\n' + text;
-  return { text: await gemini([{ text: prompt }]), rom: '' };
+  const ctx = hist.slice(-6).map(h => (h.who === 'me' ? 'Bangladeshi person' : 'Other person') + ': ' + (h.who === 'me' ? h.src : h.dst) + ' / ' + (h.who === 'me' ? h.dst : h.src)).join('\n');
+  const prompt = 'You are an expert live interpreter. A Bangladeshi family living abroad is talking face to face with a ' + langName(S.lang) +
+    ' speaker using a phone. The ' + langName(sl) + ' input below came from speech recognition or quick typing. The speaker may have misspoken, used a wrong or half word, mixed in English or ' + langName(S.lang) + ' words, repeated themselves, left the sentence unfinished, or the recognizer may have misheard similar-sounding words.\n' +
+    'Step 1: work out what the speaker most likely meant, using the conversation so far and common sense about the situation (hospital, shop, school, office, transport, home).\n' +
+    'Step 2: write that intended message clearly and correctly in ' + langName(sl) + ' ("meant"). Fix mistakes and order, but do not add facts that were not said.\n' +
+    'Step 3: translate "meant" into natural, everyday spoken ' + langName(tl) + ' that a native speaker would really say ("translation").' +
+    (tl === 'ko' ? ' Use polite 해요체; use 합니다체 for hospitals, offices and officials.' : '') +
+    ' Keep names, numbers, dates and amounts exactly.\n' +
+    'If you truly cannot tell what was meant, still give your best guess, and put a very short question in Bengali for the Bangladeshi user in "unclear"; otherwise "unclear" is "".\n' +
+    'Return only JSON: {"meant": string, "translation": string, "unclear": string}' +
+    (ctx ? '\n\nConversation so far (oldest first):\n' + ctx : '') + '\n\nInput (' + langName(sl) + '):\n' + text;
+  const j = JSON.parse(await gemini([{ text: prompt }], true));
+  if (!j.translation) throw new Error('no translation');
+  return { text: String(j.translation).trim(), meant: String(j.meant || '').trim(), unclear: String(j.unclear || '').trim(), rom: '', ai: true };
 }
 
 async function translate(text, sl, tl) {
   if (S.key) {
     try { return await aiTranslate(text, sl, tl); }
-    catch (e) { console.warn(e); toast('AI অনুবাদ পাওয়া গেল না, Google অনুবাদ দেখাচ্ছি'); }
+    catch (e) { console.warn(e); toast((aiErr || 'AI অনুবাদ পাওয়া গেল না') + '। এবার Google অনুবাদ দেখাচ্ছি।', 5000); aiErr = ''; }
   }
   return google(text, sl, tl);
 }
@@ -157,8 +169,10 @@ function setThem(text, hint) {
   t.classList.toggle('ko', true);
   $('themHint').textContent = hint == null ? '' : hint;
 }
-function setMe(text, other, otherLabel, p, back) {
+function setMe(text, other, otherLabel, p, back, raw) {
   $('meText').textContent = text || '';
+  const rw = $('meRaw');
+  if (raw) { rw.textContent = raw; rw.hidden = false; } else rw.hidden = true;
   const box = $('mePron');
   box.textContent = '';
   if (other) {
@@ -168,36 +182,43 @@ function setMe(text, other, otherLabel, p, back) {
     box.hidden = false;
   } else box.hidden = true;
   const b = $('meBack');
-  if (back) { b.textContent = 'ফেরত অনুবাদ: ' + back; b.hidden = false; } else b.hidden = true;
+  if (back) { b.textContent = back; b.hidden = false; } else b.hidden = true;
 }
 let last = null; // শেষ কথা: আবার শোনানোর জন্য
 function addHist(h) { hist.push(h); if (hist.length > 200) hist = hist.slice(-200); save('onubad.hist', hist); }
+function same(a, b) { const n = x => (x || '').replace(/[\s.,!?।'"-]/g, ''); return n(a) === n(b); }
+function aiTip() { $('aiTip').hidden = !!S.key; }
 
 async function fromMe(text) {
-  setMe(text); busy(true);
+  setMe(text); busy(true, S.key ? 'বুঝে অনুবাদ করছি…' : 'অনুবাদ হচ্ছে…');
   try {
     const r = await translate(text, 'bn', S.lang);
+    const meant = r.meant || text;
+    const raw = r.meant && !same(r.meant, text) ? 'আপনি বলেছিলেন: ' + text : '';
     const p = pron(r.text, S.lang) || r.rom;
+    const lbl = L().bn + ' ভাষায় বলা হলো';
     setThem(r.text, '');
-    setMe(text, r.text, L().bn + ' ভাষায় বলা হলো', p);
-    last = { me: text, them: r.text, p };
-    addHist({ who: 'me', src: text, dst: r.text, p, lang: S.lang, t: Date.now() });
-    if (S.autoThem) speak(r.text, S.lang);
-    if (S.back) {
-      google(r.text, S.lang, 'bn').then(b => { if (last && last.them === r.text) setMe(text, r.text, L().bn + ' ভাষায় বলা হলো', p, b.text); }).catch(() => {});
+    setMe(meant, r.text, lbl, p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : '', raw);
+    last = { me: meant, them: r.text, p };
+    addHist({ who: 'me', src: meant, dst: r.text, p, lang: S.lang, t: Date.now() });
+    if (S.autoThem && !r.unclear) speak(r.text, S.lang);
+    if (S.back && !r.unclear) {
+      google(r.text, S.lang, 'bn').then(b => { if (last && last.them === r.text) setMe(meant, r.text, lbl, p, 'ফেরত অনুবাদ: ' + b.text, raw); }).catch(() => {});
     }
   } catch (e) { console.warn(e); toast('অনুবাদ হলো না। ইন্টারনেট চালু আছে কিনা দেখুন।'); }
   busy(false);
 }
 
 async function fromThem(text) {
-  setThem(text, ''); busy(true);
+  setThem(text, ''); busy(true, S.key ? 'বুঝে অনুবাদ করছি…' : 'অনুবাদ হচ্ছে…');
   try {
     const r = await translate(text, S.lang, 'bn');
-    const p = pron(text, S.lang);
-    setMe(r.text, text, 'ওনি ' + L().bn + ' ভাষায় বললেন', p);
-    last = { me: r.text, them: text, p };
-    addHist({ who: 'them', src: text, dst: r.text, p, lang: S.lang, t: Date.now() });
+    const said = r.meant || text;
+    if (r.meant) setThem(said, '');
+    const p = pron(said, S.lang);
+    setMe(r.text, said, 'ওনি ' + L().bn + ' ভাষায় বললেন', p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : '');
+    last = { me: r.text, them: said, p };
+    addHist({ who: 'them', src: said, dst: r.text, p, lang: S.lang, t: Date.now() });
     if (S.autoMe) speak(r.text, 'bn');
   } catch (e) { console.warn(e); toast('অনুবাদ হলো না। ইন্টারনেট চালু আছে কিনা দেখুন।'); }
   busy(false);
@@ -440,6 +461,17 @@ $('camPick').onclick = () => $('camFile2').click();
 $('camFile').onchange = e => { handleImage(e.target.files[0]); e.target.value = ''; };
 $('camFile2').onchange = e => { handleImage(e.target.files[0]); e.target.value = ''; };
 $('bSet').onclick = () => { fillSettings(); open('sSet'); };
+$('aiTip').onclick = () => { fillSettings(); open('sSet'); setTimeout(() => $('setKey').scrollIntoView({ block: 'center' }), 100); };
+$('setTest').onclick = async () => {
+  const k = $('setKey').value.trim(), out = $('setTestOut');
+  if (!k) { out.textContent = 'আগে চাবিটা বসান।'; return; }
+  const old = S.key; S.key = k; out.textContent = 'পরীক্ষা করছি…';
+  try {
+    const r = await aiTranslate('আমি কালকে হাসপাতাল যাবো না মানে যেতে পারবো না, আমার মেয়ের স্কুলের মিটিং আছে', 'bn', 'ko');
+    out.textContent = 'চাবি ঠিক আছে। পরীক্ষা: ' + r.text + '  —  সংরক্ষণ চাপুন।';
+  } catch (e) { out.textContent = aiErr || 'চাবি কাজ করছে না। ঠিকমতো কপি হয়েছে কিনা দেখুন।'; aiErr = ''; }
+  S.key = old;
+};
 $('setSave').onclick = () => {
   const old = S.lang;
   S.lang = $('setLang').value; S.flip = $('setFlip').checked; S.autoThem = $('setAutoThem').checked;
@@ -447,12 +479,12 @@ $('setSave').onclick = () => {
   S.key = $('setKey').value.trim();
   save('onubad.set', S);
   if (old !== S.lang) { last = null; setMe('মাঝের বোতাম চেপে বাংলায় বলুন'); }
-  applySettings(); close('sSet'); toast('সংরক্ষণ হয়েছে');
+  applySettings(); aiTip(); close('sSet'); toast(S.key ? 'সংরক্ষণ হয়েছে। এখন AI বুঝে অনুবাদ করবে।' : 'সংরক্ষণ হয়েছে');
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake === null && rec) keepAwake(); });
 
 // ---------- শুরু ----------
-applySettings();
+applySettings(); aiTip();
 if (!SR) toast('কথা বলে অনুবাদের জন্য ফোনের Chrome দিয়ে খুলুন।', 6000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
