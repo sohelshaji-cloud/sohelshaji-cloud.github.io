@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">অটো জমা</string>
+    <string name="a11y_desc">অটো জমা আপনার Chrome-এ শুধু আপনার শেখানো বাটনগুলো চাপে। জমা বাটন চাপে শুধু আপনি নিজে "জমা দিন" চাপলে। এটা শুধু Chrome-এর পেজ পড়ে, অন্য কোনো অ্যাপ নয়।</string>
+</resources>
