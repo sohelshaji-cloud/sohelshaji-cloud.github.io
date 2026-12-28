@@ -206,7 +206,12 @@ class Wizard {
             while (j < p.units.size() && !u.ctx.isEmpty() && u.ctx.equals(p.units.get(j).ctx)) j++;
             int n = j - i;
             boolean shortAll = true;
-            for (int k = i; k < j; k++) if (p.units.get(k).label.length() > 14) shortAll = false;
+            for (int k = i; k < j; k++) {
+                String lb = p.units.get(k).label;
+                if (lb.length() > 14) shortAll = false;
+                // a list of places to go (지게차 1호기 점검 ▸) is a way to the next page, not an answer
+                if (lb.matches(".*[▸▶►›»→>].*")) shortAll = false;
+            }
             if (!u.ctx.isEmpty() && n >= 2 && n <= 12 && shortAll) {
                 Question q = new Question();
                 q.ctx = u.ctx;
