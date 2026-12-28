@@ -1,6 +1,6 @@
 /* অনুবাদ সাথী — মুখোমুখি কথা বলার অনুবাদ অ্যাপ */
 {
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const $ = id => document.getElementById(id);
 
 // সামনের মানুষের ভাষা। sr = কথা শোনার ভাষা কোড, ocr = ছবির লেখা পড়ার ভাষা
