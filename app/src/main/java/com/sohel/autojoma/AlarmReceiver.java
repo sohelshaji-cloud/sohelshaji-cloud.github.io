@@ -31,6 +31,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (t == null) return;
         Scheduler.schedule(c, t); // tomorrow
         A11yGuard.checkAtAlarm(c);
+        android.util.Log.i("AJ", "alarm: " + id + " day=" + t.optString("alarmDay") + " auto=" + WebRunner.autoOn(t));
         if (!t.optBoolean("enabled", true)) return;
         if (today().equals(t.optString("alarmDay"))) return; // an earlier alarm already took care of it today
         // Android may deliver alarms of the same minute several minutes apart while the phone sleeps,
@@ -92,6 +93,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         next[0] = () -> {
             if (i[0] >= q.size()) { try { if (wl.isHeld()) wl.release(); } catch (Exception ignored) {} allDone.run(); return; }
             JSONObject o = q.get(i[0]++);
+            android.util.Log.i("AJ", "web queue: " + o.optString("id"));
             WebRunner.submit(app, o, "alarm", () -> new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(next[0], 500));
         };
         next[0].run();

@@ -834,7 +834,8 @@ def web_cycle():
     dbg('cancelall')
     clear_logs()
     dbg('alarm', id='decl-web')
-    l = ajlog('declaration page, tap only', 60)
+    l = ajlog('declaration page, tap only', 150)
+    say('  AJ log:', ' || '.join(adb('logcat', '-d', '-v', 'raw', '-s', 'AJ:I', t=60).splitlines()[-12:]))
     time.sleep(3)
     out = sh('dumpsys notification --noredact')
     tapnote = 'Declaration test — আজকের জমা' in out
