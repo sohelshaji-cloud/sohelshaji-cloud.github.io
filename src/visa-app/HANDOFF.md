@@ -34,6 +34,7 @@ These come from real mistakes in this folder. Follow them every session.
 ## ৩. পরের কাজ (NEXT TASKS — in order)
 - [x] **CH1. Hermes: worker v11 deploy — DONE (2026-12-23 KST, Version ID `f273bcd3-988c-4499-a7d6-a7ed1300cd62`)** (HERMES_TASK.md) — the 5.0.0 chat needs it.
 - [x] **CH1b. Hermes: worker v12 deploy — DONE (2026-12-23 KST, Version ID `54062786-0731-463c-9f9c-a2f1bc78e30b`)** (HERMES_TASK.md) — fixes lost chat turns.
+- [ ] **CH1c. Hermes: worker v13 deploy** (HERMES_TASK.md).
 - [ ] **CH2. Sohel: 5.0.0 phone run of the chat** — E-7-4 chat, one "তালিকায় নেই" request (e.g. NID সংশোধন); read the answers, tune `SVC` rules / prompt in worker.js.
 - [ ] **CH3. Stage 2 (ask Sohel first)** — stuck page hand-over + route learning; recipes in KV with admin approval; checker AI before submit.
 - [ ] **A. আসল ফোনে ৪.৭.২ পরীক্ষা** — Sohel installs `_transfer/VisaSohayok-4.7.2.apk`; test 📁 কাগজপত্র, 🔑 লগইন, ⚡ সব তথ্য, 🗺️ ট্র্যাকিং, ই-পাসপোর্ট, E-7-4 আয়ের সনদ (홈택스) and TOPIK. Write results in the log.
@@ -61,6 +62,10 @@ These come from real mistakes in this folder. Follow them every session.
 - Later: record & replay, 정부24 batch, more recipes.
 
 ## ৪. কাজের খাতা (log — newest first)
+
+### 2026-12-28 KST · Claude · worker v13 (server only) — chat retry, failure notes, /chatstats
+Asked by Sohel ("অনেক কাজ বাকি সব কাজ সমাধান করো"). Checked first: `/reports` has nothing newer than 2026-12-09, so no phone run of 4.9.x / 5.0.x has reported since — every task that needs the phone (CH2, A, B3, D, J6, F2) and K (needs the real pages) is still waiting for a phone run, not for code. CH3 and C wait for Sohel's decisions (they change the hidden-site rule / the fee step). Done now, server only: `/chat` retries once on an unreadable model answer (the 502 seen on 23 Dec), a twice-failed turn leaves a `/reports` note (`chat:<svc> step N`, no words), prompt rule "fixed answers → always a choices card, the first greeting too", `GET /chatstats` (counts per service: chats, done, steps, last; no words) so a phone run can be seen without asking. Tested with a fake model + fake KV: bad first answer → second used (200); two bad → 502 + one report; stats counted. `~/visa-ai/worker.js` = v13 (v12 backup `worker.js.bak-20261228-v12`), waiting for Hermes' deploy.
+
 
 ### 2026-12-23 10:20 KST · Claude · 5.0.2 (versionCode 46) — live chat checked on worker v12
 Live test after Hermes' v12 deploy (health 12), real model: E-7-4 chat kept every answer in 4 fast turns (visa → 4 years → company → no TOPIK → step 2, asks for the passport); NID chat asked the right papers (birth registration + SSC); open chat with "এনআইডিতে জন্মতারিখ ভুল" → `switch: nid`. Two faults, fixed in the app only (no server change): (1) the open chat's first turn with nothing said made the model guess a service ("ভিসার মেয়াদ বাড়ানো") → the open chat now starts with the app's own question, no server call; (2) one first call returned `error: ai` (model JSON not readable) → the app retries once quietly. Also: after a `switch`, the person's request is carried into the new service's chat. Browser test against the LIVE server: open chat → request → moved to NID chat with the request, no page errors. Published 5.0.2 (signed in the cloud, cert 847e44bd…77c3). Server idea for later: retry once inside /chat when the model's JSON is unreadable; the e74 greeting sometimes comes without tap answers.

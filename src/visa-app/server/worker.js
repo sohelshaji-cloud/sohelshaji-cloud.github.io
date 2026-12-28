@@ -1,4 +1,4 @@
-/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 12 (chat: the phone sends the conversation, KV only for resume; v11 is live until Hermes deploys this).
+/* Labonno Visa AI server (Cloudflare Worker "visa-ai") — version 13 (chat: one retry on an unreadable answer, failures noted in /reports, /chatstats; v12 is live until Hermes deploys this).
    Copied back from Cloudflare on 2026-12-08 (it is the bundled form Cloudflare keeps; logic unchanged).
    Endpoints: /health  /check (one document vs E-7-4 rules)  /act (next step on a hidden site)
               /why (why the hidden autopilot stopped, in Bengali)  /doc (read one paper once, for 📁 কাগজপত্র)
@@ -668,7 +668,7 @@ Facts the app knows: ${JSON.stringify(facts)}.
 Logins already saved in the phone's safe: ${saved.length ? saved.join(", ") : "none"}.
 How to talk:
 - Simple Bengali (বাংলা script) for a factory worker; short: at most 3 short sentences per reply. Explain any Korean word in Bengali. Call the residence card "এলিয়েন রেজিস্ট্রেশন কার্ড", never "ARC".
-- Ask ONE question at a time, and give tap answers whenever the answer is a choice.
+- Ask ONE question at a time. Whenever the answer is one of a few (visa type, yes/no, how many years, which paper), ALWAYS add a choices card with those answers — also in the very first greeting.
 - Never ask for or repeat a password, full passport/registration/NID number, card number or OTP. For a website login, give a "login" card — the person types it into the phone's safe screen, never into the chat.
 - Never invent fees, dates, quotas or office rules that are not in the checked rules. If unsure, say it must be checked and name the official site.
 - Captcha, identity approval (본인인증 / NID Wallet face scan), fee payment and the final submit are always done by the person. The app never says an application is approved: say "জমা হয়েছে, সিদ্ধান্ত দেবে সরকার".
@@ -720,8 +720,8 @@ async function chat(req, env) {
   if (!said && !ev && t.msgs.length) return json(req, { task: t.id, svc: s.id, step: t.step, steps: s.steps, msgs: t.msgs.slice(-30) });
   const history = t.msgs.slice(-24).map((m) => ({ role: m.r === "a" ? "assistant" : "user", content: m.r === "e" ? "[app event] " + m.x : m.r === "a" ? JSON.stringify({ reply_bn: m.x }) : m.x }));
   if (!history.length) history.push({ role: "user", content: "[app event] the person opened this service's chat; greet in one line (আসসালামু আলাইকুম), say how many steps, ask the first question" });
-  let out;
-  try {
+  let out = null;
+  for (let attempt = 0; attempt < 2 && !(out && typeof out.reply_bn === "string"); attempt++) try {
     const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", "HTTP-Referer": "https://sohelshaji-cloud.github.io/visa/", "X-Title": "Labonno Visa Chat" },
@@ -730,7 +730,11 @@ async function chat(req, env) {
     const j = await r.json();
     out = parseJson(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
   } catch (e) { out = null; }
-  if (!out || typeof out.reply_bn !== "string") return json(req, { error: "ai", task: t.id }, 502);
+  if (!out || typeof out.reply_bn !== "string") {
+    /* two unreadable answers: keep a note for the developer (no words of the person, only where it failed) */
+    if (env.VISA_REPORTS) { const at = new Date().toISOString(); try { await env.VISA_REPORTS.put("r:" + at.replace(/[-:.]/g, "") + "-chat", JSON.stringify({ at, ver: "chat", site: "chat", where: "chat:" + s.id + " step " + t.step, why: "model answer unreadable twice", history: "", url: "", seen: null }), { expirationTtl: 60 * 60 * 24 * 60 }); } catch (e) { } }
+    return json(req, { error: "ai", task: t.id }, 502);
+  }
   const reply = maskIds(out.reply_bn).slice(0, 700);
   const cards = cleanCards(s, out.cards);
   const step = Math.min(Math.max(parseInt(out.step, 10) || t.step, 1), s.steps.length);
@@ -742,6 +746,23 @@ async function chat(req, env) {
   return json(req, { task: t.id, svc: s.id, reply_bn: reply, cards, step, steps: s.steps, done: t.done, switch: sw });
 }
 __name(chat, "chat");
+/* how the chats are going (for the developer): counts per service, furthest step, finished, last time — no words */
+async function chatStats(req, env) {
+  if (!env.VISA_REPORTS) return json(req, { error: "no store" }, 500);
+  const keys = []; let cursor;
+  do { const l = await env.VISA_REPORTS.list({ prefix: "t:", cursor }); keys.push(...l.keys.map((k) => k.name)); cursor = l.list_complete ? null : l.cursor; } while (cursor && keys.length < 1000);
+  const by = {};
+  for (const k of keys.slice(-200)) {
+    let t; try { t = JSON.parse(await env.VISA_REPORTS.get(k)); } catch (e) { t = null; }
+    if (!t) continue;
+    const b = by[t.svc] = by[t.svc] || { chats: 0, done: 0, steps: {}, last: 0, turns: 0 };
+    b.chats++; if (t.done) b.done++; b.steps[t.step] = (b.steps[t.step] || 0) + 1; b.turns += (t.msgs || []).filter((m) => m.r === "u").length;
+    b.last = Math.max(b.last, t.updated || t.created || 0);
+  }
+  for (const v of Object.values(by)) v.last = v.last ? new Date(v.last).toISOString() : null;
+  return json(req, { version: 13, tasks: keys.length, read: Math.min(keys.length, 200), services: by });
+}
+__name(chatStats, "chatStats");
 async function taskRead(req, env, url) {
   const t = await taskGet(env, url.searchParams.get("id"));
   if (!t) return json(req, { error: "no task" }, 404);
@@ -754,13 +775,14 @@ var worker_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 12, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
+    if (url.pathname === "/" || url.pathname === "/health") return json(req, { ok: true, version: 13, service: "labonno-visa-ai", model: env.MODEL || DEFAULT_MODEL, key: !!env.OPENROUTER_API_KEY });
     if (req.headers.get("X-App-Key") !== (env.APP_KEY || "labonno-visa-v1")) return json(req, { error: "not allowed" }, 403);
     /* the stuck-notes do not need the AI key or the model */
     if (req.method === "POST" && url.pathname === "/report") return reportPost(req, env);
     if (url.pathname === "/reports") return reportsList(req, env);
-    if (url.pathname === "/services") return json(req, { version: 12, services: svcList() });
+    if (url.pathname === "/services") return json(req, { version: 13, services: svcList() });
     if (url.pathname === "/task") return taskRead(req, env, url);
+    if (url.pathname === "/chatstats") return chatStats(req, env);
     if (!env.OPENROUTER_API_KEY) return json(req, { error: "OPENROUTER_API_KEY is not set" }, 500);
     if (req.method === "POST" && url.pathname === "/chat") return chat(req, env);
     if (req.method === "POST" && url.pathname === "/check") return check(req, env);

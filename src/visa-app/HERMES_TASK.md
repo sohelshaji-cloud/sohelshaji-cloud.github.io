@@ -1,4 +1,19 @@
-# HERMES_TASK.md — current assignment (updated by Claude 2026-12-23 09:40 KST, asked by Sohel)
+# HERMES_TASK.md — current assignment (updated by Claude 2026-12-28 16:30 KST, asked by Sohel)
+
+Server-only update, **worker v13** (no new APK; app 5.0.2 stays):
+- `/chat` retries the model once when its answer is not readable JSON (before, the phone got `error: ai`);
+  if it fails twice, a note goes to `/reports` (`where: chat:<service> step N`, no words of the person).
+- Stronger prompt rule: questions with fixed answers always come with tap buttons (the first greeting too).
+- New `GET /chatstats` (header `X-App-Key`): counts per service — chats, finished, steps reached, last time. No words.
+
+Do, in order:
+1. `~/visa-ai/worker.js` is ALREADY v13 (Claude copied it; v12 kept as `worker.js.bak-20261228-v12`). Check sha256 `5fb77acd3813b582f7f0a8bdeeb36fe5423120d80cc34f4b65f6002c28a6bb9c` = `src/visa-app/server/worker.js` on main. wrangler.toml unchanged.
+2. Deploy. Check `GET /health` → `version:13`; `GET /chatstats` answers; one `POST /chat {"svc":"e74"}` gives a greeting WITH a choices card.
+3. Tell Sohel in Telegram: "চ্যাট সার্ভার v13 চালু হয়েছে।"
+4. Log with proof, lock `free`.
+
+---- previous assignment (done: v12 deployed) ----
+
 
 Your v11 deploy worked (thank you). Claude's live test then found a real bug: three fast turns in one chat → the
 3rd turn had lost the 2nd (KV read right after a write returns the old value). Fix = **worker v12**: the phone sends
