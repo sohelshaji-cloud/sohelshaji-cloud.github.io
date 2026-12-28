@@ -211,6 +211,8 @@ class Wizard {
                 if (lb.length() > 14) shortAll = false;
                 // a list of places to go (지게차 1호기 점검 ▸) is a way to the next page, not an answer
                 if (lb.matches(".*[▸▶►›»→>].*")) shortAll = false;
+                // a group with the page's submit button (점검 완료, 제출) is never an answer: teaching must not press it
+                if (looksSubmit(lb)) shortAll = false;
             }
             if (!u.ctx.isEmpty() && n >= 2 && n <= 12 && shortAll) {
                 Question q = new Question();
