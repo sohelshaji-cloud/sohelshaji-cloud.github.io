@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>পণ্য স্টক গবেষণা</title>
+<style>
+:root{--g:#166534;--g2:#dcfce7;--o:#c2410c;--o2:#ffedd5;--r:#b91c1c;--r2:#fee2e2;--b:#1e3a8a;--bg:#f6f7f4;--card:#fff;--tx:#1c1917;--mu:#57534e;--ln:#e7e5e4}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans Bengali","Hind Siliguri","SolaimanLipi",system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.55;padding-bottom:76px}
+header{background:var(--g);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{padding:12px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--ln);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 2px 9px;font:inherit;font-size:12px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--g);font-weight:700}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+h2{font-size:17px;margin:4px 0 10px}
+h3{font-size:15px;margin:14px 0 6px}
+.mu{color:var(--mu);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#f5f5f4;color:var(--mu);border:1px solid var(--ln)}
+.pill.g{background:var(--g2);color:var(--g);border-color:#bbf7d0}
+.pill.o{background:var(--o2);color:var(--o);border-color:#fed7aa}
+.pill.r{background:var(--r2);color:var(--r);border-color:#fecaca}
+.pill.b{background:#dbeafe;color:var(--b);border-color:#bfdbfe}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item b{font-size:16px}
+.meter{display:inline-flex;gap:2px;vertical-align:middle}
+.meter i{width:8px;height:8px;border-radius:2px;background:#e7e5e4;display:inline-block}
+.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;background:var(--g);color:#fff;cursor:pointer}
+.btn.sec{background:#fff;color:var(--g);border:1px solid #bbf7d0}
+.btn.red{background:#fff;color:var(--r);border:1px solid #fecaca}
+.btn.sm{padding:6px 10px;font-size:14px}
+.btn.full{width:100%}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid #d6d3d1;border-radius:9px;background:#fff;color:var(--tx)}
+textarea{min-height:70px}
+label{display:block;font-size:14px;color:var(--mu);margin:8px 0 3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.chips button{border:1px solid var(--ln);background:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:14px;white-space:nowrap;color:var(--tx)}
+.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.warn{background:var(--o2);border:1px solid #fed7aa;color:#7c2d12;border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}
+.bad{background:var(--r2);border:1px solid #fecaca;color:#7f1d1d;border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}
+.ok{background:var(--g2);border:1px solid #bbf7d0;color:#14532d;border-radius:10px;padding:9px 12px;font-size:14px;margin:8px 0}
+ul{padding-left:20px;margin:4px 0}
+li{margin:2px 0}
+a{color:var(--b)}
+.src{font-size:13px;color:var(--mu)}
+table.cal{border-collapse:collapse;width:100%;font-size:12px}
+table.cal th,table.cal td{border:1px solid var(--ln);padding:3px 2px;text-align:center}
+table.cal td.n{text-align:left;padding-left:6px;white-space:nowrap;font-size:13px;cursor:pointer}
+table.cal td.k{background:#86efac}
+table.cal td.s{background:#fdba74}
+table.cal td.ks{background:linear-gradient(135deg,#86efac 50%,#fdba74 50%)}
+table.cal th.now{background:#1e3a8a;color:#fff}
+.calwrap{overflow-x:auto}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.res div{background:#fafaf9;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.res b{display:block;font-size:18px}
+.scn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.scn div{border-radius:10px;padding:8px;text-align:center;font-size:13px}
+.scn b{display:block;font-size:16px}
+.back{background:none;border:0;color:var(--g);font:inherit;font-weight:600;padding:4px 0 10px;cursor:pointer}
+.ai-out{white-space:pre-wrap;background:#fafaf9;border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:15px;min-height:40px}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1917;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+svg.chart{width:100%;height:150px;background:#fafaf9;border:1px solid var(--ln);border-radius:10px}
+</style>
+</head>
+<body>
+<header><h1>পণ্য স্টক গবেষণা</h1><p id="sub">কোন পণ্য কখন কিনবেন, কীভাবে রাখবেন, কোথায় বেচবেন</p></header>
+<main id="app"></main>
+<nav id="nav">
+ <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>হোম</button>
+ <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>পণ্য</button>
+ <button data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>ক্যালেন্ডার</button>
+ <button data-v="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>হিসাব</button>
+ <button data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>স্টক খাতা</button>
+ <button data-v="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>AI</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>// পণ্য স্টক গবেষণা — শুরুর তথ্য (২৮ ডিসেম্বর ২০২৬ পর্যন্ত খোঁজা)
+// est:true মানে সংখ্যাটা আনুমানিক হিসাব, কোনো সূত্রে যাচাই হয়নি।
+window.SEED_VERSION = '2026-12-28';
+window.SEED = [
+{
+ id:'supari', name:'সুপারি', cat:'শুকনা পণ্য', stockable:true, profit:4, risk:3,
+ buy:[10,11,12], sell:[4,5,6,7],
+ hold:'প্রায় ৬ মাস (নতুন সুপারি বাজারে কম থাকলে বিক্রি)',
+ source:'উপকূলের হাট: পিরোজপুর (কাউখালী), ভোলা, বরিশাল, লক্ষ্মীপুর, টেকনাফ। মৌসুমে কৃষক বা বাগান থেকে সরাসরি কেনা।',
+ storage:'রোদে ভালো করে শুকিয়ে বস্তায়, অথবা ভিজিয়ে রাখা। একজন ব্যবসায়ী পলিথিনে মুড়ে মাটির নিচে প্রায় ৬ মাস রাখেন।',
+ sellText:'দেশের পাইকার আর দোকানদার; স্লাইস করে প্যাকেটে খুচরা ও অনলাইনে।',
+ processing:'স্লাইস সুপারি, ছোট প্যাকেট, নিজের ব্র্যান্ড।',
+ capital:'১০ মণ শুকনা দিয়ে শুরু করতে প্রায় ২–২.৫ লাখ টাকা (শুকানো, বস্তা, পরিবহন ধরে)।', capitalEst:true,
+ risks:['লবণাক্ততায় ফলন কম, বড় পাইকারি বাজারে চাহিদা দুর্বল (পিরোজপুর, ২০২৬)','ভেজা অবস্থায় ছত্রাক','ভারতের আমদানি নীতি বদলালে দাম পড়তে পারে (আগের গবেষণা থেকে, এখানে আবার যাচাই হয়নি)'],
+ reduce:['ভালো করে শুকানো, আর্দ্রতা মাপা','প্রথমে দেশের বাজারে বিক্রি, রপ্তানি পরে','প্রথম মৌসুমে ছোট পরিমাণে পরীক্ষা'],
+ legal:'খাদ্যশস্য না, তাই ২০২৩ সালের খাদ্যদ্রব্য মজুত আইনের সীমা এখানে নেই। ট্রেড লাইসেন্স লাগবে।',
+ prices:[
+  {t:'শুকনা সুপারি ১৮,০০০–২০,০০০ টাকা/মণ; কাঁচা ৪০০–৭০০ টাকা/কুড়ি; গত বছরের চেয়ে অন্তত ৩০% বেশি', where:'কাউখালী, পিরোজপুর', d:'২০২৬-১০-১৭', url:'https://www.risingbd.com/bangladesh/news/667133'},
+  {t:'বড় সুপারি ৫০০–৬০০ টাকা/পণ (৮০টি), ছোট ৩০০–৩৫০ টাকা', where:'টেকনাফ', d:'২০২৬-১১-০৪', url:'https://bangla.bdnews24.com/samagrabangladesh/kbabr7yekl'}
+ ]
+},
+{
+ id:'holud', name:'শুকনা হলুদ', cat:'মসলা', stockable:true, profit:4, risk:2,
+ buy:[2,3,4], sell:[6,7,8,9,10,11,12,1],
+ hold:'শুকনা হলুদ এক বছর পর্যন্ত রাখা যায়',
+ source:'পাহাড়ি এলাকা: রাঙামাটি, খাগড়াছড়ি; সমতলেও চাষ হয়। মৌসুমে চাষি বা স্থানীয় হাট।',
+ storage:'সিদ্ধ করে রোদে শুকিয়ে, শুকনা বায়ুরোধী বস্তা বা ড্রামে।',
+ sellText:'মসলার পাইকার, দোকান; গুঁড়া করে প্যাকেটে অনলাইনে। ঈদের আগে চাহিদা বাড়ে।',
+ processing:'সিদ্ধ, শুকানো, গুঁড়া, প্যাকেট। কাঁচা থেকে শুকনা হলে কতটা ওজন কমে, তা সূত্রে পাইনি।',
+ capital:'২০ মণ শুকনা হলুদে প্রায় ১.৮ লাখ টাকা।', capitalEst:true,
+ risks:['এক বছর দাম বেশি থাকলে পরের বছর বেশি চাষ হয়ে দাম পড়তে পারে','গুঁড়ায় ভেজাল মেশানোর অভিযোগ উঠলে সুনাম নষ্ট'],
+ reduce:['ভালো মানের পাহাড়ি হলুদ','নিজের ব্র্যান্ডে খাঁটি গুঁড়া','গুঁড়া বেচলে BSTI মান আর লেবেলের নিয়ম জেনে নেওয়া'],
+ legal:'খাদ্যশস্যের মজুত সীমা প্রযোজ্য না। গুঁড়া প্যাকেটে বেচলে মান ও লেবেলের নিয়ম মানতে হবে।',
+ prices:[
+  {t:'শুকনা হলুদ ৮,০০০–৯,০০০ টাকা/মণ, খুচরা প্রায় ২৫০ টাকা/কেজি; আগের বছরের প্রায় দ্বিগুণ', where:'রাঙামাটি', d:'২০২৬-০৩-১৪', url:'https://www.dhakatribune.com/bangladesh/nation/405467/price-of-dried-turmeric-doubles-in-rangamati'}
+ ]
+},
+{
+ id:'peyaj', name:'পেঁয়াজ', cat:'সবজি ও মসলা', stockable:true, profit:5, risk:4,
+ buy:[3,4], sell:[9,10,11],
+ hold:'৫–৭ মাস (মার্চ-এপ্রিল থেকে অক্টোবর-নভেম্বর)',
+ source:'ফরিদপুর, পাবনা, রাজবাড়ী, মানিকগঞ্জের হাট। ভরা মৌসুমে কৃষকের কাছ থেকে।',
+ storage:'বাঁশের মাচা বা বাতাস চলাচলের ঘর। পচন, ওজন কমা আর অঙ্কুরে বড় অংশ নষ্ট হয়; কত শতাংশ, সূত্রে সংখ্যা পাইনি।',
+ sellText:'অক্টোবর-নভেম্বরে পাইকারি আড়তে (শ্যামবাজার, কারওয়ান বাজার), দোকানে।',
+ processing:'গ্রেডিং করে ভালো আর খারাপ আলাদা; শুকনা পেঁয়াজ কুচি।',
+ capital:'১০ টন কিনতে ২২ টাকা কেজিতে প্রায় ২.২ লাখ টাকা, ঘর ও শ্রমিক আলাদা।', capitalEst:true,
+ risks:['ভারত থেকে আমদানি খুললে দাম হঠাৎ পড়ে','ডিসেম্বরে মুড়িকাটা পেঁয়াজ এলে দাম কমে','গুদামে পচন','প্রতি বছর ফারাক এক রকম না: ডিসেম্বর ২০২৬-এ হিলিতে মাত্র ৩৫–৫০ টাকা'],
+ reduce:['অর্ধেক অক্টোবরের আগেই বিক্রি','আমদানির খবর রোজ দেখা','শুকনা, ভালো জাতের পেঁয়াজ কেনা','বাকৃবির সেন্সর-ঘরে ১৫–১৬% ক্ষতি কমার আশা (গবেষণা চলছে)'],
+ legal:'খাদ্যশস্য না, তবে দাম বাড়ার সময় সরকার মজুতদারদের বিরুদ্ধে অভিযান চালায়। স্বাভাবিক পরিমাণে রাখুন আর কেনা-বেচার কাগজ রাখুন।',
+ prices:[
+  {t:'ভালো পেঁয়াজ ৮০০–১,০০০ টাকা/মণ (প্রায় ১৯–২৪ টাকা কেজি)', where:'ফরিদপুর', d:'২০২৬-০৪-০২', url:'https://www.jugantor.com/country-news/1084046'},
+  {t:'মাঠে মুড়িকাটা পেঁয়াজ ৫–৮ টাকা কেজি', where:'মানিকগঞ্জ', d:'২০২৬-০৪-০৮', url:'https://bangla.bdnews24.com/samagrabangladesh/edede2801e11'},
+  {t:'খুচরা ১১০–১২০ টাকা কেজি, পাইকারি ১০০ টাকার উপরে', where:'ঢাকা', d:'২০২৫-১১-০৭', url:'https://en.ittefaq.com.bd/14129/onion-prices-skyrocket-in-dhaka-from-tk-70-to-tk'},
+  {t:'৪ দিনে ৩৫ থেকে ৫০ টাকা কেজি', where:'হিলি, দিনাজপুর', d:'২০২৬-১২-০৮', url:'https://www.risingbd.com/bangladesh/news/674562'}
+ ]
+},
+{
+ id:'shutki', name:'শুঁটকি', cat:'মাছ', stockable:true, profit:4, risk:3,
+ buy:[11,12,1,2,3,4], sell:[6,7,8,9,10],
+ hold:'কয়েক মাস (শুকনা আর বায়ুরোধী রাখলে)',
+ source:'কক্সবাজারের নাজিরারটেক (দেশের সবচেয়ে বড়), কুয়াকাটা, চট্টগ্রাম।',
+ storage:'ভালো করে শুকানো, বায়ুরোধী পাত্র বা ভ্যাকুয়াম প্যাক; বর্ষায় আর্দ্রতায় নষ্ট হয়।',
+ sellText:'বর্ষায় উৎপাদন বন্ধ থাকলে দাম বেশি; অনলাইনে ছোট প্যাকেট, প্রবাসীদের কাছে।',
+ processing:'বাছাই, পরিষ্কার, ভ্যাকুয়াম প্যাক, ব্র্যান্ড।',
+ capital:'ছোট লটে শুরু করা যায়: ৫০ কেজি মিশ্র শুঁটকি ৫০,০০০–৮০,০০০ টাকা।', capitalEst:true,
+ risks:['কীটনাশক মেশানো শুঁটকি; সরকার বিষমুক্ত শুঁটকির প্রশিক্ষণ দিচ্ছে','আর্দ্রতায় পোকা ও ছত্রাক','মান নিয়ে প্রশ্ন উঠলে ক্রেতা হারানো'],
+ reduce:['বিষমুক্ত উৎপাদকের কাছ থেকে কেনা','ভ্যাকুয়াম প্যাক','ছোট লটে কেনা'],
+ legal:'খাদ্য নিরাপত্তা: ক্ষতিকর রাসায়নিক মেশানো শুঁটকি বেচা অপরাধ (আমার সাধারণ জানা)।',
+ prices:[
+  {t:'লইট্টা ১,০০০–১,৪০০; ছুরি ৮০০–১,৮০০; চিংড়ি ১,০০০–১,৫০০; রূপচাঁদা ১,৮০০–২,৫০০ টাকা কেজি। মৌসুম নভেম্বর–এপ্রিল', where:'নাজিরারটেক, কক্সবাজার', d:'২০২৬-০১-০৪', url:'https://today.thefinancialexpress.com.bd/print/coxs-bazars-nazirartek-operates-tk-4b-dried-fish-trade-per-year-1767453421'}
+ ]
+},
+{
+ id:'roshun', name:'রসুন', cat:'মসলা', stockable:true, profit:3, risk:3,
+ buy:[3,4], sell:[10,11,12],
+ hold:'৬–৮ মাস',
+ source:'নাটোর, পাবনা, রাজশাহী অঞ্চলের হাট (আমার জানা, সূত্রে যাচাই হয়নি)।',
+ storage:'শুকনা, বাতাস চলাচলের জায়গায় ঝুলিয়ে বা মাচায়।',
+ sellText:'পাইকারি আড়ত, দোকান।',
+ processing:'বাছাই, খোসা ছাড়ানো রসুন, রসুন বাটা।',
+ capital:'আপনার পরিমাণ অনুযায়ী; হিসাব পাতায় মিলিয়ে নিন।', capitalEst:true,
+ risks:['আমদানি করা রসুনের দাম আর সরবরাহ দেশের দাম ঠিক করে (আমার জানা, যাচাই হয়নি)','মৌসুমের দাম সূত্রে পাইনি'],
+ reduce:['আমদানির খবর দেখা','ভালো শুকনা রসুন কেনা'],
+ legal:'খাদ্যশস্যের মজুত সীমা প্রযোজ্য না।',
+ prices:[
+  {t:'৪ দিনে ৮০ থেকে ১০০ টাকা কেজি', where:'হিলি, দিনাজপুর', d:'২০২৬-১২-০৮', url:'https://www.risingbd.com/bangladesh/news/674562'}
+ ]
+},
+{
+ id:'ramadan', name:'রমজানের পণ্য (ছোলা, ডাল, খেজুর)', cat:'শুকনা পণ্য', stockable:true, profit:2, risk:4,
+ buy:[11,12], sell:[1,2],
+ hold:'২–৩ মাস (রমজানের আগে বিক্রি)। রমজান ২০২৭ শুরু হতে পারে ফেব্রুয়ারির শুরুতে, চাঁদ দেখার উপর নির্ভর।',
+ source:'চট্টগ্রামের খাতুনগঞ্জ, ঢাকার মৌলভীবাজার (আমদানিকারক ও পাইকার)।',
+ storage:'শুকনা গুদাম, পোকামাকড় থেকে রক্ষা।',
+ sellText:'রমজানের আগে দোকান আর খুচরা ক্রেতা।',
+ processing:'ছোট প্যাকেটে ইফতার প্যাক।',
+ capital:'আপনার পরিমাণ অনুযায়ী।', capitalEst:true,
+ risks:['সবাই একই পণ্য মজুত করলে দাম পড়ে: ২০২৫-এ রেকর্ড মজুতে ছোলা ১২৫–১৪০ থেকে ১০০–১১০ টাকা','রমজানে সরকারের বাজার তদারকি বেশি'],
+ reduce:['আগাম অর্ডার নিয়ে কেনা','ইফতার প্যাক বানিয়ে আলাদা দাম'],
+ legal:'নিত্যপণ্যে দাম বাড়ার সময় অভিযান হয়। কাগজপত্র রাখুন।',
+ prices:[
+  {t:'ছোলা ১০০–১১০ (আগের বছর ১২৫–১৪০), মোটা মসুর ৭২ (আগে ৮৫), চিনি ৯৫–১১০ টাকা কেজি', where:'খাতুনগঞ্জ, চট্টগ্রাম', d:'২০২৫-১১-২৯', url:'https://www.tbsnews.net/node/1297301'}
+ ]
+},
+{
+ id:'alu', name:'আলু', cat:'সবজি', stockable:true, profit:1, risk:5, avoid:'২০২৫ আর ২০২৬ দুই বছরই লোকসান',
+ buy:[3], sell:[10,11],
+ hold:'৭–৮ মাস হিমাগারে',
+ source:'রংপুর, বগুড়া, রাজশাহী, মুন্সিগঞ্জ।',
+ storage:'হিমাগারে; ভাড়া ২০২৫-এ বস্তাপ্রতি (প্রায় ৬০ কেজি) ৩৮০ টাকা, ২০২৬-এ রংপুরে ৬.২৫ টাকা কেজি। চুক্তি শেষ হয় ১৫–৩০ নভেম্বরে।',
+ sellText:'অক্টোবর-নভেম্বরে পাইকারি।',
+ processing:'চিপস কারখানায় সরবরাহ।',
+ capital:'—', capitalEst:true,
+ risks:['উৎপাদন চাহিদার চেয়ে অনেক বেশি (২০২৫: ১.১৫ কোটি টন, চাহিদা ৯০ লাখ টন)','২০২৫-এ হিমাগারে ৮–১০ টাকা কেজি, খরচ ১৪.৫–১৬','২০২৬-এ রাজশাহীতে খরচ ২২–২৫, পাইকারি ১২–১৪ টাকা; প্রায় ১.৫ লাখ টন অবিক্রীত'],
+ reduce:['এখন এড়িয়ে চলা','অন্য পণ্যে পুঁজি রাখা'],
+ legal:'—',
+ prices:[
+  {t:'হিমাগারে ৮–১০ টাকা কেজি; উৎপাদন খরচ ১৪.৫–১৬', where:'উত্তরবঙ্গ', d:'২০২৫-১০-১৫', url:'https://www.thedailystar.net/business/news/potato-farmers-hold-back-stock-prices-crash-4010911'},
+  {t:'কৃষক ৮–৯ টাকায় বেচছেন; হিমাগার ভাড়া ৬.২৫ টাকা কেজি', where:'রংপুর', d:'২০২৬-০৫-০৯', url:'https://today.thefinancialexpress.com.bd/print/farmers-potatoes-perish-at-home-as-cold-storages-hold-only-25pc-of-total-yield-1778258045'},
+  {t:'খরচ ২২–২৫, পাইকারি ১২–১৪ টাকা কেজি; প্রায় ১.৫ লাখ টন অবিক্রীত', where:'রাজশাহী', d:'২০২৬-১১-১০', url:'https://www.dhakatribune.com/bangladesh/nation/424275/150-000-tonnes-of-potatoes-remain-unsold-in'}
+ ]
+},
+{
+ id:'shosso', name:'চাল, ধান, গম, আটা, ভুট্টা', cat:'খাদ্যশস্য', stockable:false, profit:0, risk:5, avoid:'আইনে সীমার বেশি মজুত নিষেধ',
+ buy:[], sell:[],
+ hold:'—',
+ source:'—', storage:'—', sellText:'—', processing:'—', capital:'—',
+ risks:['২০২৩ সালের খাদ্যদ্রব্য আইনে সরকারি সীমার বেশি রাখলে যাবজ্জীবন বা ১৪ বছর পর্যন্ত সশ্রম কারাদণ্ড ও জরিমানা, জামিন অযোগ্য','খাদ্য অধিদপ্তরের লাইসেন্স ছাড়া ব্যবসা করলে ২ বছর পর্যন্ত জেল বা ১০ লাখ টাকা পর্যন্ত জরিমানা'],
+ reduce:['এই ব্যবসা না করা'],
+ legal:'খাদ্যদ্রব্য উৎপাদন, মজুত ... (ক্ষতিকর কার্যক্রম প্রতিরোধ) আইন, ২০২৩, ধারা ২, ৩, ৪।',
+ prices:[
+  {t:'আইনের পূর্ণ পাঠ', where:'bdlaws', d:'২০২৩-০৭-১১', url:'https://bdlaws.minlaw.gov.bd/act-details-1438.html'}
+ ]
+},
+{
+ id:'aam', name:'আম', cat:'মৌসুমি ফল', stockable:false, profit:4, risk:3,
+ buy:[5,6,7], sell:[5,6,7,8],
+ hold:'কয়েক দিন। পাকা ফল মজুত করা যায় না, কেনা-বেচা দ্রুত।',
+ source:'বাগান থেকে সরাসরি: রাজশাহী, চাঁপাইনবাবগঞ্জ, নওগাঁ, সাতক্ষীরা (সবচেয়ে আগে, ৫ মে থেকে)। পাইকারি ঢাকার বাদামতলী ও যাত্রাবাড়ী।',
+ storage:'ক্রেটে, ছায়ায়; বাছাইয়ে মণে প্রায় ৫ কেজি বাদ যায় (খুচরা ব্যবসায়ীদের কথা)।',
+ sellText:'ঢাকার আড়ত, অনলাইনে কুরিয়ারে, প্রবাসীদের পরিবার। রাজশাহী জেলার আম নামানোর তারিখ মেনে কিনুন।',
+ processing:'আমসত্ত্ব, আচার, আমের জুস (ভবিষ্যতের আইডিয়া)।',
+ capital:'১০০ মণ আম ৪০ টাকা কেজিতে প্রায় ১.৬ লাখ টাকা, পরিবহন আলাদা।', capitalEst:true,
+ risks:['বৃষ্টি ও পোকায় নষ্ট','রাসায়নিক দিয়ে পাকানোর সন্দেহে ক্রেতা হারানো','তারিখের আগে পাড়লে আইনি ব্যবস্থা (রাজশাহী)'],
+ reduce:['বাগান থেকে সরাসরি, বিশ্বস্ত লোক দিয়ে','অগ্রিম অর্ডার নিয়ে কেনা','রাসায়নিকমুক্ত বলে প্রমাণ রাখা'],
+ legal:'রাজশাহীর ম্যাংগো ক্যালেন্ডার ২০২৬: গুটি ১৫ মে, গোপালভোগ ২২ মে, রানীপসন্দ ও লক্ষ্মণভোগ ২৫ মে, হিমসাগর ৩০ মে, ল্যাংড়া ১০ জুন, আম্রপালি ও ফজলি ১৫ জুন, বারি-৪ ৫ জুলাই, আশ্বিনা ১০ জুলাই, গৌরমতি ১৫ জুলাই।',
+ prices:[
+  {t:'পাইকারি ২৫–৭০, খুচরা ৮০–১৩০ টাকা কেজি; গোপালভোগ পাইকারি ৪০–৫০, খুচরা ১০০–১১০', where:'ঢাকা', d:'২০২৬-০৫-১৫', url:'https://bangla.bdnews24.com/business/29b3c0690608'},
+  {t:'ম্যাংগো ক্যালেন্ডার (আম নামানোর তারিখ)', where:'রাজশাহী', d:'২০২৬-০৫-১০', url:'https://www.banglatribune.com/country/rajshahi/946025/'}
+ ]
+},
+{
+ id:'lichu', name:'লিচু', cat:'মৌসুমি ফল', stockable:false, profit:3, risk:4,
+ buy:[5,6], sell:[5,6],
+ hold:'খুব অল্প, কয়েক দিন (আমার জানা, সূত্রে যাচাই হয়নি)।',
+ source:'দিনাজপুরের কালিতলা ফল বাজার (দেশের সবচেয়ে বড় লিচুর বাজার), ঈশ্বরদী।',
+ storage:'ঠান্ডা ছায়ায়, পাতা দিয়ে ঢেকে ক্যারেটে; দ্রুত পৌঁছানো জরুরি।',
+ sellText:'ঢাকার আড়তে প্রতিদিন ক্যারেটে পাঠানো, অনলাইনে।',
+ processing:'—',
+ capital:'১০,০০০ বেদানা লিচু ৮০০ টাকা শ দরে প্রায় ৮০,০০০ টাকা।', capitalEst:true,
+ risks:['আবহাওয়ায় ফলন কম, ঝড়ে ঝরে পড়া','অন্য জেলায় চাষ বাড়ায় সরবরাহ বেশি, ঢাকায় চাহিদা কম (২০২৬)','দ্রুত নষ্ট'],
+ reduce:['ছোট লটে, অগ্রিম অর্ডারে','ভালো জাত (বেদানা, চায়না-৩)'],
+ legal:'—',
+ prices:[
+  {t:'প্রতি ১০০টি: বেদানা ৬০০–১,০০০; চায়না-৩ ৮০০–১,৪০০; বোম্বাই ৩০০–৪০০; হাড়িয়া ৪০০–৮০০ টাকা। মৌসুম মে মাসের মাঝামাঝি থেকে', where:'কালিতলা, দিনাজপুর', d:'২০২৬-০৬-১০', url:'https://www.banglatribune.com/country/rangpur/950934/'}
+ ]
+},
+{
+ id:'kathal', name:'কাঁঠাল', cat:'মৌসুমি ফল', stockable:false, profit:2, risk:4,
+ buy:[6,7,8], sell:[6,7,8],
+ hold:'কয়েক দিন।',
+ source:'গাজীপুর (শ্রীপুর, কাপাসিয়া), ভালুকা, নরসিংদী।',
+ storage:'ছায়ায়; অনেক চাষি ডালে চটের বস্তা পেঁচিয়ে পাকা দেরি করান।',
+ sellText:'হাট, ঢাকার বাজার। দাম এত কম যে শুধু কেনা-বেচায় লাভ কম।',
+ processing:'বড় সুযোগ: দেশে বছরে ৮–১০ লাখ টন কাঁঠালের ৪৫%-এর বেশি নষ্ট হয়, প্রক্রিয়াজাত কারখানা নেই। চিপস, শুকনা কোয়া, হিমায়িত কোয়া (আইডিয়া, যাচাই দরকার)।',
+ capital:'প্রক্রিয়াজাতের যন্ত্রের খরচ খুঁজে দেখা দরকার।', capitalEst:true,
+ risks:['দাম খুব কম: ২০২৬-এ শ্রীপুরে পিস ৫–২০ টাকা, শেষ মৌসুমে ১ মণ ৬০০ টাকা','গাছেই পচে যায়'],
+ reduce:['কাঁচা বেচা নয়, প্রক্রিয়াজাত পণ্য'],
+ legal:'প্রক্রিয়াজাত খাদ্য বেচলে মান ও লাইসেন্স লাগবে।',
+ prices:[
+  {t:'পিস ৫–২০ টাকা (গত বছর ২০–৩০); দেশে ৪৫%-এর বেশি কাঁঠাল নষ্ট হয়', where:'শ্রীপুর, গাজীপুর', d:'২০২৬-০৮-১৮', url:'https://bangla.thedailystar.net/news/bangladesh/agriculture/news-3953311'},
+  {t:'১ মণ কাঁঠাল ৬০০ টাকা (শেষ মৌসুম)', where:'জৈনা বাজার, শ্রীপুর', d:'২০২৬-০৭-২৬', url:'https://www.risingbd.com/amp/news/657565'}
+ ]
+},
+{
+ id:'tormuj', name:'তরমুজ', cat:'মৌসুমি ফল', stockable:false, profit:3, risk:4,
+ buy:[2,3,4], sell:[3,4],
+ hold:'১–২ সপ্তাহ (আমার জানা, যাচাই হয়নি)।',
+ source:'পটুয়াখালী (সবচেয়ে বেশি), ভোলা (২০২৪-২৫-এ প্রায় ৮ লাখ টন), বরগুনা, খুলনা, বাগেরহাট। আপনার এলাকার কাছে।',
+ storage:'ট্রাকে খড় বিছিয়ে, ঠান্ডা জায়গায়।',
+ sellText:'ঢাকার আড়তে ট্রাকে; রমজানে চাহিদা সবচেয়ে বেশি।',
+ processing:'—',
+ capital:'১ বিঘার ফসল কিনতে প্রায় ৮০,০০০–১,০০,০০০ টাকা (কৃষকের বিক্রির হিসাবে)।', capitalEst:true,
+ risks:['বৃষ্টিতে দাম পড়ে','ঈদের পর চাহিদা কমে','স্বাদ কম আর দ্রুত নষ্টের অভিযোগ (২০২৬)'],
+ reduce:['রমজানের আগে মাঠে চুক্তি','ছোট পরিমাণে শুরু','পরিবহন আগে ঠিক রাখা'],
+ legal:'—',
+ prices:[
+  {t:'কৃষকের খরচ ৩০–৩৫ হাজার/বিঘা, বিক্রি ৮০ হাজার–১ লাখ/বিঘা; ঢাকায় খুচরা ২৫–৩৫ টাকা কেজি', where:'সারা দেশ', d:'২০২৬-০৪-২৫', url:'https://www.prothomalo.com/business/k5cov0qxvy'},
+  {t:'পাইকারি প্রায় ১০০ টাকা/পিস; খুচরা ৫০ টাকা কেজি (রমজানে ৭০–৮০)', where:'ঢাকা', d:'২০২৬-০৩-২৮', url:'https://www.banglatribune.com/business/news/939439/'}
+ ]
+},
+{
+ id:'anaros', name:'আনারস', cat:'মৌসুমি ফল', stockable:false, profit:2, risk:4,
+ buy:[6,7,8], sell:[6,7,8],
+ hold:'কয়েক দিন।',
+ source:'মধুপুর ও টাঙ্গাইল (২০২৫-২৬-এ প্রায় ২.৮৮ লাখ টন)।',
+ storage:'ছায়ায়, ক্রেটে।',
+ sellText:'ঢাকার বাজার।',
+ processing:'জুস বা শুকনা আনারস (আইডিয়া, যাচাই দরকার)।',
+ capital:'—', capitalEst:true,
+ risks:['বৃষ্টি-বন্যায় চাহিদা কমে দাম পড়ে','অনেকে কলা ছেড়ে আনারস চাষ করায় সরবরাহ বেশি'],
+ reduce:['ছোট লটে','প্রক্রিয়াজাত'],
+ legal:'—',
+ prices:[
+  {t:'বড় আনারস ৩০–৩৫ টাকা পিস (গত মৌসুমে ৫০–৬০), মাঝারি ১৫–২০; উৎপাদন খরচ ২৫–৩০', where:'মধুপুর', d:'২০২৬-০৭-২৯', url:'https://www.thedailystar.net/business/economy/news/madhupur-pineapple-prices-crash-rain-flood-dampen-demand-4234986'}
+ ]
+},
+{
+ id:'gur', name:'খেজুরের গুড়', cat:'মৌসুমি পণ্য', stockable:true, profit:4, risk:3,
+ buy:[12,1,2], sell:[12,1,2,3],
+ hold:'কয়েক মাস (ঠান্ডা জায়গায়; আমার জানা, যাচাই হয়নি)।',
+ source:'নাটোরের লালপুর, যশোর, রাজশাহী। বিশ্বস্ত গাছি থেকে সরাসরি।',
+ storage:'বায়ুরোধী পাত্রে ঠান্ডা জায়গায়।',
+ sellText:'খাঁটি গুড় অনলাইনে, শহরের ক্রেতা ও প্রবাসী। আস্থা থাকলে বেশি দাম মেলে।',
+ processing:'পাটালি, দানা গুড়, ছোট প্যাকেট।',
+ capital:'১০০ কেজি খাঁটি গুড়ে প্রায় ৪০,০০০–৪৫,০০০ টাকা।', capitalEst:true,
+ risks:['বাজারে ভেজাল গুড় অনেক (লালপুরে অন্তত ৫০টি কারখানার অভিযোগ)','সস্তা ভেজাল গুড়ের সাথে দামের প্রতিযোগিতা'],
+ reduce:['নিজের চোখে রস জ্বাল দেওয়া দেখা','ভিডিও ও ছবি দিয়ে খাঁটি প্রমাণ','ছোট লটে শুরু'],
+ legal:'ভেজাল খাদ্য বেচা অপরাধ।',
+ prices:[
+  {t:'ভেজালসহ বাজারে পাটালি ২০০–২৫০, দানা ১৮০–২০০ টাকা কেজি; খাঁটি গুড়ের খরচ ৪০০–৪৫০ টাকা কেজি', where:'লালপুর, নাটোর', d:'২০২৬-১২-২৫', url:'https://www.jugantor.com/country-news/1204174'}
+ ]
+}
+];
+</script>
+<script>
+'use strict';
+// ---------- সহায়ক ----------
+const BN='০১২৩৪৫৬৭৮৯';
+const bn=s=>String(s).replace(/[0-9]/g,d=>BN[d]);
+const toEn=s=>String(s).replace(/[০-৯]/g,d=>BN.indexOf(d));
+const num=v=>{const n=parseFloat(toEn(String(v||'').replace(/,/g,'')));return isFinite(n)?n:0};
+const tk=n=>{if(!isFinite(n))return '—';const neg=n<0;n=Math.round(Math.abs(n));return (neg?'−':'')+bn(n.toLocaleString('en-IN'))+' টাকা'};
+const MONTHS=['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+const MONTHS_FULL=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u||'')?u:'';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function monthsText(a){if(!a||!a.length)return '—';return a.map(m=>MONTHS_FULL[m-1]).join(', ')}
+
+// ---------- সংরক্ষণ (শুধু এই ফোনে) ----------
+const KEY='stockGobeshona.v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S.custom=S.custom||[];      // নিজের বা AI-এর যোগ করা পণ্য
+S.notes=S.notes||{};        // পণ্যপ্রতি নিজের নোট
+S.prices=S.prices||{};      // পণ্যপ্রতি নিজের দামের খাতা
+S.lots=S.lots||[];          // স্টক খাতা
+S.ai=S.ai||{provider:'openrouter',key:'',model:''};
+S.calc=S.calc||{};
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+
+function allProducts(){return SEED.concat(S.custom)}
+function getP(id){return allProducts().find(p=>p.id===id)}
+
+function meter(v,cls){let h='<span class="meter" title="'+bn(v)+'/৫">';for(let i=1;i<=5;i++)h+='<i style="background:'+(i<=v?cls:'')+'"></i>';return h+'</span>'}
+const riskColor=v=>v>=4?'#dc2626':v>=3?'#ea580c':'#16a34a';
+function riskPill(p){if(p.avoid)return '<span class="pill r">এড়িয়ে চলুন</span>';const v=p.risk;return '<span class="pill '+(v>=4?'r':v>=3?'o':'g')+'">ঝুঁকি '+(v>=4?'বেশি':v>=3?'মাঝারি':'কম')+'</span>'}
+function itemRow(p,extra){
+ return '<div class="item" onclick="go(\'p\',\''+esc(p.id)+'\')"><div><b>'+esc(p.name)+'</b><div class="row" style="margin-top:3px">'+riskPill(p)+'<span class="pill">'+esc(p.cat)+'</span>'+(p.ai?'<span class="pill b">AI-লেখা</span>':'')+(p.mine?'<span class="pill b">আমার যোগ</span>':'')+(extra||'')+'</div></div><div class="mu" style="text-align:right;white-space:nowrap">লাভ '+meter(p.profit||0,'#16a34a')+'<br>ঝুঁকি '+meter(p.risk||0,riskColor(p.risk||0))+'</div></div>';
+}
+
+// ---------- পাতা বদল ----------
+let view='home',arg=null;
+function go(v,a){view=v;arg=a==null?null:a;render();window.scrollTo(0,0);if(location.hash!=='#'+v)history.pushState({v,a},'','#'+v)}
+window.addEventListener('popstate',e=>{const st=e.state||{v:'home'};view=st.v;arg=st.a;render()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='p'&&b.dataset.v==='list')||(view==='add'&&b.dataset.v==='list')));
+ const f={home:vHome,list:vList,p:vProduct,cal:vCal,calc:vCalc,stock:vStock,ai:vAI,add:vAdd}[view]||vHome;
+ $('#app').innerHTML=f(arg);
+ if(view==='calc')calcRun();
+}
+
+// ---------- হোম ----------
+function vHome(){
+ const m=new Date().getMonth()+1;const ps=allProducts();
+ const buyNow=ps.filter(p=>!p.avoid&&p.buy&&p.buy.includes(m));
+ const sellNow=ps.filter(p=>!p.avoid&&p.sell&&p.sell.includes(m));
+ const best=ps.filter(p=>!p.avoid).sort((a,b)=>(b.profit-b.risk)-(a.profit-a.risk)||b.profit-a.profit).slice(0,5);
+ const high=ps.filter(p=>!p.avoid).sort((a,b)=>b.profit-a.profit).slice(0,5);
+ const risky=ps.filter(p=>p.avoid||p.risk>=4).sort((a,b)=>b.risk-a.risk);
+ const lots=S.lots.filter(l=>lotLeft(l)>0);
+ let h='<div class="card"><h2>এখন '+MONTHS_FULL[m-1]+'</h2>';
+ h+='<h3>এই মাসে কেনার সময়</h3>'+(buyNow.length?buyNow.map(p=>itemRow(p)).join(''):'<p class="mu">এই মাসে কেনার মতো পণ্য তালিকায় নেই।</p>');
+ h+='<h3>এই মাসে বেচার সময়</h3>'+(sellNow.length?sellNow.map(p=>itemRow(p)).join(''):'<p class="mu">এই মাসে বেচার মতো পণ্য তালিকায় নেই।</p>');
+ h+='</div>';
+ if(lots.length){h+='<div class="card"><h2>আমার স্টকে আছে</h2>'+lots.map(l=>'<div class="item" onclick="go(\'stock\')"><div><b>'+esc(lotName(l))+'</b><div class="mu">'+bn(lotLeft(l))+' কেজি বাকি · '+bn(daysSince(l.date))+' দিন ধরে</div></div><div class="mu">খরচ '+tk(lotCost(l))+'</div></div>').join('')+'</div>'}
+ h+='<div class="card"><h2>লাভ আর ঝুঁকি মিলিয়ে ভালো</h2>'+best.map(p=>itemRow(p)).join('')+'</div>';
+ h+='<div class="card"><h2>বেশি লাভের তালিকা</h2>'+high.map(p=>itemRow(p)).join('')+'</div>';
+ h+='<div class="card"><h2>ঝুঁকির তালিকা</h2><p class="mu">এগুলোতে টাকা ঢালার আগে সাবধান।</p>'+risky.map(p=>itemRow(p,p.avoid?'<span class="pill r">'+esc(p.avoid)+'</span>':'')).join('')+'</div>';
+ h+='<div class="card mu">তথ্য খোঁজা হয়েছে '+bn(SEED_VERSION)+' পর্যন্ত। দাম বদলায়, তাই কেনার আগে হাটের আজকের দাম মিলিয়ে নিন। নতুন পণ্য যোগ করতে "পণ্য" পাতায় যান, বা "AI" পাতায় নিজের AI চাবি বসান।</div>';
+ return h;
+}
+
+// ---------- পণ্যের তালিকা ----------
+let LF={q:'',cat:'সব',sort:'score',only:false};
+function vList(){
+ const cats=['সব'].concat([...new Set(allProducts().map(p=>p.cat))]);
+ let h='<div class="card"><input id="q" placeholder="পণ্য খুঁজুন (যেমন: আম, হলুদ)" value="'+esc(LF.q)+'" oninput="LF.q=this.value;listBody()">';
+ h+='<div class="chips" style="margin-top:8px">'+cats.map(c=>'<button class="'+(LF.cat===c?'on':'')+'" onclick="LF.cat=\''+esc(c)+'\';render()">'+esc(c)+'</button>').join('')+'</div>';
+ h+='<div class="row"><select id="sort" style="flex:1" onchange="LF.sort=this.value;listBody()">'+[['score','লাভ আর ঝুঁকি মিলিয়ে'],['profit','বেশি লাভ আগে'],['risk','কম ঝুঁকি আগে'],['riskHigh','বেশি ঝুঁকি আগে'],['name','নাম']].map(o=>'<option value="'+o[0]+'"'+(LF.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ h+='<label style="margin:0;display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" style="width:auto" '+(LF.only?'checked':'')+' onchange="LF.only=this.checked;listBody()">শুধু মজুত করা যায়</label></div></div>';
+ h+='<div class="card" id="lb"></div>';
+ h+='<div class="row"><button class="btn sec" onclick="go(\'add\')">নিজে নতুন পণ্য যোগ করুন</button><button class="btn sec" onclick="go(\'ai\')">AI দিয়ে গবেষণা</button></div>';
+ setTimeout(listBody,0);return h;
+}
+function listBody(){
+ const q=LF.q.trim();let ps=allProducts().filter(p=>(LF.cat==='সব'||p.cat===LF.cat)&&(!LF.only||p.stockable)&&(!q||(p.name+' '+p.cat+' '+(p.source||'')).includes(q)));
+ const s={score:(a,b)=>(b.avoid?-9:b.profit-b.risk)-(a.avoid?-9:a.profit-a.risk),profit:(a,b)=>b.profit-a.profit,risk:(a,b)=>a.risk-b.risk,riskHigh:(a,b)=>b.risk-a.risk,name:(a,b)=>a.name.localeCompare(b.name,'bn')}[LF.sort];
+ ps.sort(s);const el=$('#lb');if(!el)return;
+ el.innerHTML='<div class="mu">'+bn(ps.length)+'টা পণ্য</div>'+(ps.map(p=>itemRow(p)).join('')||'<p class="mu">কিছু পাওয়া যায়নি।</p>');
+}
+
+// ---------- পণ্যের পাতা ----------
+function sec(t,b){return b&&b!=='—'?'<h3>'+t+'</h3><div>'+b+'</div>':''}
+function lst(a){return a&&a.length?'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
+function vProduct(id){
+ const p=getP(id);if(!p)return '<p>পণ্য পাওয়া যায়নি।</p>';
+ let h='<button class="back" onclick="history.back()">← ফিরে যান</button><div class="card"><h2 style="font-size:20px">'+esc(p.name)+'</h2>';
+ h+='<div class="row">'+riskPill(p)+'<span class="pill">'+esc(p.cat)+'</span>'+(p.stockable?'<span class="pill g">মজুত করা যায়</span>':'<span class="pill o">দ্রুত কেনা-বেচা</span>')+'</div>';
+ h+='<div class="row mu" style="margin-top:6px">লাভ '+meter(p.profit||0,'#16a34a')+' &nbsp; ঝুঁকি '+meter(p.risk||0,riskColor(p.risk||0))+'</div>';
+ if(p.avoid)h+='<div class="bad"><b>এড়িয়ে চলুন:</b> '+esc(p.avoid)+'</div>';
+ if(p.ai)h+='<div class="warn">এই পণ্যের তথ্য AI লিখেছে ('+bn(esc(p.added||''))+')। কোনো সংখ্যা কাজে লাগানোর আগে সূত্র খুলে যাচাই করুন।</div>';
+ h+=sec('কেনার সময়',esc(monthsText(p.buy)))+sec('বেচার সময়',esc(monthsText(p.sell)))+sec('কতদিন রাখা যায়',esc(p.hold));
+ h+=sec('কোথা থেকে কিনবেন',esc(p.source))+sec('কীভাবে রাখবেন',esc(p.storage))+sec('কীভাবে বেচবেন',esc(p.sellText));
+ h+=sec('প্রসেসিং করে দাম বাড়ানো',esc(p.processing));
+ h+=sec('পুঁজি',esc(p.capital)+(p.capitalEst&&p.capital&&p.capital!=='—'?' <span class="pill">আনুমানিক</span>':''));
+ h+=(p.risks&&p.risks.length?'<h3>ঝুঁকি</h3>'+lst(p.risks):'')+(p.reduce&&p.reduce.length?'<h3>ঝুঁকি কমানোর উপায়</h3>'+lst(p.reduce):'');
+ h+=sec('আইন ও লাইসেন্স',esc(p.legal));
+ if(p.prices&&p.prices.length){h+='<h3>দামের তথ্য (সূত্রসহ)</h3><ul>'+p.prices.map(x=>'<li>'+esc(x.t)+' <span class="src">— '+esc(x.where||'')+', '+bn(esc(x.d||''))+(safeUrl(x.url)?', <a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">সূত্র</a>':'')+'</span></li>').join('')+'</ul>'}
+ h+='<div class="row" style="margin-top:12px"><button class="btn sm" onclick="calcFrom(\''+esc(p.id)+'\')">এটা দিয়ে লাভ-ক্ষতি হিসাব</button><button class="btn sm sec" onclick="askAbout(\''+esc(p.id)+'\')">AI-কে জিজ্ঞেস করুন</button></div></div>';
+ // নিজের দামের খাতা
+ const pr=(S.prices[p.id]||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
+ h+='<div class="card"><h2>আমার দামের খাতা</h2><p class="mu">হাটের দাম জানলে এখানে লিখে রাখুন, সময়ের সাথে দাম কেমন যায় দেখা যাবে।</p>';
+ h+=pr.length>1?chart(pr):'';
+ h+=pr.length?'<ul>'+pr.slice().reverse().map((x,i)=>'<li>'+bn(x.d)+': '+bn(x.v)+' টাকা/কেজি'+(x.w?' — '+esc(x.w):'')+' <a href="#" onclick="delPrice(\''+esc(p.id)+'\','+(pr.length-1-i)+');return false" style="color:var(--r)">মুছুন</a></li>').join('')+'</ul>':'';
+ h+='<div class="grid2"><div><label>তারিখ</label><input id="pd" type="date" value="'+today()+'"></div><div><label>দাম (টাকা/কেজি)</label><input id="pv" inputmode="decimal"></div></div><label>কোথায়</label><input id="pw" placeholder="যেমন: কাউখালী হাট">';
+ h+='<button class="btn sm" style="margin-top:8px" onclick="addPrice(\''+esc(p.id)+'\')">দাম যোগ করুন</button></div>';
+ // নোট
+ h+='<div class="card"><h2>আমার নোট</h2><textarea id="note" placeholder="যা শিখলেন, কার সাথে কথা হলো, নতুন আইডিয়া...">'+esc(S.notes[p.id]||'')+'</textarea><button class="btn sm" style="margin-top:8px" onclick="S.notes[\''+esc(p.id)+'\']=$(\'#note\').value;save();toast(\'নোট রাখা হলো\')">নোট রাখুন</button></div>';
+ if(p.mine||p.ai)h+='<div class="row"><button class="btn sm sec" onclick="go(\'add\',\''+esc(p.id)+'\')">তথ্য বদলান</button><button class="btn sm red" onclick="delCustom(\''+esc(p.id)+'\')">পণ্যটা মুছুন</button></div>';
+ return h;
+}
+function chart(pr){
+ const vs=pr.map(x=>x.v),mn=Math.min(...vs),mx=Math.max(...vs),W=320,H=150,P=22;
+ const X=i=>P+i*(W-2*P)/(pr.length-1),Y=v=>H-P-(mx===mn?0.5:(v-mn)/(mx-mn))*(H-2*P);
+ const pts=pr.map((x,i)=>X(i).toFixed(1)+','+Y(x.v).toFixed(1)).join(' ');
+ return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><polyline fill="none" stroke="#166534" stroke-width="2.5" points="'+pts+'"/>'+pr.map((x,i)=>'<circle cx="'+X(i)+'" cy="'+Y(x.v)+'" r="3.5" fill="#166534"/>').join('')+'<text x="4" y="14" font-size="11" fill="#57534e">'+bn(mx)+'</text><text x="4" y="'+(H-6)+'" font-size="11" fill="#57534e">'+bn(mn)+'</text></svg>';
+}
+function addPrice(id){const v=num($('#pv').value);if(!v){toast('দাম লিখুন');return}(S.prices[id]=S.prices[id]||[]).push({d:$('#pd').value||today(),v,w:$('#pw').value.trim()});save();render();toast('দাম যোগ হলো')}
+function delPrice(id,i){if(!confirm('এই দামটা মুছবেন?'))return;S.prices[id].splice(i,1);save();render()}
+function delCustom(id){if(!confirm('এই পণ্যটা মুছে ফেলবেন? এটা ফেরানো যাবে না।'))return;S.custom=S.custom.filter(p=>p.id!==id);save();go('list')}
+
+// ---------- নিজে পণ্য যোগ / বদল ----------
+function vAdd(id){
+ const p=id?getP(id):{};
+ const mSel=(n,a)=>'<div class="chips" id="'+n+'" style="flex-wrap:wrap">'+MONTHS.map((m,i)=>'<button type="button" class="'+((a||[]).includes(i+1)?'on':'')+'" onclick="this.classList.toggle(\'on\')">'+m+'</button>').join('')+'</div>';
+ const f=(k,l,ph)=>'<label>'+l+'</label><textarea id="f_'+k+'" placeholder="'+(ph||'')+'">'+esc(Array.isArray(p[k])?p[k].join('\n'):(p[k]||''))+'</textarea>';
+ let h='<button class="back" onclick="history.back()">← ফিরে যান</button><div class="card"><h2>'+(id?'পণ্যের তথ্য বদলান':'নতুন পণ্য যোগ করুন')+'</h2>';
+ h+='<label>নাম</label><input id="f_name" value="'+esc(p.name||'')+'"><label>ধরন</label><input id="f_cat" list="cats" value="'+esc(p.cat||'')+'"><datalist id="cats">'+[...new Set(allProducts().map(x=>x.cat))].map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>';
+ h+='<label>কেনার মাস</label>'+mSel('m_buy',p.buy)+'<label>বেচার মাস</label>'+mSel('m_sell',p.sell);
+ h+='<div class="grid2"><div><label>লাভ (০–৫)</label><input id="f_profit" inputmode="numeric" value="'+bn(p.profit==null?3:p.profit)+'"></div><div><label>ঝুঁকি (১–৫)</label><input id="f_risk" inputmode="numeric" value="'+bn(p.risk||3)+'"></div></div>';
+ h+='<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="f_stockable" style="width:auto" '+(p.stockable?'checked':'')+'>মাসের পর মাস মজুত রাখা যায়</label>';
+ h+=f('hold','কতদিন রাখা যায়')+f('source','কোথা থেকে কিনবেন')+f('storage','কীভাবে রাখবেন')+f('sellText','কীভাবে বেচবেন')+f('processing','প্রসেসিং আইডিয়া')+f('capital','পুঁজি')+f('risks','ঝুঁকি (প্রতি লাইনে একটা)')+f('reduce','ঝুঁকি কমানোর উপায় (প্রতি লাইনে একটা)')+f('legal','আইন ও লাইসেন্স');
+ h+='<button class="btn full" style="margin-top:12px" onclick="saveCustom(\''+esc(id||'')+'\')">রাখুন</button></div>';
+ return h;
+}
+function readMonths(n){return [...document.querySelectorAll('#'+n+' button')].map((b,i)=>b.classList.contains('on')?i+1:0).filter(Boolean)}
+function saveCustom(id){
+ const g=k=>($('#f_'+k)||{}).value||'';const name=g('name').trim();if(!name){toast('নাম লিখুন');return}
+ const old=id?getP(id):null;
+ const p=Object.assign({},old||{},{id:id||('u'+Date.now()),name,cat:g('cat').trim()||'অন্যান্য',buy:readMonths('m_buy'),sell:readMonths('m_sell'),profit:Math.max(0,Math.min(5,num(g('profit')))),risk:Math.max(1,Math.min(5,num(g('risk'))||3)),stockable:$('#f_stockable').checked,hold:g('hold'),source:g('source'),storage:g('storage'),sellText:g('sellText'),processing:g('processing'),capital:g('capital'),risks:g('risks').split('\n').map(s=>s.trim()).filter(Boolean),reduce:g('reduce').split('\n').map(s=>s.trim()).filter(Boolean),legal:g('legal')});
+ if(!old||!old.ai)p.mine=true;
+ if(SEED.find(x=>x.id===p.id)){toast('শুরুর পণ্য বদলানো যায় না');return}
+ S.custom=S.custom.filter(x=>x.id!==p.id).concat([p]);save();toast('পণ্য রাখা হলো');go('p',p.id);
+}
+
+// ---------- ক্যালেন্ডার ----------
+function vCal(){
+ const now=new Date().getMonth()+1;const ps=allProducts().filter(p=>!p.avoid&&((p.buy||[]).length||(p.sell||[]).length));
+ let h='<div class="card"><h2>মৌসুমি ক্যালেন্ডার</h2><div class="row mu" style="margin-bottom:8px"><span class="pill" style="background:#86efac">কেনার সময়</span><span class="pill" style="background:#fdba74">বেচার সময়</span><span class="pill" style="background:#1e3a8a;color:#fff">এই মাস</span></div><div class="calwrap"><table class="cal"><tr><th>পণ্য</th>'+MONTHS.map((m,i)=>'<th class="'+(i+1===now?'now':'')+'">'+m+'</th>').join('')+'</tr>';
+ ps.forEach(p=>{h+='<tr><td class="n" onclick="go(\'p\',\''+esc(p.id)+'\')">'+esc(p.name)+'</td>';for(let m=1;m<=12;m++){const k=(p.buy||[]).includes(m),s=(p.sell||[]).includes(m);h+='<td class="'+(k&&s?'ks':k?'k':s?'s':'')+'"></td>'}h+='</tr>'});
+ h+='</table></div><p class="mu">মৌসুমি ফলে কেনা আর বেচা একই মাসে হয়, কারণ সেগুলো কয়েক দিনের বেশি রাখা যায় না।</p></div>';
+ return h;
+}
+
+// ---------- লাভ-ক্ষতির হিসাব ----------
+const CF=[['qty','কত কেজি কিনবেন','1000'],['buy','কেনার দাম (টাকা/কেজি)','22'],['transport','পরিবহন, শ্রমিক, বস্তা (মোট টাকা)','5000'],['rent','গুদাম ভাড়া (প্রতি মাসে মোট টাকা)','2000'],['months','কত মাস রাখবেন','6'],['loss','নষ্ট বা ওজন কমবে (%)','20'],['sellp','আশা করা বিক্রির দাম (টাকা/কেজি)','60'],['interest','পুঁজির খরচ (% প্রতি মাসে, ধার নিলে)','0']];
+function calcFrom(id){const p=getP(id);S.calc.name=p?p.name:'';save();go('calc')}
+function vCalc(){
+ let h='<div class="card"><h2>লাভ-ক্ষতির হিসাব</h2><p class="mu">কেনার আগে এখানে সংখ্যা বসিয়ে দেখুন। '+(S.calc.name?'পণ্য: <b>'+esc(S.calc.name)+'</b>':'')+'</p><div class="grid2">';
+ CF.forEach(([k,l,d])=>{h+='<div><label>'+l+'</label><input id="c_'+k+'" inputmode="decimal" value="'+esc(S.calc[k]!=null?S.calc[k]:bn(d))+'" oninput="calcRun()"></div>'});
+ h+='</div><div id="cres"></div></div>';
+ h+='<div class="card mu">খারাপ বছর মানে বিক্রির দাম কেনার দামের সমান থাকা, যেমন ২০২৫ আর ২০২৬-এ আলুতে হয়েছে। খারাপ বছরেও যদি লোকসান সহ্য করতে পারেন, তবেই কিনুন।</div>';
+ return h;
+}
+function calcRun(){
+ const v={};CF.forEach(([k])=>{const e=$('#c_'+k);if(e){S.calc[k]=e.value;v[k]=num(e.value)}});save();
+ const buyCost=v.qty*v.buy,months=v.months,interest=buyCost*(v.interest/100)*months;
+ const total=buyCost+v.transport+v.rent*months+interest;
+ const sellQty=v.qty*(1-v.loss/100);
+ const be=sellQty>0?total/sellQty:Infinity;
+ const prof=pr=>sellQty*pr-total;
+ const good=prof(v.sellp),mid=prof(v.buy+(v.sellp-v.buy)*0.5),bad=prof(v.buy);
+ const roi=total>0?good/total*100:0;
+ const col=x=>x>=0?'background:var(--g2);color:#14532d':'background:var(--r2);color:#7f1d1d';
+ const el=$('#cres');if(!el)return;
+ el.innerHTML='<div class="res"><div>মোট খরচ<b>'+tk(total)+'</b></div><div>বিক্রির মতো থাকবে<b>'+bn(Math.round(sellQty))+' কেজি</b></div><div>সমান-সমান দাম<b>'+(isFinite(be)?bn(be.toFixed(1))+' টাকা/কেজি':'—')+'</b></div><div>আশা মতো বেচলে লাভ<b style="color:'+(good>=0?'#166534':'#b91c1c')+'">'+tk(good)+'</b><span class="mu">'+bn(roi.toFixed(0))+'%</span></div></div>'+
+ '<div class="scn"><div style="'+col(good)+'">ভালো বছর<b>'+tk(good)+'</b></div><div style="'+col(mid)+'">সাধারণ বছর<b>'+tk(mid)+'</b><span>অর্ধেক দাম বাড়লে</span></div><div style="'+col(bad)+'">খারাপ বছর<b>'+tk(bad)+'</b><span>দাম না বাড়লে</span></div></div>'+
+ (isFinite(be)&&be>v.sellp?'<div class="bad">আশা করা দামে বেচলেও লোকসান। কমপক্ষে '+bn(be.toFixed(1))+' টাকা কেজিতে বেচতে হবে।</div>':'');
+}
+
+// ---------- স্টক খাতা ----------
+function lotName(l){const p=getP(l.pid);return p?p.name:(l.pname||'পণ্য')}
+function lotSold(l){return (l.sales||[]).reduce((s,x)=>s+x.q,0)}
+function lotLeft(l){return Math.max(0,l.qty-lotSold(l)-(l.lost||0))}
+function lotCost(l){return l.qty*l.price+(l.extra||0)}
+function lotIncome(l){return (l.sales||[]).reduce((s,x)=>s+x.q*x.p,0)}
+function daysSince(d){return Math.max(0,Math.round((Date.now()-new Date(d).getTime())/864e5))}
+function vStock(){
+ const opts=allProducts().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ let h='<div class="card"><h2>নতুন লট কিনলেন</h2><label>পণ্য</label><select id="l_p">'+opts+'</select><div class="grid2"><div><label>তারিখ</label><input id="l_d" type="date" value="'+today()+'"></div><div><label>পরিমাণ (কেজি)</label><input id="l_q" inputmode="decimal"></div><div><label>দাম (টাকা/কেজি)</label><input id="l_pr" inputmode="decimal"></div><div><label>অন্য খরচ (মোট টাকা)</label><input id="l_x" inputmode="decimal" placeholder="পরিবহন, বস্তা"></div></div><label>কোথা থেকে কিনলেন, কোথায় রাখা</label><input id="l_w"><button class="btn" style="margin-top:10px" onclick="addLot()">লট যোগ করুন</button></div>';
+ if(!S.lots.length)return h+'<div class="card mu">এখনো কোনো লট নেই। কেনার পর এখানে লিখলে প্রতিটা লটের লাভ-ক্ষতি দেখা যাবে।</div>';
+ let tc=0,ti=0;
+ h+=S.lots.map((l,i)=>{const c=lotCost(l),inc=lotIncome(l),left=lotLeft(l);tc+=c;ti+=inc;const avg=l.qty>0?c/l.qty:0;
+  return '<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(lotName(l))+'</h2><span class="pill '+(left>0?'g':'')+'">'+(left>0?bn(left)+' কেজি বাকি':'সব বিক্রি')+'</span></div><div class="mu">'+bn(l.date)+' · '+bn(daysSince(l.date))+' দিন · '+bn(l.qty)+' কেজি × '+bn(l.price)+' টাকা'+(l.where?' · '+esc(l.where):'')+'</div>'+
+  '<div class="res"><div>খরচ<b>'+tk(c)+'</b><span class="mu">কেজিপ্রতি '+bn(avg.toFixed(1))+'</span></div><div>বিক্রি থেকে এসেছে<b>'+tk(inc)+'</b></div></div>'+
+  ((l.sales||[]).length?'<ul>'+l.sales.map(s=>'<li>'+bn(s.d)+': '+bn(s.q)+' কেজি × '+bn(s.p)+' টাকা = '+tk(s.q*s.p)+'</li>').join('')+'</ul>':'')+
+  (l.lost?'<div class="mu">নষ্ট: '+bn(l.lost)+' কেজি</div>':'')+
+  (left>0?'<div class="grid2"><div><label>বিক্রি (কেজি)</label><input id="s_q'+i+'" inputmode="decimal"></div><div><label>দাম (টাকা/কেজি)</label><input id="s_p'+i+'" inputmode="decimal"></div></div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="sellLot('+i+')">বিক্রি লিখুন</button><button class="btn sm sec" onclick="lossLot('+i+')">নষ্ট লিখুন</button><button class="btn sm red" onclick="delLot('+i+')">লট মুছুন</button></div>':'<div class="row" style="margin-top:8px"><span class="mu">এই লটে '+(inc-c>=0?'লাভ':'লোকসান')+' '+tk(inc-c)+'</span><button class="btn sm red" onclick="delLot('+i+')">লট মুছুন</button></div>')+'</div>'}).join('');
+ h+='<div class="card"><b>সব লট মিলিয়ে:</b> খরচ '+tk(tc)+', বিক্রি '+tk(ti)+'</div>';
+ return h;
+}
+function addLot(){const q=num($('#l_q').value),pr=num($('#l_pr').value);if(!q||!pr){toast('পরিমাণ আর দাম লিখুন');return}const pid=$('#l_p').value;S.lots.unshift({pid,pname:(getP(pid)||{}).name,date:$('#l_d').value||today(),qty:q,price:pr,extra:num($('#l_x').value),where:$('#l_w').value.trim(),sales:[],lost:0});save();render();toast('লট যোগ হলো')}
+function sellLot(i){const l=S.lots[i],q=num($('#s_q'+i).value),p=num($('#s_p'+i).value);if(!q||!p){toast('পরিমাণ আর দাম লিখুন');return}if(q>lotLeft(l)){toast('বাকির চেয়ে বেশি');return}(l.sales=l.sales||[]).push({d:today(),q,p});save();render()}
+function lossLot(i){const l=S.lots[i];const v=num(prompt('কত কেজি নষ্ট হয়েছে?')||'');if(!v)return;if(v>lotLeft(l)){toast('বাকির চেয়ে বেশি');return}l.lost=(l.lost||0)+v;save();render()}
+function delLot(i){if(!confirm('এই লটের সব হিসাব মুছে যাবে। মুছবেন?'))return;S.lots.splice(i,1);save();render()}
+
+// ---------- AI ----------
+const DEFAULT_MODEL={openrouter:'openrouter/auto',gemini:'gemini-flash-latest'};
+function vAI(){
+ const a=S.ai;
+ let h='<div class="card"><h2>আমার AI</h2><p class="mu">নিজের AI চাবি বসালে অ্যাপ থেকেই নতুন পণ্য গবেষণা আর প্রশ্ন করা যাবে। চাবি শুধু এই ফোনে থাকে, অ্যাপের কোডে বা অন্য কোথাও যায় না। প্রতিটা প্রশ্নে আপনার AI অ্যাকাউন্টে খরচ হতে পারে।</p>';
+ h+='<label>কোন AI</label><select id="a_pr" onchange="S.ai.provider=this.value;S.ai.model=\'\';save();render()"><option value="openrouter"'+(a.provider==='openrouter'?' selected':'')+'>OpenRouter</option><option value="gemini"'+(a.provider==='gemini'?' selected':'')+'>Google Gemini (ইন্টারনেটে খোঁজে)</option></select>';
+ h+='<label>চাবি (API key)</label><input id="a_key" type="password" autocomplete="off" value="'+esc(a.key)+'" placeholder="'+(a.provider==='gemini'?'AIza...':'sk-or-...')+'">';
+ h+='<label>মডেলের নাম (না জানলে যেমন আছে রাখুন)</label><input id="a_model" value="'+esc(a.model||DEFAULT_MODEL[a.provider])+'">';
+ h+='<div class="row" style="margin-top:10px"><button class="btn sm" onclick="saveAI()">রাখুন</button>'+(a.key?'<button class="btn sm red" onclick="S.ai.key=\'\';save();render();toast(\'চাবি মুছে ফেলা হলো\')">চাবি মুছুন</button>':'')+'</div>';
+ h+=a.key?'<div class="ok">চাবি বসানো আছে।</div>':'<div class="warn">এখনো চাবি বসানো হয়নি।</div>';
+ h+='</div>';
+ h+='<div class="card"><h2>নতুন পণ্য গবেষণা</h2><p class="mu">পণ্যের নাম লিখুন। AI কোথা থেকে কিনবেন, কতদিন রাখবেন, কীভাবে রাখবেন, কীভাবে বেচবেন, ঝুঁকি আর লাভ লিখে একটা কার্ড বানাবে। আপনি দেখে রাখবেন বা বাদ দেবেন।</p><input id="r_name" placeholder="যেমন: কালোজিরা, মধু, শুকনা মরিচ"><button class="btn" style="margin-top:8px" onclick="aiResearch()">গবেষণা করুন</button><div id="r_out" style="margin-top:10px"></div></div>';
+ h+='<div class="card"><h2>প্রশ্ন করুন</h2><textarea id="q_text" placeholder="যেমন: ৩ লাখ টাকায় কোন ৩টা পণ্য দিয়ে শুরু করা ভালো?">'+esc(S.lastQ||'')+'</textarea><button class="btn" style="margin-top:8px" onclick="aiAsk()">জিজ্ঞেস করুন</button><div class="ai-out" id="q_out" style="margin-top:10px">'+esc(S.lastA||'')+'</div></div>';
+ h+='<div class="card"><h2>ব্যাকআপ</h2><p class="mu">আপনার যোগ করা পণ্য, নোট, দাম আর স্টক খাতা একটা ফাইলে নামিয়ে রাখুন, ফোন বদলালে ফেরত আনুন। চাবি ব্যাকআপে যায় না।</p><div class="row"><button class="btn sm sec" onclick="backup()">ব্যাকআপ নামান</button><label class="btn sm sec" style="margin:0;color:var(--g)">ব্যাকআপ ফেরত আনুন<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label></div></div>';
+ return h;
+}
+function saveAI(){S.ai.key=$('#a_key').value.trim();S.ai.model=$('#a_model').value.trim();save();render();toast('রাখা হলো')}
+function askAbout(id){const p=getP(id);S.lastQ=p.name+' নিয়ে বাংলাদেশে মজুত ব্যবসা করতে চাই। এখনকার দাম, কোন হাট থেকে কিনব, কতদিন রাখব আর সবচেয়ে বড় ঝুঁকি কী?';save();go('ai');setTimeout(()=>{const e=$('#q_text');if(e)e.focus()},50)}
+function context(){return allProducts().map(p=>p.name+' (লাভ '+p.profit+'/৫, ঝুঁকি '+p.risk+'/৫'+(p.avoid?', এড়িয়ে চলুন: '+p.avoid:'')+'; কেনা: '+monthsText(p.buy)+'; বেচা: '+monthsText(p.sell)+')').join('\n')}
+const SYS='তুমি বাংলাদেশে পণ্য মজুত ও মৌসুমি ব্যবসার গবেষণা সহকারী। সহজ বাংলায়, ছোট করে উত্তর দাও। দাম টাকায় দাও, প্রতিটা দামের সাথে তারিখ আর কোথাকার দাম তা বলো। যা নিশ্চিত না, স্পষ্ট লেখো "যাচাই হয়নি"। চাল, ধান, গম, আটা, ভুট্টা সীমার বেশি মজুত করা বাংলাদেশের ২০২৩ সালের আইনে গুরুতর অপরাধ, তাই এগুলো মজুতের পরামর্শ দেবে না। ভেজাল, ফাঁকি বা আইন ভাঙার কোনো পরামর্শ দেবে না।';
+async function callAI(prompt,wantJson){
+ const a=S.ai;if(!a.key)throw new Error('আগে উপরে নিজের AI চাবি বসান।');
+ const model=a.model||DEFAULT_MODEL[a.provider];
+ if(a.provider==='gemini'){
+  const body={systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}]};
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':a.key},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('ত্রুটি '+r.status));
+  const c=(j.candidates||[])[0]||{};const text=((c.content||{}).parts||[]).map(p=>p.text||'').join('');
+  const links=(((c.groundingMetadata||{}).groundingChunks)||[]).map(g=>g.web&&{t:g.web.title,u:g.web.uri}).filter(Boolean);
+  return {text,links};
+ }
+ const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+a.key,'X-Title':'Stock Gobeshona'},body:JSON.stringify({model,messages:[{role:'system',content:SYS},{role:'user',content:prompt}]})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('ত্রুটি '+r.status));
+ return {text:(((j.choices||[])[0]||{}).message||{}).content||'',links:[]};
+}
+async function aiAsk(){
+ const q=$('#q_text').value.trim();if(!q)return;const out=$('#q_out');out.textContent='ভাবছে...';S.lastQ=q;save();
+ try{const r=await callAI('অ্যাপে এখন এই পণ্যগুলো আছে:\n'+context()+'\n\nপ্রশ্ন: '+q);let t=r.text;if(r.links.length)t+='\n\nসূত্র:\n'+r.links.map(l=>'- '+l.t).join('\n');out.textContent=t;S.lastA=t;save();if(r.links.length){out.innerHTML=esc(r.text)+'<div class="src" style="margin-top:8px">সূত্র: '+r.links.map(l=>safeUrl(l.u)?'<a href="'+esc(l.u)+'" target="_blank" rel="noopener noreferrer">'+esc(l.t)+'</a>':esc(l.t)).join(', ')+'</div>'}}
+ catch(e){out.textContent='হলো না: '+e.message}
+}
+let pendingAI=null;
+async function aiResearch(){
+ const name=$('#r_name').value.trim();if(!name){toast('নাম লিখুন');return}const out=$('#r_out');out.innerHTML='<div class="mu">গবেষণা চলছে, একটু সময় লাগতে পারে...</div>';
+ const prompt='বাংলাদেশে "'+name+'" মজুত বা মৌসুমি ব্যবসা নিয়ে গবেষণা করো। শুধু নিচের JSON দাও, অন্য কিছু না:\n{"name":"","cat":"(মসলা/শুকনা পণ্য/মৌসুমি ফল/সবজি/মাছ/অন্যান্য)","stockable":true,"profit":0-5,"risk":1-5,"buy":[মাসের নম্বর ১-১২],"sell":[মাসের নম্বর],"hold":"","source":"কোন জেলা/হাট থেকে কিনবে","storage":"","sellText":"কীভাবে কোথায় বেচবে","processing":"","capital":"","risks":["..."],"reduce":["..."],"legal":"","prices":[{"t":"দাম","where":"কোথায়","d":"YYYY-MM-DD","url":"https://..."}]}\nযে দাম বা তথ্য নিশ্চিত না, সেখানে "যাচাই হয়নি" লেখো। url শুধু আসল পাতার দাও, না জানলে খালি রাখো।';
+ try{const r=await callAI(prompt,true);const m=r.text.match(/\{[\s\S]*\}/);if(!m)throw new Error('AI ঠিকমতো উত্তর দেয়নি, আবার চেষ্টা করুন।');
+  const d=JSON.parse(m[0]);const clean=v=>typeof v==='string'?v.slice(0,1500):'';const arr=v=>Array.isArray(v)?v.map(x=>clean(String(x))).filter(Boolean).slice(0,10):[];const mo=v=>Array.isArray(v)?v.map(Number).filter(x=>x>=1&&x<=12):[];
+  pendingAI={id:'ai'+Date.now(),ai:true,added:today(),name:clean(d.name)||name,cat:clean(d.cat)||'অন্যান্য',stockable:!!d.stockable,profit:Math.max(0,Math.min(5,Number(d.profit)||0)),risk:Math.max(1,Math.min(5,Number(d.risk)||3)),buy:mo(d.buy),sell:mo(d.sell),hold:clean(d.hold),source:clean(d.source),storage:clean(d.storage),sellText:clean(d.sellText),processing:clean(d.processing),capital:clean(d.capital),capitalEst:true,risks:arr(d.risks),reduce:arr(d.reduce),legal:clean(d.legal),prices:(Array.isArray(d.prices)?d.prices:[]).slice(0,8).map(x=>({t:clean(x.t),where:clean(x.where),d:clean(x.d),url:safeUrl(x.url)}))};
+  if(r.links.length)pendingAI.prices=pendingAI.prices.concat(r.links.slice(0,5).map(l=>({t:'AI যে পাতা দেখেছে: '+clean(l.t),where:'',d:today(),url:safeUrl(l.u)})));
+  out.innerHTML='<div class="warn">AI-এর লেখা, যাচাই হয়নি। দেখে ঠিক লাগলে রাখুন।</div><b>'+esc(pendingAI.name)+'</b> · '+esc(pendingAI.cat)+'<br>কেনা: '+esc(monthsText(pendingAI.buy))+'<br>বেচা: '+esc(monthsText(pendingAI.sell))+'<br>কোথা থেকে: '+esc(pendingAI.source)+'<br>ঝুঁকি: '+esc(pendingAI.risks.join('; '))+'<div class="row" style="margin-top:8px"><button class="btn sm" onclick="keepAI()">তালিকায় রাখুন</button><button class="btn sm sec" onclick="pendingAI=null;$(\'#r_out\').innerHTML=\'\'">বাদ দিন</button></div>';
+ }catch(e){out.innerHTML='<div class="bad">হলো না: '+esc(e.message)+'</div>'}
+}
+function keepAI(){if(!pendingAI)return;S.custom.push(pendingAI);const id=pendingAI.id;pendingAI=null;save();toast('তালিকায় রাখা হলো');go('p',id)}
+function backup(){const d=Object.assign({},S,{ai:{provider:S.ai.provider,key:'',model:S.ai.model}});const b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='stock-gobeshona-backup-'+today()+'.json';a.click()}
+function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!confirm('ফোনের এখনকার তথ্যের বদলে ব্যাকআপের তথ্য বসবে। চালিয়ে যাবেন?'))return;const key=S.ai.key;S={custom:d.custom||[],notes:d.notes||{},prices:d.prices||{},lots:d.lots||[],ai:Object.assign({provider:'openrouter',model:''},d.ai||{},{key}),calc:d.calc||{}};save();toast('ব্যাকআপ ফেরত আনা হলো');go('home')}catch(e){toast('ফাইলটা পড়া গেল না')}};r.readAsText(f)}
+
+// শুরু
+const h0=(location.hash||'').slice(1);go(['home','list','cal','calc','stock','ai'].includes(h0)?h0:'home');
+</script>
+</body>
+</html>
