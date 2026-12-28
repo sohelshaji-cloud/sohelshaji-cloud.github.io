@@ -760,6 +760,10 @@ def web_cycle():
     shot('rec-review')
     sh('uiautomator dump /sdcard/u.xml', t=120)
     review = ' | '.join(re.findall(r'text="([^"]+)"', adb('exec-out', 'cat', '/sdcard/u.xml')))
+    sh('input swipe 540 1700 540 500 400')  # the list is long: the last lines are further down
+    time.sleep(1.5)
+    sh('uiautomator dump /sdcard/u.xml', t=120)
+    review += ' | ' + ' | '.join(re.findall(r'text="([^"]+)"', adb('exec-out', 'cat', '/sdcard/u.xml')))
     result('in-app teaching: taps, a "না", the text box and the pointed submit are listed for review',
            ok and 'জমা বাটন' in review and 'KIIP mock test' in review and 'না ✗' in review, review[:300])
     ua_tap('সেভ করুন')
@@ -771,14 +775,10 @@ def web_cycle():
     log = ajlog('report log:', 60)
     result('teaching did NOT submit the page', f'"date":"{day}"' not in log, log[:150])
     clear_logs()
-    dbg('store')
+    dbg('store', id='myrep-web')
     time.sleep(2)
     st = [l for l in adb('logcat', '-d', '-v', 'raw', '-s', 'AJSTORE:I', t=60).splitlines() if 'myrep-web' in l]
-    t = {}
-    if st:
-        for x in json.loads(st[-1]):
-            if x.get('id') == 'myrep-web':
-                t = x
+    t = json.loads(st[-1]) if st else {}
     nsteps = len(t.get('steps', []))
     result('saved: 11 steps (start, 8 answers, text, submit) and the lock switch on',
            nsteps == 11 and t.get('auto') is True and t['steps'][-1].get('submit') is True, f'{nsteps} steps auto={t.get("auto")}')
@@ -829,7 +829,8 @@ def web_cycle():
     # a health / safety declaration page never submits by itself, even with the switch on
     dbg('restore', json="'" + json.dumps({"id": "decl-web", "name": "Declaration test", "url": "http://localhost:8000/practice/entry.html",
                                           "engine": "web", "auto": True, "enabled": True, "hour": 6, "minute": 45,
-                                          "steps": [{"k": "click", "text": "x", "ctx": "", "occ": 0, "total": 1, "submit": True}]}) + "'")
+                                          "steps": [{"k": "click", "text": "직원 출입 체크리스트 작성", "ctx": "", "occ": 0, "total": 1},
+                                                    {"k": "click", "text": "x", "ctx": "", "occ": 0, "total": 1, "submit": True}]}) + "'")
     time.sleep(1)
     dbg('cancelall')
     clear_logs()

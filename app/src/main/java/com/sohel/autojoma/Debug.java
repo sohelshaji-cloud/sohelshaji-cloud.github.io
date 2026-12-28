@@ -20,7 +20,19 @@ class Debug {
                 try {
                     if ("dump".equals(cmd)) s.dumpPage();
                     else if ("run".equals(cmd)) s.start(id, i.getStringExtra("mode"));
-                    else if ("store".equals(cmd)) Log.i("AJSTORE", Store.load(c).toString());
+                    else if ("store".equals(cmd)) {
+                        if (id == null || id.isEmpty()) Log.i("AJSTORE", Store.load(c).toString());
+                        else { // one link, short (a long line is cut by the log): its switch and each step's kind
+                            JSONObject t = Store.get(c, id);
+                            org.json.JSONArray st = t == null ? new org.json.JSONArray() : t.optJSONArray("steps");
+                            org.json.JSONArray small = new org.json.JSONArray();
+                            for (int k = 0; st != null && k < st.length(); k++) {
+                                JSONObject s = st.optJSONObject(k);
+                                small.put(new JSONObject().put("k", s.optString("k")).put("submit", s.optBoolean("submit")));
+                            }
+                            Log.i("AJSTORE", new JSONObject().put("id", id).put("auto", t != null && t.optBoolean("auto")).put("steps", small).toString());
+                        }
+                    }
                     else if ("notify".equals(cmd)) AlarmReceiver.notify(c, Store.get(c, id));
                     else if ("set".equals(cmd)) {
                         JSONObject t = Store.get(c, id);
