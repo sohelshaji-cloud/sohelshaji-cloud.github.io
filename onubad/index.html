@@ -195,6 +195,10 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:16px}
     <input id="setKey" type="password" autocomplete="off" placeholder="Gemini চাবি এখানে বসান">
     <p class="note">AI চালু থাকলে আগের কথা মিলিয়ে আপনি আসলে কী বলতে চেয়েছেন সেটা বুঝে গুছিয়ে নেয়, তারপর ভদ্র ভাষায় অনুবাদ করে। ছবির লেখাও ভালো পড়ে। চাবি ছাড়া শুধু Google অনুবাদ চলে, যা হুবহু শব্দ ধরে অনুবাদ করে।</p>
     <p class="note"><b>বিনামূল্যের চাবি পেতে:</b> ১. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> খুলুন, নিজের Gmail দিয়ে ঢুকুন। ২. "Create API key" চাপুন। ৩. চাবিটা কপি করে উপরের ঘরে বসান। ৪. "চাবি পরীক্ষা" চাপুন, তারপর "সংরক্ষণ"। চাবি শুধু এই ফোনেই থাকে, কাউকে পাঠাবেন না।</p>
+    <label class="f" for="setKind">AI-এর ধরন</label>
+    <select id="setKind"><option value="lite">হালকা AI: দিনে অনেক বেশি কথা বলা যায় (ভালো)</option><option value="strong">বড় AI: একটু বেশি বুদ্ধি, কিন্তু দিনে অল্প কয়েকবার</option></select>
+    <p class="note">প্রতিটা কথা অনুবাদে একবার AI লাগে। দিনের বিনামূল্যের সীমা শেষ হলে অ্যাপ নিজেই Google অনুবাদে চলে যায়, বন্ধ হয় না। সীমা প্রতিদিন কোরিয়ার সময় বিকাল ৫টার দিকে (গরমকালে ৪টায়) নতুন হয়।</p>
+    <p class="note" id="aiCount"></p>
     <div class="btns"><button class="btn alt" id="setTest">চাবি পরীক্ষা</button></div>
     <p class="note" id="setTestOut"></p>
     <div class="btns"><button class="btn" id="setSave">সংরক্ষণ</button></div>

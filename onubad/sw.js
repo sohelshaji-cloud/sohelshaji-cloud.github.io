@@ -1,5 +1,5 @@
 /* অফলাইনেও অ্যাপ খোলে: নিজের ফাইলগুলো ফোনে রেখে দেয় */
-const CACHE = 'onubad-1.1.0';
+const CACHE = 'onubad-1.2.0';
 const FILES = ['./', 'index.html', 'js/app.js', 'js/hangul.js', 'js/phrases.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

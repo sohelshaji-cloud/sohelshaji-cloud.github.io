@@ -1,6 +1,6 @@
 /* অনুবাদ সাথী — মুখোমুখি কথা বলার অনুবাদ অ্যাপ */
 {
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const $ = id => document.getElementById(id);
 
 // সামনের মানুষের ভাষা। sr = কথা শোনার ভাষা কোড, ocr = ছবির লেখা পড়ার ভাষা
@@ -34,7 +34,7 @@ const UI = {
 // ---------- সংরক্ষণ ----------
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const S = Object.assign({ lang: 'ko', flip: true, autoThem: true, autoMe: true, back: true, rate: 0.9, key: '' }, load('onubad.set', {}));
+const S = Object.assign({ lang: 'ko', flip: true, autoThem: true, autoMe: true, back: true, rate: 0.9, key: '', aiKind: 'lite' }, load('onubad.set', {}));
 let hist = load('onubad.hist', []);
 const uiCache = load('onubad.ui', {});
 const phCache = load('onubad.ph', {});
@@ -77,22 +77,53 @@ function langName(code) {
 }
 
 let aiErr = '';
+// হালকা মডেলে দিনে অনেক বেশি বিনামূল্যের অনুবাদ পাওয়া যায়। প্রথমটা না থাকলে পরেরটা।
+const MODELS = { lite: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'],
+  strong: ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] };
+// Google-এর দৈনিক সীমা আমেরিকার প্যাসিফিক সময়ের মাঝরাতে নতুন হয় (কোরিয়ায় বিকাল ৫টা)
+const aiDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+const AI = Object.assign({ day: '', count: 0, limitDay: '', pauseUntil: 0, model: {} }, load('onubad.ai', {}));
+function aiState() { if (AI.day !== aiDay()) { AI.day = aiDay(); AI.count = 0; } return AI; }
+function aiSave() { save('onubad.ai', AI); }
+function aiBlocked() { aiState(); return AI.limitDay === AI.day || Date.now() < AI.pauseUntil; }
+function bnNum(n) { return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); }
+
 async function gemini(parts, json) {
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
-    method: 'POST', signal: withTimeout(20000),
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: Object.assign({ temperature: 0.2 }, json ? { responseMimeType: 'application/json' } : {}) })
-  });
-  if (!r.ok) {
-    aiErr = r.status === 429 ? 'আজকের বিনামূল্যের AI সীমা শেষ, একটু পরে আবার চলবে' :
-      (r.status === 400 || r.status === 401 || r.status === 403) ? 'AI চাবিটা ঠিক নয়, সেটিংসে আবার বসান' : 'AI এখন উত্তর দিচ্ছে না';
-    throw new Error('gemini ' + r.status);
+  const kind = S.aiKind === 'strong' ? 'strong' : 'lite';
+  const list = MODELS[kind].slice();
+  const good = AI.model[kind]; if (good && list.includes(good)) { list.splice(list.indexOf(good), 1); list.unshift(good); }
+  let last;
+  for (const m of list) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'POST', signal: withTimeout(20000),
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: Object.assign({ temperature: 0.2 }, json ? { responseMimeType: 'application/json' } : {}) })
+    });
+    if (r.status === 404) { last = 404; continue; } // এই মডেল নেই, পরেরটা
+    if (r.status === 429) {
+      const body = await r.text().catch(() => '');
+      aiState();
+      if (/PerDay|per day|daily/i.test(body)) { AI.limitDay = AI.day; aiErr = 'আজকের বিনামূল্যের AI সীমা শেষ। বিকাল ৫টার দিকে আবার চালু হবে'; }
+      else { AI.pauseUntil = Date.now() + 60000; aiErr = 'এক মিনিটে অনেক বেশি অনুবাদ হয়েছে, এক মিনিট পর AI আবার চলবে'; }
+      aiSave(); aiCountShow(); throw new Error('gemini 429');
+    }
+    if (!r.ok) {
+      aiErr = (r.status === 400 || r.status === 401 || r.status === 403) ? 'AI চাবিটা ঠিক নয়, সেটিংসে আবার বসান' : 'AI এখন উত্তর দিচ্ছে না';
+      throw new Error('gemini ' + r.status);
+    }
+    const j = await r.json();
+    const t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const out = t.map(p => p.text || '').join('').trim();
+    if (!out) throw new Error('gemini empty');
+    aiState(); AI.count++; AI.model[kind] = m; aiSave(); aiCountShow();
+    return out;
   }
-  const j = await r.json();
-  const t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  const out = t.map(p => p.text || '').join('').trim();
-  if (!out) throw new Error('gemini empty');
-  return out;
+  aiErr = 'AI এখন উত্তর দিচ্ছে না'; throw new Error('gemini ' + last);
+}
+function aiCountShow() {
+  const e = $('aiCount'); if (!e) return;
+  aiState();
+  e.textContent = !S.key ? '' : AI.limitDay === AI.day ? 'আজকের AI সীমা শেষ, এখন Google অনুবাদ চলছে' : 'আজ AI অনুবাদ হয়েছে ' + bnNum(AI.count) + ' বার';
 }
 
 // AI: ভুল বা এলোমেলো কথা থেকে আসল কথা বুঝে গুছিয়ে নেয়, তারপর অনুবাদ করে
@@ -114,9 +145,19 @@ async function aiTranslate(text, sl, tl) {
 }
 
 async function translate(text, sl, tl) {
+  if (S.key && aiBlocked()) {
+    const r = await google(text, sl, tl);
+    r.note = AI.limitDay === AI.day ? 'আজকের AI সীমা শেষ, তাই Google অনুবাদ দেখাচ্ছি। বিকাল ৫টার দিকে AI আবার চলবে।' : 'AI এক মিনিটের বিরতিতে, তাই Google অনুবাদ দেখাচ্ছি।';
+    return r;
+  }
   if (S.key) {
     try { return await aiTranslate(text, sl, tl); }
-    catch (e) { console.warn(e); toast((aiErr || 'AI অনুবাদ পাওয়া গেল না') + '। এবার Google অনুবাদ দেখাচ্ছি।', 5000); aiErr = ''; }
+    catch (e) {
+      console.warn(e);
+      const r = await google(text, sl, tl);
+      r.note = (aiErr || 'AI অনুবাদ পাওয়া গেল না') + '। এবার Google অনুবাদ দেখাচ্ছি।'; aiErr = '';
+      return r;
+    }
   }
   return google(text, sl, tl);
 }
@@ -198,11 +239,11 @@ async function fromMe(text) {
     const p = pron(r.text, S.lang) || r.rom;
     const lbl = L().bn + ' ভাষায় বলা হলো';
     setThem(r.text, '');
-    setMe(meant, r.text, lbl, p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : '', raw);
+    setMe(meant, r.text, lbl, p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : (r.note || ''), raw);
     last = { me: meant, them: r.text, p };
     addHist({ who: 'me', src: meant, dst: r.text, p, lang: S.lang, t: Date.now() });
     if (S.autoThem && !r.unclear) speak(r.text, S.lang);
-    if (S.back && !r.unclear) {
+    if (S.back && !r.unclear && !r.note) {
       google(r.text, S.lang, 'bn').then(b => { if (last && last.them === r.text) setMe(meant, r.text, lbl, p, 'ফেরত অনুবাদ: ' + b.text, raw); }).catch(() => {});
     }
   } catch (e) { console.warn(e); toast('অনুবাদ হলো না। ইন্টারনেট চালু আছে কিনা দেখুন।'); }
@@ -216,7 +257,7 @@ async function fromThem(text) {
     const said = r.meant || text;
     if (r.meant) setThem(said, '');
     const p = pron(said, S.lang);
-    setMe(r.text, said, 'ওনি ' + L().bn + ' ভাষায় বললেন', p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : '');
+    setMe(r.text, said, 'ওনি ' + L().bn + ' ভাষায় বললেন', p, r.unclear ? 'নিশ্চিত না: ' + r.unclear : (r.note || ''));
     last = { me: r.text, them: said, p };
     addHist({ who: 'them', src: said, dst: r.text, p, lang: S.lang, t: Date.now() });
     if (S.autoMe) speak(r.text, 'bn');
@@ -390,7 +431,7 @@ async function handleImage(file) {
   const box = $('camOut'); box.textContent = 'লেখা পড়া হচ্ছে… একটু অপেক্ষা করুন';
   let blob;
   try { blob = await shrink(file, 1800); } catch (e) { blob = file; }
-  if (S.key) {
+  if (S.key && !aiBlocked()) {
     try {
       const txt = await gemini([
         { text: 'Read all the text in this photo (it is probably ' + langName(S.lang) + '). Return JSON {"original": all text as written, "bengali": a natural Bengali translation of all of it, "note": one or two short Bengali sentences explaining what this is and anything important to do. If it is a food label, say in note whether it lists pork, gelatin, alcohol or other non-halal ingredients}.' },
@@ -421,6 +462,7 @@ function fillSettings() {
   for (const l of LANGS) { const o = document.createElement('option'); o.value = l.code; o.textContent = l.bn + ' (' + l.name + ')'; sel.appendChild(o); }
   sel.value = S.lang; $('setFlip').checked = S.flip; $('setAutoThem').checked = S.autoThem; $('setAutoMe').checked = S.autoMe;
   $('setBack').checked = S.back; $('setRate').value = String(S.rate); $('setKey').value = S.key || '';
+  $('setKind').value = S.aiKind === 'strong' ? 'strong' : 'lite'; aiCountShow();
   $('verTxt').textContent = 'সংস্করণ ' + VERSION;
 }
 async function themUI() {
@@ -465,18 +507,20 @@ $('aiTip').onclick = () => { fillSettings(); open('sSet'); setTimeout(() => $('s
 $('setTest').onclick = async () => {
   const k = $('setKey').value.trim(), out = $('setTestOut');
   if (!k) { out.textContent = 'আগে চাবিটা বসান।'; return; }
-  const old = S.key; S.key = k; out.textContent = 'পরীক্ষা করছি…';
+  const old = S.key, oldKind = S.aiKind; S.key = k; S.aiKind = $('setKind').value; out.textContent = 'পরীক্ষা করছি…';
+  AI.limitDay = ''; AI.pauseUntil = 0;
   try {
     const r = await aiTranslate('আমি কালকে হাসপাতাল যাবো না মানে যেতে পারবো না, আমার মেয়ের স্কুলের মিটিং আছে', 'bn', 'ko');
     out.textContent = 'চাবি ঠিক আছে। পরীক্ষা: ' + r.text + '  —  সংরক্ষণ চাপুন।';
   } catch (e) { out.textContent = aiErr || 'চাবি কাজ করছে না। ঠিকমতো কপি হয়েছে কিনা দেখুন।'; aiErr = ''; }
-  S.key = old;
+  S.key = old; S.aiKind = oldKind; aiCountShow();
 };
 $('setSave').onclick = () => {
   const old = S.lang;
   S.lang = $('setLang').value; S.flip = $('setFlip').checked; S.autoThem = $('setAutoThem').checked;
   S.autoMe = $('setAutoMe').checked; S.back = $('setBack').checked; S.rate = parseFloat($('setRate').value) || 0.9;
-  S.key = $('setKey').value.trim();
+  if ($('setKey').value.trim() !== S.key) { AI.limitDay = ''; AI.pauseUntil = 0; AI.model = {}; aiSave(); }
+  S.key = $('setKey').value.trim(); S.aiKind = $('setKind').value;
   save('onubad.set', S);
   if (old !== S.lang) { last = null; setMe('মাঝের বোতাম চেপে বাংলায় বলুন'); }
   applySettings(); aiTip(); close('sSet'); toast(S.key ? 'সংরক্ষণ হয়েছে। এখন AI বুঝে অনুবাদ করবে।' : 'সংরক্ষণ হয়েছে');
@@ -484,7 +528,7 @@ $('setSave').onclick = () => {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake === null && rec) keepAwake(); });
 
 // ---------- শুরু ----------
-applySettings(); aiTip();
+applySettings(); aiTip(); aiCountShow();
 if (!SR) toast('কথা বলে অনুবাদের জন্য ফোনের Chrome দিয়ে খুলুন।', 6000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
