@@ -83,8 +83,9 @@ a{color:var(--b)}
 html{background:var(--bg)}body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#d1fae5 0,transparent 70%) no-repeat,var(--bg)}
 header{background:linear-gradient(120deg,#064e3b,#0f766e 60%,#0d9488);box-shadow:0 4px 14px rgba(6,78,59,.25)}
 header .logo{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
-.card{box-shadow:0 1px 0 rgba(0,0,0,.02),0 6px 16px -10px rgba(6,78,59,.25);animation:up .45s both}
-main>.card:nth-child(2){animation-delay:.05s}main>.card:nth-child(3){animation-delay:.1s}main>.card:nth-child(4){animation-delay:.15s}main>.card:nth-child(5){animation-delay:.2s}main>.card:nth-child(n+6){animation-delay:.25s}
+.card{box-shadow:0 1px 0 rgba(0,0,0,.02),0 6px 16px -10px rgba(6,78,59,.25)}
+main.fresh>.card{animation:up .45s both}
+main.fresh>.card:nth-child(2){animation-delay:.05s}main.fresh>.card:nth-child(3){animation-delay:.1s}main.fresh>.card:nth-child(4){animation-delay:.15s}main.fresh>.card:nth-child(5){animation-delay:.2s}main.fresh>.card:nth-child(n+6){animation-delay:.25s}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .btn{box-shadow:0 3px 0 #0b5d38;transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 0 0 #0b5d38}
@@ -399,7 +400,7 @@ function render(){
   [].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.dataset.p===App.page);});
   var T={home:'সুস্থ শরীর',food:'খাবার',ex:'আজকের ব্যায়াম',log:'হিসাব',more:'আরও',warn:'কখন ডাক্তার',report:'ডাক্তারের রিপোর্ট',learn:'জানুন',settings:'সেটিংস ও ব্যাকআপ',setup:'শুরু করি',addfood:'খাবার যোগ',plans:'নমুনা খাবার',medset:'আমার ওষুধ',goal:'লক্ষ্য ও পরিকল্পনা'};
   $('ttl').textContent=T[App.page]||'সুস্থ শরীর';
-  var f=window['pg_'+App.page];$('m').innerHTML=f?f():'';
+  var f=window['pg_'+App.page];var mm=$('m');mm.classList.toggle('fresh',App.lastPage!==App.page);App.lastPage=App.page;mm.innerHTML=f?f():'';
   var after=window['after_'+App.page];if(after)after();
 }
 /* ---------- শুরু ---------- */
@@ -900,7 +901,7 @@ function weekStrip(){
   var d0=new Date(),dow=d0.getDay(),h='<div class="row" style="justify-content:space-between;margin-top:12px;position:relative;flex-wrap:nowrap">';
   for(var i=0;i<7;i++){var dd=new Date(d0);dd.setDate(d0.getDate()-dow+i);var ds=Core.dstr(dd),e=S.ex[ds]||{},today=i===dow,str=S.exDays.indexOf(i)>=0;
     var mark=e.done?'✓':(e.walk?'•':(ds>TODAY()?'':(str?'–':'')));
-    h+='<div style="text-align:center;flex:1"><div class="sm" style="opacity:.8">'+WD[i].slice(0,i===4?3:WD[i].length>3?3:WD[i].length)+'</div><div style="margin:2px auto 0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;'+(e.done?'background:#f59e0b;color:#fff;':today?'background:rgba(255,255,255,.95);color:#0f766e;':'background:rgba(255,255,255,.15);')+'">'+(today&&!e.done?B(dd.getDate()):mark||B(dd.getDate()))+'</div></div>';}
+    h+='<div style="text-align:center;flex:1"><div class="sm" style="opacity:.8">'+['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'][i]+'</div><div style="margin:2px auto 0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;'+(e.done?'background:#f59e0b;color:#fff;':today?'background:rgba(255,255,255,.95);color:#0f766e;':'background:rgba(255,255,255,.15);')+'">'+(today&&!e.done?B(dd.getDate()):mark||B(dd.getDate()))+'</div></div>';}
   return h+'</div>';
 }
 function tickItem(id){var e=exDay(),it=todayItems().find(function(i){return i.id===id;});if(!it)return;
