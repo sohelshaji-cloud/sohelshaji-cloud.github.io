@@ -124,6 +124,9 @@ main>.card:nth-child(2){animation-delay:.05s}main>.card:nth-child(3){animation-d
 .phase{border-left:4px solid var(--teal);padding:6px 0 6px 12px;margin:0 0 12px}
 .phase b{color:var(--g0)}
 .pace{border-radius:12px;padding:10px 12px;margin:8px 0}
+.animbox{background:linear-gradient(#f0fdfa,#fff);border:1px solid #99f6e4;border-radius:16px;margin:10px 0;padding:6px 6px 8px;box-shadow:inset 0 -10px 20px -18px #0f766e}
+.animbox svg.anim{width:100%;height:auto;display:block;max-height:46vh}
+.acap{text-align:center;font-weight:700;color:#0f766e;min-height:1.4em}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{#splash,.burst,header,nav,.np{display:none!important}body{padding:0;background:#fff}.card{border:0;padding:0}main{max-width:none}}
 </style>
@@ -135,7 +138,7 @@ main>.card:nth-child(2){animation-delay:.05s}main>.card:nth-child(3){animation-d
 <nav id="nv">
 <button data-p="home" onclick="go('home')"><span class="i">🏠</span>আজ</button>
 <button data-p="food" onclick="go('food')"><span class="i">🍚</span>খাবার</button>
-<button data-p="ex" onclick="go('ex')"><span class="i">💪</span>ব্যায়াম</button>
+<button data-p="ex" onclick="go('ex')"><span class="i">💪</span>আজকের ব্যায়াম</button>
 <button data-p="log" onclick="go('log')"><span class="i">📈</span>হিসাব</button>
 <button data-p="more" onclick="go('more')"><span class="i">☰</span>আরও</button>
 </nav>
@@ -371,7 +374,7 @@ var MTIMES={m:'সকাল',n:'দুপুর',e:'সন্ধ্যা',d:'�
 var KEY='susthoShorir.v1';
 var B=Core.bn, TODAY=function(){return Core.dstr();};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function blank(){return {v:1,goal:null,profile:{},lim:JSON.parse(JSON.stringify(Core.DEF_LIM)),weights:[],sugars:[],a1c:[],meds:[],medLog:{},food:{},myFoods:[],ex:{},exLv:{},exSets:{},exDays:[1,3,5]};}
+function blank(){return {v:1,goal:null,exCfg:null,profile:{},lim:JSON.parse(JSON.stringify(Core.DEF_LIM)),weights:[],sugars:[],a1c:[],meds:[],medLog:{},food:{},myFoods:[],ex:{},exLv:{},exSets:{},exDays:[1,3,5]};}
 var S=load();
 function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x&&x.v){var b=blank();for(var k in b)if(x[k]===undefined)x[k]=b[k];return x;}}catch(e){}return blank();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('সংরক্ষণ হয়নি: ফোনের জায়গা দেখুন');}}
@@ -394,7 +397,7 @@ function render(){
   $('hb').classList.toggle('hide',sub.indexOf(App.page)<0||(App.page==='setup'&&!S.profile.done));
   $('nv').classList.toggle('hide',App.page==='setup'&&!S.profile.done);
   [].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.dataset.p===App.page);});
-  var T={home:'সুস্থ শরীর',food:'খাবার',ex:'ব্যায়াম',log:'হিসাব',more:'আরও',warn:'কখন ডাক্তার',report:'ডাক্তারের রিপোর্ট',learn:'জানুন',settings:'সেটিংস ও ব্যাকআপ',setup:'শুরু করি',addfood:'খাবার যোগ',plans:'নমুনা খাবার',medset:'আমার ওষুধ',goal:'লক্ষ্য ও পরিকল্পনা'};
+  var T={home:'সুস্থ শরীর',food:'খাবার',ex:'আজকের ব্যায়াম',log:'হিসাব',more:'আরও',warn:'কখন ডাক্তার',report:'ডাক্তারের রিপোর্ট',learn:'জানুন',settings:'সেটিংস ও ব্যাকআপ',setup:'শুরু করি',addfood:'খাবার যোগ',plans:'নমুনা খাবার',medset:'আমার ওষুধ',goal:'লক্ষ্য ও পরিকল্পনা'};
   $('ttl').textContent=T[App.page]||'সুস্থ শরীর';
   var f=window['pg_'+App.page];$('m').innerHTML=f?f():'';
   var after=window['after_'+App.page];if(after)after();
@@ -529,26 +532,6 @@ function usePlan(pi){var d=TODAY();S.food[d]=S.food[d]||[];PLANS[pi].items.forEa
 /* ---------- ব্যায়াম ---------- */
 function exLv(id){return S.exLv[id]||0;}
 function exSets(){var n=Object.keys(S.ex).filter(function(d){return S.ex[d].done;}).length;return S.exSetsOverride||(n>=6?3:2);}
-function pg_ex(){
-  var d=TODAY(),e=S.ex[d]||{},isDay=S.exDays.indexOf(new Date().getDay())>=0,we=Core.weekEx(S.ex,d),last=Core.lastStrengthDate(S.ex,d),sets=exSets();
-  var h='<div class="card"><div class="g2" style="text-align:center"><div><div class="big">'+B(we.walk)+'</div><div class="mu sm">৭ দিনে হাঁটা (লক্ষ্য ১৫০ মিনিট)</div></div><div><div class="big">'+B(we.strength)+'</div><div class="mu sm">৭ দিনে পেশির ব্যায়াম (লক্ষ্য ২–৩ দিন)</div></div></div>'+bar(we.walk,150)+'</div>';
-  h+='<div class="card"><h2>আজ হাঁটা</h2><p class="sm">আজ '+B(+e.walk||0)+' মিনিট। খাওয়ার পরে বা কাজের ফাঁকে হাঁটুন; একটানা ৩০ মিনিটের বেশি বসে থাকলে উঠে একটু নড়াচড়া করুন।</p><div class="row">'+[10,15,30].map(function(m){return '<button class="btn s sec" onclick="addWalk('+m+')">+'+B(m)+' মিনিট</button>';}).join('')+(e.walk?'<button class="btn s red" onclick="addWalk(-'+(+e.walk)+')">মুছুন</button>':'')+'</div></div>';
-  h+='<div class="card '+(e.done?'ok':isDay?'':'')+'"><h2>পেশির ব্যায়াম'+(e.done?' ✓':'')+'</h2>';
-  if(!isDay&&!e.done)h+='<p class="sm">আজ আপনার বিশ্রামের দিন। পেশি বিশ্রামের সময়েই বড় হয়। চাইলে আজ করতেও পারেন, তবে পরপর দুই দিন না করাই ভালো।</p>';
-  if(last&&Core.daysBetween(last,d)===1&&!e.done)h+='<p class="sm" style="color:var(--o)">গতকাল পেশির ব্যায়াম করেছেন, আজ বিশ্রাম নিলে ভালো।</p>';
-  h+='<div class="card warn sm" style="margin:8px 0"><b>শুরুর আগে:</b> চিনি মাপার যন্ত্র থাকলে মেপে নিন। মাথা ঘোরা, কাঁপুনি, ঘাম বা বুকে ব্যথা হলে সাথে সাথে থামুন। <div class="row" style="margin-top:6px"><input id="exsg" inputmode="numeric" placeholder="চিনি mg/dL" style="flex:1"><button class="btn s" onclick="exSugar(\'exb\')">যাচাই</button></div><div id="exsgr"></div></div>';
-  h+='<p class="sm"><b>গা গরম:</b> ৫ মিনিট এক জায়গায় হাঁটা, হাত-কাঁধ ঘোরানো।</p><p class="sm">প্রতিটা ব্যায়াম <b>'+B(sets)+' সেট</b>, সেটের মাঝে ১ মিনিট বিশ্রাম। ধীরে করুন, শ্বাস চালু রাখুন।</p>';
-  EXS.forEach(function(x){var lv=exLv(x.id),r=(e.sets&&e.sets[x.id])||[],up=Core.progression(S.ex,x.id,x.hi,sets)&&lv<x.lv.length-1;
-    h+='<div class="ex'+(r.length>=sets?' done':'')+'"><div class="row sp"><b>'+x.n+'</b><span class="tag">'+x.part+'</span></div><div class="sm">ধাপ '+B(lv+1)+': '+x.lv[lv]+'</div><div class="mu sm">'+x.how+'</div><div class="sm">লক্ষ্য: প্রতি সেটে '+B(x.lo)+'–'+B(x.hi)+' '+x.unit+'</div>';
-    for(var si=0;si<sets;si++){var v=r[si]!=null?r[si]:'';h+='<div class="row" style="margin-top:6px"><span class="sm" style="width:52px">সেট '+B(si+1)+'</span><div class="stepper"><button onclick="setRep(\''+x.id+'\','+si+',-1)">−</button><b>'+(v===''?'–':B(v))+'</b><button onclick="setRep(\''+x.id+'\','+si+',1)">+</button></div><button class="btn s sec" onclick="setRep(\''+x.id+'\','+si+',0)">'+B(x.lo)+' '+x.unit+'</button><button class="btn s sec" onclick="setRep(\''+x.id+'\','+si+',99)">'+B(x.hi)+' '+x.unit+'</button></div>';}
-    if(up)h+='<div class="sm" style="margin-top:6px;color:var(--g)">শেষ দুই দিনে সব সেটে '+B(x.hi)+' পেরেছেন। এবার কঠিন ধাপ: '+x.lv[lv+1]+' <button class="btn s" onclick="lvUp(\''+x.id+'\',1)">পরের ধাপ</button></div>';
-    if(lv>0)h+='<div class="sm" style="margin-top:4px"><a href="#" onclick="lvUp(\''+x.id+'\',-1);return false">কঠিন লাগছে? আগের ধাপে যান</a></div>';
-    h+='</div>';});
-  h+='<p class="sm"><b>শেষে:</b> ৫ মিনিট ধীরে হাঁটা আর হালকা টানটান (স্ট্রেচ)। ভারী ব্যায়ামের ৪–৮ ঘণ্টা পরেও চিনি কমতে পারে, তাই শেষে প্রোটিনসহ খাবার খান।</p>';
-  h+=e.done?'<button class="btn sec full" onclick="exDone(false)">শেষ চিহ্ন তুলে দিন</button>':'<button class="btn full" onclick="exDone(true)">আজকের ব্যায়াম শেষ</button>';
-  h+='</div><div class="card"><h2>কোন দিন পেশির ব্যায়াম</h2><p class="mu sm">সপ্তাহে ২–৩ দিন, একদিন পরপর।</p><div class="chips">'+WD.map(function(n,i){return '<button class="chip'+(S.exDays.indexOf(i)>=0?' on':'')+'" onclick="togDay('+i+')">'+n+'</button>';}).join('')+'</div></div>';
-  return h;
-}
 function exDay(){var d=TODAY();S.ex[d]=S.ex[d]||{};return S.ex[d];}
 function addWalk(m){var e=exDay();e.walk=Math.max(0,(+e.walk||0)+m);save();render();}
 function setRep(id,si,delta){var x=EXS.find(function(z){return z.id===id;}),e=exDay();e.sets=e.sets||{};var r=e.sets[id]=e.sets[id]||[];var v=r[si];
@@ -747,6 +730,253 @@ function saveGoal(){var g=readGoal(),pl=Core2.goalPlan(g);if(!pl){toast('ওজ�
   if(isNew)g.startDate=TODAY();S.goal=g;S.profile.goalKg=pl.goalKg;
   if(!S.weights.some(function(w){return w.d===g.startDate;}))S.weights.push({d:g.startDate,kg:g.start});
   save();burst();go('home');toast('লক্ষ্য রাখা হলো, বিসমিল্লাহ!');}
+
+/* ---------- ব্যায়ামের নড়াচড়া করা ছবি (কোডে আঁকা) ---------- */
+var BL={torso:52,neck:7,head:11,ua:28,fa:27,th:35,sh:35};
+function adir(a){var r=a*Math.PI/180;return [Math.sin(r),Math.cos(r)];}
+function vadd(a,b,k){return [a[0]+b[0]*k,a[1]+b[1]*k];}
+function vunit(a,b){var dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;return [dx/d,dy/d];}
+function ik2(a,b,l1,l2,bend){
+  var dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),mx=l1+l2-0.2;
+  if(d>mx){b=[a[0]+dx/d*mx,a[1]+dy/d*mx];d=mx;}
+  if(d<1)d=1;var ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  var c=(l1*l1+d*d-l2*l2)/(2*l1*d);c=Math.max(-1,Math.min(1,c));var off=Math.acos(c)*bend;
+  return {j:[a[0]+l1*Math.cos(ang+off),a[1]+l1*Math.sin(ang+off)],e:b};
+}
+function lerp(a,b,k){if(typeof a==='number')return a+(b-a)*k;if(Array.isArray(a))return a.map(function(v,i){return lerp(v,b[i],k);});return k<0.5?a:b;}
+function lerpPose(p,q,k){var o={};for(var key in p){o[key]=(q[key]!==undefined)?lerp(p[key],q[key],k):p[key];}for(var key2 in q)if(o[key2]===undefined)o[key2]=q[key2];return o;}
+function ease(k){return k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;}
+function ln(a,b,w,c,extra){return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"'+(extra||'')+'/>';}
+function figure(p){
+  var sh=p.sh||vadd(p.hip,adir(p.t),BL.torso);
+  var u=vunit(p.hip,sh),hd=vadd(sh,u,BL.neck+BL.head);
+  var kb=p.kb||-1,eb=p.eb||1;
+  var lg=ik2(p.hip,p.an,BL.th,BL.sh,kb),lg2=ik2(p.hip,p.an2||p.an,BL.th,BL.sh,kb);
+  var ar=ik2(sh,p.hand,BL.ua,BL.fa,eb),ar2=ik2(sh,p.hand2||p.hand,BL.ua,BL.fa,eb);
+  var toe=p.toe||[lg.e[0]+13*(p.fd||1),lg.e[1]],toe2=p.toe2||(p.an2?[lg2.e[0]+13*(p.fd||1),lg2.e[1]]:toe);
+  var far='#9fb3ad',near='#0f766e',body='#115e59';
+  var s='';
+  s+=ln(sh,ar2.j,7,far)+ln(ar2.j,ar2.e,6,far);
+  s+=ln(p.hip,lg2.j,8,far)+ln(lg2.j,lg2.e,7,far)+ln(lg2.e,toe2,6,far);
+  s+=ln(p.hip,sh,12,body);
+  s+=ln(p.hip,lg.j,8,near)+ln(lg.j,lg.e,7,near)+ln(lg.e,toe,6,near);
+  s+=ln(sh,ar.j,7,near)+ln(ar.j,ar.e,6,near);
+  s+='<circle cx="'+hd[0].toFixed(1)+'" cy="'+hd[1].toFixed(1)+'" r="'+BL.head+'" fill="url(#skin)" stroke="#115e59" stroke-width="2"/>';
+  if(p.bottle){var h=ar.e;s+='<rect x="'+(h[0]-5).toFixed(1)+'" y="'+(h[1]-12).toFixed(1)+'" width="10" height="22" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/>';}
+  if(p.bag){var h2=ar.e;s+='<rect x="'+(h2[0]-9).toFixed(1)+'" y="'+(h2[1]-2).toFixed(1)+'" width="18" height="16" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>';}
+  return s;
+}
+function propSvg(kind){
+  var s='';
+  (kind||[]).forEach(function(k){
+    if(k==='chair')s+='<g stroke="#a16207" stroke-width="4" stroke-linecap="round" fill="none"><line x1="58" y1="136" x2="96" y2="136"/><line x1="60" y1="136" x2="60" y2="180"/><line x1="94" y1="136" x2="94" y2="180"/><line x1="58" y1="136" x2="54" y2="88"/></g>';
+    if(k==='wall')s+='<rect x="204" y="10" width="14" height="170" fill="#e2e8f0" stroke="#94a3b8"/>';
+    if(k==='mat')s+='<rect x="30" y="178" width="190" height="5" rx="2" fill="#5eead4"/>';
+  });
+  return s;
+}
+function animSvg(pose,props){
+  return '<svg viewBox="0 0 240 196" class="anim"><defs><radialGradient id="skin" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fde2c4"/><stop offset="1" stop-color="#d9a06b"/></radialGradient><linearGradient id="flr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ccfbf1"/><stop offset="1" stop-color="#f0fdfa"/></linearGradient></defs><rect x="0" y="180" width="240" height="16" fill="url(#flr)"/><line x1="0" y1="180" x2="240" y2="180" stroke="#99f6e4" stroke-width="2"/>'+
+  '<ellipse cx="'+((pose.hip[0]+pose.an[0])/2).toFixed(1)+'" cy="183" rx="34" ry="4" fill="rgba(15,118,110,.18)"/>'+propSvg(props)+figure(pose)+'</svg>';
+}
+/* প্রতিটা ব্যায়ামের ধাপ: p=ভঙ্গি, d=সময় (মিলিসেকেন্ড), c=লেখা */
+var ANIM={
+  sq:{props:['chair'],frames:[
+    {p:{an:[122,180],hip:[119,111],t:180,hand:[170,62]},d:700,c:'সোজা দাঁড়ান'},
+    {p:{an:[122,180],hip:[90,138],t:148,hand:[166,96]},d:2600,c:'৩ গুনে ধীরে বসুন'},
+    {p:{an:[122,180],hip:[90,138],t:148,hand:[166,96]},d:400,c:'চেয়ার ছুঁয়ে'},
+    {p:{an:[122,180],hip:[119,111],t:180,hand:[170,62]},d:1500,c:'গোড়ালিতে চাপ দিয়ে উঠুন'}]},
+  pu:{props:['wall'],frames:[
+    {p:{an:[132,180],hip:[141.5,112.7],t:172,hand:[203,62],eb:1},d:700,c:'হাত দেয়ালে, শরীর সোজা'},
+    {p:{an:[132,180],hip:[157.5,117],t:158,hand:[203,62],eb:1},d:2200,c:'কনুই ভাঁজ করে দেয়ালের দিকে নামুন'},
+    {p:{an:[132,180],hip:[157.5,117],t:158,hand:[203,62],eb:1},d:300,c:'থামুন'},
+    {p:{an:[132,180],hip:[141.5,112.7],t:172,hand:[203,62],eb:1},d:1400,c:'ঠেলে ফিরে আসুন'}]},
+  rw:{props:[],frames:[
+    {p:{an:[112,180],hip:[100,117],t:122,hand:[146,140],bottle:1,eb:1},d:700,c:'সামনে ঝুঁকুন, পিঠ সোজা'},
+    {p:{an:[112,180],hip:[100,117],t:122,hand:[122,110],bottle:1,eb:1},d:1500,c:'বোতল পেটের দিকে টানুন'},
+    {p:{an:[112,180],hip:[100,117],t:122,hand:[122,110],bottle:1,eb:1},d:400,c:'কাঁধের হাড় পেছনে চাপুন'},
+    {p:{an:[112,180],hip:[100,117],t:122,hand:[146,140],bottle:1,eb:1},d:1800,c:'ধীরে নামান'}]},
+  br:{props:['mat'],frames:[
+    {p:{an:[156,176],hip:[108,170],sh:[62,172],hand:[114,177],kb:-1,eb:-1,toe:[170,176]},d:700,c:'চিত হয়ে শুয়ে হাঁটু ভাঁজ'},
+    {p:{an:[156,176],hip:[110,136],sh:[62,170],hand:[114,177],kb:-1,eb:-1,toe:[170,176]},d:1500,c:'পায়ের পাতায় চাপ দিয়ে কোমর তুলুন'},
+    {p:{an:[156,176],hip:[110,136],sh:[62,170],hand:[114,177],kb:-1,eb:-1,toe:[170,176]},d:800,c:'ওপরে থামুন'},
+    {p:{an:[156,176],hip:[108,170],sh:[62,172],hand:[114,177],kb:-1,eb:-1,toe:[170,176]},d:1800,c:'ধীরে নামান'}]},
+  pr:{props:[],frames:[
+    {p:{an:[120,180],hip:[120,112],t:180,hand:[134,58],bottle:1,eb:1},d:700,c:'বোতল কাঁধের কাছে'},
+    {p:{an:[120,180],hip:[120,112],t:180,hand:[123,6],bottle:1,eb:1},d:1500,c:'মাথার ওপর সোজা তুলুন'},
+    {p:{an:[120,180],hip:[120,112],t:180,hand:[123,6],bottle:1,eb:1},d:300,c:'থামুন'},
+    {p:{an:[120,180],hip:[120,112],t:180,hand:[134,58],bottle:1,eb:1},d:1800,c:'ধীরে নামান'}]},
+  cf:{props:['wall'],frames:[
+    {p:{an:[150,180],hip:[150,112],t:180,hand:[203,68],toe:[163,180]},d:600,c:'দেয়াল ধরে দাঁড়ান'},
+    {p:{an:[152,167],hip:[152,99],t:180,hand:[203,62],toe:[163,180]},d:1200,c:'আঙুলে ভর দিয়ে গোড়ালি তুলুন'},
+    {p:{an:[152,167],hip:[152,99],t:180,hand:[203,62],toe:[163,180]},d:700,c:'১ সেকেন্ড থামুন'},
+    {p:{an:[150,180],hip:[150,112],t:180,hand:[203,68],toe:[163,180]},d:1400,c:'ধীরে নামান'}]},
+  pl:{props:['mat'],hold:true,frames:[
+    {p:{sh:[70,150],hip:[121,161],an:[188,176],hand:[98,178],eb:-1,kb:1,toe:[198,178],fd:1},d:1600,c:'শরীর মাথা থেকে পা সোজা লাইনে'},
+    {p:{sh:[70,149],hip:[121,160],an:[188,176],hand:[98,178],eb:-1,kb:1,toe:[198,178],fd:1},d:1600,c:'শ্বাস নিন, শ্বাস ছাড়ুন'}]},
+  warm:{props:[],frames:[
+    {p:{an:[124,152],an2:[116,180],hip:[120,113],t:180,hand:[104,140],hand2:[140,90],eb:1,toe:[136,152]},d:550,c:'এক জায়গায় হাঁটুন'},
+    {p:{an:[124,180],an2:[116,180],hip:[120,113],t:180,hand:[122,148],hand2:[122,148],eb:1},d:350,c:'এক জায়গায় হাঁটুন'},
+    {p:{an:[124,180],an2:[120,152],hip:[120,113],t:180,hand:[140,90],hand2:[104,140],eb:1,toe2:[132,152]},d:550,c:'হাত দোলান'},
+    {p:{an:[124,180],an2:[116,180],hip:[120,113],t:180,hand:[122,148],hand2:[122,148],eb:1},d:350,c:'হাত দোলান'}]}
+};
+function animTotal(id){return ANIM[id].frames.reduce(function(a,f){return a+f.d;},0);}
+function animAt(id,ms){
+  var A=ANIM[id],F=A.frames,tot=animTotal(id),t=ms%tot,acc=0;
+  for(var i=0;i<F.length;i++){var f=F[i];if(t<acc+f.d){var prev=F[(i-1+F.length)%F.length];var k=ease((t-acc)/f.d);return {pose:lerpPose(prev.p,f.p,k),cap:f.c,rep:Math.floor(ms/tot)};}acc+=f.d;}
+  return {pose:F[0].p,cap:F[0].c,rep:Math.floor(ms/tot)};
+}
+if(typeof module!=='undefined'){module.exports.anim={ANIM:ANIM,animAt:animAt,animSvg:animSvg,animTotal:animTotal};}
+/* ---------- আজকের ব্যায়াম ---------- */
+var EXTRA={
+  sq:{m:['হাঁটু ভেতরের দিকে ঢুকে যাওয়া','গোড়ালি মাটি থেকে উঠে যাওয়া','ধপ করে বসে পড়া'],b:'বসার সময় শ্বাস নিন, ওঠার সময় শ্বাস ছাড়ুন।'},
+  pu:{m:['কোমর ঝুলে পড়া বা উঁচু হয়ে যাওয়া','খুব দ্রুত করা','কাঁধ কানের দিকে উঠে যাওয়া'],b:'নামার সময় শ্বাস নিন, ঠেলার সময় শ্বাস ছাড়ুন।'},
+  rw:{m:['পিঠ বাঁকা বা গোল করা','ঝাঁকি দিয়ে টানা','ঘাড় ওপরে তোলা'],b:'টানার সময় শ্বাস ছাড়ুন, নামানোর সময় শ্বাস নিন।'},
+  br:{m:['কোমর বেশি তুলে পিঠ বাঁকানো','পায়ের আঙুলে চাপ দেওয়া (গোড়ালিতে চাপ দিন)'],b:'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় শ্বাস নিন।'},
+  pr:{m:['পিঠ পেছনে বাঁকানো','খুব ভারী ভার দিয়ে শুরু করা','ঝাঁকি দিয়ে তোলা'],b:'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় শ্বাস নিন।'},
+  cf:{m:['লাফিয়ে ওঠা','খুব দ্রুত নামা'],b:'ওঠার সময় শ্বাস ছাড়ুন।'},
+  pl:{m:['কোমর ঝুলে পড়া','শ্বাস আটকে রাখা','ব্যথা নিয়ে জোর করে ধরে রাখা'],b:'স্বাভাবিকভাবে শ্বাস নিতে থাকুন।'}
+};
+function exCfg(){S.exCfg=S.exCfg||{sets:0,reps:{},walkMin:0,time:'17:00',walkAM:'07:30',walkPM:'20:30'};return S.exCfg;}
+function phaseNo(){
+  if(S.goal){var w=Math.floor(Core.daysBetween(S.goal.startDate,TODAY())/7)+1;return w<=2?1:w<=4?2:w<=6?2.5:3;}
+  var n=Object.keys(S.ex).filter(function(d){return S.ex[d].done;}).length;return n<6?1:n<12?2:n<18?2.5:3;
+}
+function dayTargets(){
+  var c=exCfg(),ph=phaseNo(),t={sets:c.sets||(ph<2.5?2:3),walk:c.walkMin||(ph===1?20:30),reps:{},phase:ph};
+  EXS.forEach(function(x){var add=ph===1?2:ph<3?4:4;if(x.id==='pl')t.reps[x.id]=c.reps[x.id]||(ph===1?20:ph<3?30:40);else t.reps[x.id]=c.reps[x.id]||Math.min(x.hi,x.lo+add);});
+  return t;
+}
+function isStrDay(){return S.exDays.indexOf(new Date().getDay())>=0;}
+function todayItems(){
+  var c=exCfg(),T=dayTargets(),half=Math.round(T.walk/2),items=[];
+  items.push({id:'walkAM',k:'walk',time:c.walkAM,ic:'🚶',n:'সকালে হাঁটা',tg:B(half)+' মিনিট',min:half});
+  var opt=!isStrDay();
+  items.push({id:'warm',k:'tick',time:c.time,ic:'🔥',n:'গা গরম',tg:'৫ মিনিট এক জায়গায় হাঁটা, হাত-কাঁধ ঘোরানো',opt:opt,anim:'warm'});
+  EXS.forEach(function(x){items.push({id:x.id,k:'ex',time:c.time,ic:'💪',n:x.n,tg:B(T.sets)+' সেট × '+B(T.reps[x.id])+' '+x.unit,x:x,opt:opt,anim:x.id});});
+  items.push({id:'cool',k:'tick',time:c.time,ic:'🧘',n:'শেষে টানটান (স্ট্রেচ)',tg:'৫ মিনিট ধীরে হাঁটা আর হালকা টানটান',opt:opt});
+  items.push({id:'walkPM',k:'walk',time:c.walkPM,ic:'🌙',n:'রাতের খাবারের পরে হাঁটা',tg:B(T.walk-half)+' মিনিট',min:T.walk-half});
+  return items;
+}
+function itemDone(it,e){
+  e=e||S.ex[TODAY()]||{};var T=dayTargets();
+  if(it.k==='walk')return ((e.walks||{})[it.id]||0)>=it.min;
+  if(it.k==='tick')return !!(e.tick&&e.tick[it.id]);
+  var r=(e.sets&&e.sets[it.id])||[];return !!(e.tick&&e.tick[it.id])||r.filter(function(v){return +v>0;}).length>=T.sets;
+}
+function syncDone(){
+  var e=exDay(),its=todayItems().filter(function(i){return i.k!=='walk';}),all=its.every(function(i){return itemDone(i,e);});
+  var w=e.walks||{};e.walk=(w.walkAM||0)+(w.walkPM||0)+(e.walkExtra||0);
+  var was=!!e.done;e.done=all;save();
+  if(all&&!was){burst();toast('মাশাআল্লাহ, আজকের পেশির ব্যায়াম শেষ!');}
+}
+function pg_ex(){
+  var d=TODAY(),e=S.ex[d]||{},its=todayItems(),str=isStrDay(),T=dayTargets();
+  var need=its.filter(function(i){return !i.opt;}),done=need.filter(function(i){return itemDone(i,e);}).length,pct=need.length?Math.round(done/need.length*100):0;
+  var h='<div class="card hero"><div class="row sp" style="position:relative"><div><div class="mu sm">আজকের ব্যায়াম</div><h2 style="margin:2px 0 0">'+fmtDate(d)+', '+WD[new Date().getDay()]+'বার</h2></div><span class="streak">'+(str?'💪 পেশির দিন':'🌿 বিশ্রামের দিন')+'</span></div>'+
+  '<div class="row" style="gap:14px;margin-top:10px;position:relative;flex-wrap:nowrap"><div class="ringwrap">'+ringSvg(pct)+'<div class="rc"><div class="big">'+B(done)+'/'+B(need.length)+'</div><div class="sm">শেষ</div></div></div><div style="flex:1">'+
+  '<div class="sm">'+(done===need.length?'🎉 আজকের সব শেষ। আলহামদুলিল্লাহ!':'আরও '+B(need.length-done)+'টা বাকি।')+'</div>'+
+  '<div class="sm" style="margin-top:4px">'+(str?'আজ '+B(T.sets)+' সেট করে, '+B(EXS.length)+'টা পেশির ব্যায়াম।':'আজ শুধু হাঁটা। পেশি বিশ্রামের সময় বড় হয়।')+'</div>'+
+  '<div class="sm" style="margin-top:4px">হাঁটার লক্ষ্য আজ '+B(T.walk)+' মিনিট</div></div></div>'+weekStrip()+'</div>';
+  h+='<div class="card warn sm"><b>শুরুর আগে:</b> একদম খালি পেটে ভারী ব্যায়াম না করাই ভালো। চিনি মাপার যন্ত্র থাকলে মেপে নিন। মাথা ঘোরা, কাঁপুনি, ঘাম বা বুকে ব্যথা হলে সাথে সাথে থামুন। <div class="row" style="margin-top:6px"><input id="exsg" inputmode="numeric" placeholder="চিনি mg/dL" style="flex:1"><button class="btn s" onclick="exSugar(\'exb\')">যাচাই</button></div><div id="exsgr"></div></div>';
+  var groups={};its.forEach(function(i){(groups[i.time+'|'+(i.k==='walk'?i.id:'str')]=groups[i.time+'|'+(i.k==='walk'?i.id:'str')]||[]).push(i);});
+  Object.keys(groups).sort().forEach(function(g){var list=groups[g],tm=g.split('|')[0],isStr=g.split('|')[1]==='str';
+    h+='<div class="card"><div class="row sp"><h2 style="margin:0">'+tmLabel(tm)+'</h2><span class="tag">'+(isStr?(str?'পেশির ব্যায়াম':'আজ ইচ্ছা হলে'):'হাঁটা')+'</span></div>';
+    if(isStr&&!str&&!App.showOpt){h+='<p class="sm">আজ বিশ্রামের দিন। পরপর দুই দিন পেশির ব্যায়াম না করাই ভালো।</p><button class="btn s sec" onclick="App.showOpt=1;render()">তবুও আজ করতে চাই</button></div>';return;}
+    list.forEach(function(it){var ok=itemDone(it,e),r=(e.sets&&e.sets[it.id])||[],cnt=r.filter(function(v){return +v>0;}).length;
+      h+='<div class="item"><div style="flex:1;min-width:0"><b>'+it.ic+' '+it.n+'</b><div class="mu sm">লক্ষ্য: '+it.tg+(it.k==='ex'?' · ধাপ '+B(exLv(it.id)+1):'')+'</div>'+
+      (it.k==='ex'?'<div class="sm">'+(cnt?'হয়েছে '+B(cnt)+'/'+B(T.sets)+' সেট ('+r.filter(function(v){return +v>0;}).map(B).join(', ')+')':'এখনো শুরু হয়নি')+'</div><div class="row" style="margin-top:4px"><button class="btn s sec" onclick="howTo(\''+it.id+'\')">▶ কীভাবে করবেন</button><button class="btn s" onclick="guide(\''+it.id+'\')">শুরু করুন</button></div>':'')+
+      (it.k==='walk'?'<div class="sm">হয়েছে '+B((e.walks||{})[it.id]||0)+' মিনিট</div><div class="row" style="margin-top:4px">'+[5,10,15].map(function(m){return '<button class="btn s sec" onclick="addWalk2(\''+it.id+'\','+m+')">+'+B(m)+'</button>';}).join('')+'</div>':'')+
+      (it.anim==='warm'?'<div class="row" style="margin-top:4px"><button class="btn s sec" onclick="howTo(\'warm\')">▶ দেখুন</button></div>':'')+
+      '</div><button class="tick'+(ok?' on':'')+'" style="width:auto;border:0;background:none;margin:0" onclick="tickItem(\''+it.id+'\')" aria-label="শেষ চিহ্ন"><span class="bx" style="width:32px;height:32px;border-radius:50%">'+(ok?'✓':'')+'</span></button></div>';});
+    h+='</div>';});
+  h+='<div class="card"><div class="row sp"><h2 style="margin:0">প্রতিদিনের লক্ষ্য</h2><button class="btn s sec" onclick="targetSheet()">লক্ষ্য বদলান</button></div><p class="sm">সেট, কতবার, হাঁটার মিনিট আর সময় '+(exCfg().sets||exCfg().walkMin||Object.keys(exCfg().reps).length?'আপনার ঠিক করা।':'লক্ষ্যের ধাপ দেখে অ্যাপ নিজে ঠিক করেছে'+(S.goal?' (এখন সপ্তাহ '+B(Math.floor(Core.daysBetween(S.goal.startDate,TODAY())/7)+1)+')।':'।'))+'</p>'+
+  '<h3>কোন দিন পেশির ব্যায়াম</h3><p class="mu sm">সপ্তাহে ২–৩ দিন, একদিন পরপর।</p><div class="chips">'+WD.map(function(n,i){return '<button class="chip'+(S.exDays.indexOf(i)>=0?' on':'')+'" onclick="togDay('+i+')">'+n+'</button>';}).join('')+'</div></div>';
+  return h;
+}
+function after_ex(){animateHome();}
+function tmLabel(t){var p=(t||'').split(':'),hh=+p[0],mm=p[1]||'00';var part=hh<5?'রাত':hh<12?'সকাল':hh<16?'দুপুর':hh<19?'বিকাল':'রাত';var h12=hh%12||12;return part+' '+B(h12)+':'+B(mm);}
+function weekStrip(){
+  var d0=new Date(),dow=d0.getDay(),h='<div class="row" style="justify-content:space-between;margin-top:12px;position:relative;flex-wrap:nowrap">';
+  for(var i=0;i<7;i++){var dd=new Date(d0);dd.setDate(d0.getDate()-dow+i);var ds=Core.dstr(dd),e=S.ex[ds]||{},today=i===dow,str=S.exDays.indexOf(i)>=0;
+    var mark=e.done?'✓':(e.walk?'•':(ds>TODAY()?'':(str?'–':'')));
+    h+='<div style="text-align:center;flex:1"><div class="sm" style="opacity:.8">'+WD[i].slice(0,i===4?3:WD[i].length>3?3:WD[i].length)+'</div><div style="margin:2px auto 0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;'+(e.done?'background:#f59e0b;color:#fff;':today?'background:rgba(255,255,255,.95);color:#0f766e;':'background:rgba(255,255,255,.15);')+'">'+(today&&!e.done?B(dd.getDate()):mark||B(dd.getDate()))+'</div></div>';}
+  return h+'</div>';
+}
+function tickItem(id){var e=exDay(),it=todayItems().find(function(i){return i.id===id;});if(!it)return;
+  if(it.k==='walk'){e.walks=e.walks||{};e.walks[id]=itemDone(it,e)?0:it.min;}
+  else{e.tick=e.tick||{};e.tick[id]=!itemDone(it,e);if(!e.tick[id]&&e.sets&&e.sets[id])delete e.sets[id];}
+  syncDone();var y=window.scrollY;render();window.scrollTo(0,y);}
+function addWalk2(id,m){var e=exDay();e.walks=e.walks||{};e.walks[id]=(e.walks[id]||0)+m;syncDone();var y=window.scrollY;render();window.scrollTo(0,y);toast('+'+B(m)+' মিনিট হাঁটা');}
+/* ---------- কীভাবে করবেন: নড়াচড়া করা ছবি ---------- */
+var AN={raf:0,start:0,id:null,el:null,last:-1,onRep:null,paused:false,pauseAt:0};
+function animRun(id,el,onRep){animStop();AN.id=id;AN.el=el;AN.start=performance.now();AN.last=-1;AN.onRep=onRep||null;AN.paused=false;
+  var lastDraw=0;function f(ts){if(!AN.el||!document.body.contains(AN.el)){animStop();return;}
+    if(!AN.paused&&ts-lastDraw>33){lastDraw=ts;var a=animAt(id,ts-AN.start);AN.el.querySelector('.astage').innerHTML=animSvg(a.pose,ANIM[id].props);var cp=AN.el.querySelector('.acap');if(cp)cp.textContent=a.cap;if(a.rep!==AN.last){if(AN.last>=0&&AN.onRep)AN.onRep(a.rep);AN.last=a.rep;}}
+    AN.raf=requestAnimationFrame(f);}
+  AN.raf=requestAnimationFrame(f);}
+function animStop(){if(AN.raf)cancelAnimationFrame(AN.raf);AN.raf=0;AN.el=null;}
+function animPause(){if(!AN.el)return;if(AN.paused){AN.start+=performance.now()-AN.pauseAt;AN.paused=false;}else{AN.paused=true;AN.pauseAt=performance.now();}}
+function sheet(html){var ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="sheet">'+html+'</div>';ov.onclick=function(e){if(e.target===ov){animStop();ov.remove();}};document.body.appendChild(ov);return ov;}
+function closeSheet(btn){animStop();var ov=btn.closest('.ov');if(ov)ov.remove();}
+function howTo(id){
+  var x=EXS.find(function(z){return z.id===id;}),ex=EXTRA[id]||{m:[],b:''},lv=x?exLv(id):0;
+  var title=x?x.n:'গা গরম',steps=x?x.how.split('। ').filter(Boolean).map(function(s){return s.replace(/।$/,'');}):['৫ মিনিট এক জায়গায় হাঁটুন, হাঁটু একটু তুলে','হাত সামনে-পেছনে দোলান','কাঁধ আর কবজি ধীরে ধীরে ঘোরান'];
+  var h='<div class="row sp"><h2 style="margin:0">'+title+'</h2><button class="x" onclick="closeSheet(this)">✕</button></div>'+
+  (x?'<div class="mu sm">'+x.part+' · ধাপ '+B(lv+1)+': '+x.lv[lv]+'</div>':'')+
+  '<div class="animbox"><div class="astage"></div><div class="acap"></div></div>'+
+  '<h3>কীভাবে</h3><ol class="sm">'+steps.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>'+(ex.b?'<p class="sm">🌬️ '+ex.b+'</p>':'')+
+  (ex.m.length?'<h3>এই ভুলগুলো করবেন না</h3><ul class="sm">'+ex.m.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul>':'')+
+  (x?'<p class="mu sm">ছবিতে সহজ বা কাছাকাছি ধাপ দেখানো হয়েছে; আপনার ধাপের লেখা ওপরে।</p><div class="row">'+(lv>0?'<button class="btn s sec" onclick="lvUp(\''+id+'\',-1);closeSheet(this);howTo(\''+id+'\')">সহজ ধাপ</button>':'')+(lv<x.lv.length-1?'<button class="btn s sec" onclick="lvUp(\''+id+'\',1);closeSheet(this);howTo(\''+id+'\')">কঠিন ধাপ</button>':'')+'<button class="btn s" style="margin-left:auto" onclick="closeSheet(this);guide(\''+id+'\')">আমার সাথে করুন</button></div>':'')+
+  '<p class="mu sm" style="margin-top:10px">ব্যথা (টান নয়, ধারালো ব্যথা) হলে থামুন। কোনো অসুখ বা আঘাত থাকলে আগে ডাক্তারকে জিজ্ঞেস করুন।</p>';
+  var ov=sheet(h);animRun(ANIM[id]?id:'warm',ov.querySelector('.animbox'));
+}
+/* ---------- আমার সাথে করুন: গুনে দেওয়া আর বিশ্রামের ঘড়ি ---------- */
+var GD={};
+function guide(id){
+  var x=EXS.find(function(z){return z.id===id;}),T=dayTargets(),e=exDay();e.sets=e.sets||{};var r=e.sets[id]=e.sets[id]||[];
+  GD={id:id,x:x,sets:T.sets,target:T.reps[id],set:Math.min(r.filter(function(v){return +v>0;}).length,T.sets-1),count:0,hold:!!ANIM[id].hold,timer:0,rest:0};
+  var ov=sheet('<div id="gd"></div>');gdDraw(ov);
+}
+function gdDraw(ov){
+  ov=ov||document.getElementById('gd').closest('.ov');var g=GD,box=ov.querySelector('#gd');
+  if(g.rest>0){box.innerHTML='<div class="row sp"><h2 style="margin:0">বিশ্রাম</h2><button class="x" onclick="gdClose(this)">✕</button></div><div style="text-align:center;margin:20px 0"><div class="big" style="font-size:64px" id="rt">'+B(g.rest)+'</div><div class="mu">সেকেন্ড। পানি খান, শ্বাস নিন।</div><p class="sm">পরের সেট: '+B(g.set+1)+'/'+B(g.sets)+'</p></div><button class="btn full" onclick="GD.rest=0;gdDraw()">এখনই শুরু করি</button>';return;}
+  var u=g.hold?'সেকেন্ড':'বার';
+  box.innerHTML='<div class="row sp"><h2 style="margin:0">'+g.x.n+'</h2><button class="x" onclick="gdClose(this)">✕</button></div><div class="mu sm">সেট '+B(g.set+1)+' / '+B(g.sets)+' · লক্ষ্য '+B(g.target)+' '+u+'</div>'+
+  '<div class="animbox"><div class="astage"></div><div class="acap"></div></div>'+
+  '<div class="row" style="justify-content:center;gap:16px;margin:6px 0"><div class="stepper"><button onclick="gdAdj(-1)">−</button><b class="big" id="gc" style="min-width:70px">'+B(g.count)+'</b><button onclick="gdAdj(1)">+</button></div></div>'+
+  '<div class="bar"><i id="gb" style="width:'+Math.min(100,g.count/g.target*100)+'%"></i></div><p class="mu sm" style="text-align:center">'+(g.hold?'ছবির সাথে ধরে রাখুন, সময় নিজে গুনছে।':'ছবির সাথে তাল মিলিয়ে করুন; প্রতিবার শেষে সংখ্যা নিজে বাড়বে। কম-বেশি হলে − / + চাপুন।')+'</p>'+
+  '<div class="row"><button class="btn sec" style="flex:1" onclick="animPause();this.textContent=AN.paused?\'চালু\':\'থামান\'">থামান</button><button class="btn" style="flex:2" onclick="gdSetDone()">সেট শেষ</button></div>';
+  var el=box.querySelector('.animbox');
+  if(g.hold){animRun(g.id,el);clearInterval(g.timer);g.timer=setInterval(function(){if(!document.getElementById('gc')){clearInterval(g.timer);return;}if(!AN.paused){g.count++;gdUpd();}},1000);}
+  else animRun(g.id,el,function(){g.count++;gdUpd();if(navigator.vibrate)navigator.vibrate(30);});
+}
+function gdUpd(){var c=document.getElementById('gc'),b=document.getElementById('gb');if(c)c.textContent=B(GD.count);if(b)b.style.width=Math.min(100,GD.count/GD.target*100)+'%';if(GD.count===GD.target){if(navigator.vibrate)navigator.vibrate([60,60,60]);toast('লক্ষ্য পূরণ! চাইলে আরও কয়েকবার, তারপর "সেট শেষ"');}}
+function gdAdj(d){GD.count=Math.max(0,GD.count+d);gdUpd();}
+function gdSetDone(){
+  var g=GD;clearInterval(g.timer);animStop();if(g.count<=0){toast('আগে কয়েকবার করুন, তারপর সেট শেষ চাপুন');gdDraw();return;}
+  var e=exDay();e.sets=e.sets||{};var r=e.sets[g.id]=e.sets[g.id]||[];r[g.set]=g.count;for(var i=0;i<g.set;i++)if(r[i]==null)r[i]=0;
+  syncDone();
+  if(g.set+1>=g.sets){var ov=document.getElementById('gd').closest('.ov');ov.remove();burst();toast(g.x.n+' শেষ, মাশাআল্লাহ!');render();return;}
+  g.set++;g.count=0;g.rest=60;gdDraw();
+  var tick=setInterval(function(){var rt=document.getElementById('rt');if(!rt||GD!==g){clearInterval(tick);return;}g.rest--;if(g.rest<=0){clearInterval(tick);if(navigator.vibrate)navigator.vibrate([80,40,80]);gdDraw();return;}rt.textContent=B(g.rest);},1000);
+}
+function gdClose(btn){clearInterval(GD.timer);GD={};closeSheet(btn);render();}
+/* ---------- প্রতিদিনের লক্ষ্য বদলানো ---------- */
+function targetSheet(){
+  var c=exCfg(),T=dayTargets();
+  var h='<div class="row sp"><h2 style="margin:0">প্রতিদিনের লক্ষ্য</h2><button class="x" onclick="closeSheet(this)">✕</button></div>'+
+  '<label>প্রতিটা ব্যায়াম কত সেট</label><select id="tc_s"><option value="0"'+(!c.sets?' selected':'')+'>অ্যাপ ঠিক করবে (এখন '+B(T.sets)+')</option><option value="2"'+(c.sets===2?' selected':'')+'>২ সেট</option><option value="3"'+(c.sets===3?' selected':'')+'>৩ সেট</option></select>'+
+  '<label>প্রতি সেটে কতবার</label>'+EXS.map(function(x){return '<div class="item"><span class="sm">'+x.n+'</span><div class="stepper"><button onclick="tcAdj(\''+x.id+'\',-1)">−</button><b id="tc_'+x.id+'">'+B(T.reps[x.id])+'</b><button onclick="tcAdj(\''+x.id+'\',1)">+</button></div></div>';}).join('')+
+  '<p class="mu sm">লক্ষ্য রাখুন '+B(8)+'–'+B(15)+' বারের মধ্যে, যেখানে শেষ ২–৩ বার কঠিন লাগে।</p>'+
+  '<label>দিনে মোট হাঁটা (মিনিট)</label><select id="tc_w"><option value="0"'+(!c.walkMin?' selected':'')+'>অ্যাপ ঠিক করবে (এখন '+B(T.walk)+')</option>'+[20,30,40,45].map(function(v){return '<option value="'+v+'"'+(c.walkMin===v?' selected':'')+'>'+B(v)+'</option>';}).join('')+'</select>'+
+  '<div class="g3"><div><label>সকালে হাঁটা</label><input type="time" id="tc_am" value="'+c.walkAM+'"></div><div><label>পেশির ব্যায়াম</label><input type="time" id="tc_t" value="'+c.time+'"></div><div><label>রাতে হাঁটা</label><input type="time" id="tc_pm" value="'+c.walkPM+'"></div></div>'+
+  '<p class="mu sm">খাবারের ১–২ ঘণ্টা পরের সময় ভালো। রাতের খাবারের পরে হাঁটা সহজ অভ্যাস।</p><div class="row"><button class="btn sec" onclick="tcReset(this)">অ্যাপকে ঠিক করতে দিন</button><button class="btn" style="margin-left:auto" onclick="tcSave(this)">রাখুন</button></div>';
+  App.tcReps=JSON.parse(JSON.stringify(T.reps));sheet(h);
+}
+function tcAdj(id,d){var x=EXS.find(function(z){return z.id===id;}),step=id==='pl'?5:1;App.tcReps[id]=Math.max(x.lo-(id==='pl'?5:3),Math.min(x.hi+(id==='pl'?20:5),App.tcReps[id]+d*step));document.getElementById('tc_'+id).textContent=B(App.tcReps[id]);}
+function tcSave(btn){var c=exCfg();c.sets=+document.getElementById('tc_s').value;c.walkMin=+document.getElementById('tc_w').value;c.reps=App.tcReps;c.time=document.getElementById('tc_t').value||'17:00';c.walkAM=document.getElementById('tc_am').value||'07:30';c.walkPM=document.getElementById('tc_pm').value||'20:30';save();closeSheet(btn);render();toast('প্রতিদিনের লক্ষ্য রাখা হলো');}
+function tcReset(btn){var c=exCfg();c.sets=0;c.walkMin=0;c.reps={};save();closeSheet(btn);render();toast('অ্যাপ এখন লক্ষ্যের ধাপ দেখে ঠিক করবে');}
 
 render();splash();
 </script>
