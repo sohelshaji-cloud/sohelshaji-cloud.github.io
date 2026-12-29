@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>৩D জিম নমুনা: স্কোয়াট</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1220;color:#fff;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:12px;right:12px;top:10px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.badge{background:rgba(15,23,42,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 12px}
+.ttl{font-weight:700;font-size:17px}.sub{font-size:12px;opacity:.75}
+.cnt{margin-left:auto;text-align:center;min-width:66px}
+.cnt b{display:block;font-size:30px;line-height:1;color:#5eead4}
+.cap{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;max-width:88%;text-align:center;font-size:20px;font-weight:700;padding:10px 18px;border-radius:18px;background:rgba(13,148,136,.88);box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .25s}
+.cap.pop{transform:translateX(-50%) scale(1.07)}
+.coach{position:fixed;left:12px;bottom:178px;font-size:13px;opacity:.85}
+.bar{position:fixed;left:12px;right:12px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bar button{flex:1 1 30%;min-width:90px;border:0;border-radius:14px;padding:12px 8px;font:inherit;font-size:15px;font-weight:700;color:#0f172a;background:#e2e8f0}
+.bar button.p{background:#14b8a6;color:#fff}
+.hint{position:fixed;top:74px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.7;background:rgba(0,0,0,.35);padding:4px 10px;border-radius:10px;transition:opacity 1s}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#0b1220}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load">৩D জিম তৈরি হচ্ছে…</div>
+<div class="top">
+  <div class="badge"><div class="ttl">চেয়ার স্কোয়াট</div><div class="sub">পা আর কোমরের পেশি</div></div>
+  <div class="badge cnt"><b id="rep">০</b><span class="sub">/ ১০ বার</span></div>
+</div>
+<div class="hint" id="hint">আঙুল দিয়ে ঘুরিয়ে চারদিক থেকে দেখুন</div>
+<div class="coach">🏋️ কোচ রাফি</div>
+<div class="cap" id="cap">সোজা দাঁড়ান</div>
+<div class="bar">
+  <button class="p" id="bPlay">⏸ থামান</button>
+  <button id="bSlow">🐢 ধীরে</button>
+  <button id="bView">🎥 পাশ থেকে</button>
+  <button id="bVoice">🔈 কণ্ঠ বন্ধ</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './lib/OrbitControls.js';
+
+const BN='০১২৩৪৫৬৭৮৯';const bn=n=>String(n).replace(/\d/g,d=>BN[d]);
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const S=new THREE.Scene();S.background=new THREE.Color(0x1a2332);S.fog=new THREE.Fog(0x1a2332,9,20);
+const cam=new THREE.PerspectiveCamera(45,1,.1,60);
+const ctl=new OrbitControls(cam,cv);ctl.target.set(0,0.95,0);ctl.enableDamping=true;ctl.minDistance=2.2;ctl.maxDistance=9;ctl.maxPolarAngle=Math.PI*0.49;ctl.enablePan=false;
+cam.position.set(2.6,1.7,3.6);
+
+/* আলো */
+S.add(new THREE.HemisphereLight(0xdbeafe,0x334155,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(3,6,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:15});S.add(sun);
+const spot=new THREE.SpotLight(0x5eead4,18,12,0.5,0.6);spot.position.set(-2.5,4,1);spot.target.position.set(0,0,0);S.add(spot,spot.target);
+
+/* মেঝে: কাঠের তক্তা, কোডে আঁকা */
+function woodTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  for(let i=0;i<8;i++){const h=28+i*3%7;g.fillStyle=`hsl(${28+(i%3)*4},${38+(i%2)*6}%,${30+(i*7)%10}%)`;g.fillRect(0,i*64,512,64);
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;g.beginPath();g.moveTo(0,i*64);g.lineTo(512,i*64);g.stroke();
+    for(let k=0;k<6;k++){g.strokeStyle='rgba(255,255,255,.05)';g.beginPath();g.moveTo(0,i*64+10+k*8);g.bezierCurveTo(170,i*64+6+k*8,340,i*64+16+k*8,512,i*64+9+k*8);g.stroke();}
+    const x=(i*173)%512;g.fillStyle='rgba(0,0,0,.4)';g.fillRect(x,i*64,3,64);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.7}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
+/* রাবারের ম্যাট */
+const mat=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.02,2.2),new THREE.MeshStandardMaterial({color:0x0f766e,roughness:.9}));mat.position.set(0,0.01,0.1);mat.receiveShadow=true;S.add(mat);
+
+/* দেয়াল, আয়না, লেখা */
+const wallM=new THREE.MeshStandardMaterial({color:0x263548,roughness:.95});
+const back=new THREE.Mesh(new THREE.PlaneGeometry(16,6),wallM);back.position.set(0,3,-3.2);back.receiveShadow=true;S.add(back);
+const side=new THREE.Mesh(new THREE.PlaneGeometry(16,6),wallM);side.position.set(-4,3,0);side.rotation.y=Math.PI/2;S.add(side);
+const mirror=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),new THREE.MeshStandardMaterial({color:0x9fb7c9,metalness:.95,roughness:.08}));mirror.position.set(0.3,1.5,-3.18);S.add(mirror);
+const frame=new THREE.Mesh(new THREE.BoxGeometry(5.12,2.32,0.04),new THREE.MeshStandardMaterial({color:0x111827}));frame.position.set(0.3,1.5,-3.21);S.add(frame);
+function signTex(txt){const c=document.createElement('canvas');c.width=1024;c.height=200;const g=c.getContext('2d');g.fillStyle='#14b8a6';g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,512,100);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const sign=new THREE.Mesh(new THREE.PlaneGeometry(3,0.6),new THREE.MeshBasicMaterial({map:signTex('SUSTHO GYM'),transparent:true}));sign.position.set(0.3,3.2,-3.15);S.add(sign);
+/* আলোর ফালি */
+for(let i=-1;i<=1;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.04,0.12),new THREE.MeshBasicMaterial({color:0xe0f2fe}));l.position.set(i*2.6,4.2,-1);S.add(l);}
+
+/* ডাম্বেল */
+const steel=new THREE.MeshStandardMaterial({color:0x9ca3af,metalness:.9,roughness:.3});
+const black=new THREE.MeshStandardMaterial({color:0x111827,roughness:.5});
+const teal=new THREE.MeshStandardMaterial({color:0x14b8a6,roughness:.4});
+function dumbbell(s,m){const g=new THREE.Group();const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.32*s,12),steel);bar.rotation.z=Math.PI/2;g.add(bar);
+  [-1,1].forEach(k=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(0.06*s,0.06*s,0.07*s,6),m||black);p.rotation.z=Math.PI/2;p.position.x=k*0.13*s;p.castShadow=true;g.add(p);});return g;}
+/* র‍্যাক */
+const rack=new THREE.Group();rack.position.set(-3.2,0,-1.2);rack.rotation.y=Math.PI/2;
+[[0,0.45],[0,0.85]].forEach(([x,y])=>{const sh=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.04,0.32),black);sh.position.set(x,y,0);sh.castShadow=true;rack.add(sh);});
+[-1.05,1.05].forEach(x=>{const lg=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.9,0.3),black);lg.position.set(x,0.45,0);rack.add(lg);});
+for(let i=0;i<6;i++){const d=dumbbell(0.9+i*0.12,i%2?teal:black);d.position.set(-0.85+i*0.34,0.53,0);d.rotation.y=Math.PI/2;rack.add(d);
+  const d2=dumbbell(1.4+i*0.08,black);d2.position.set(-0.85+i*0.34,0.95,0);d2.rotation.y=Math.PI/2;rack.add(d2);}
+S.add(rack);
+/* বেঞ্চ */
+const bench=new THREE.Group();const pad=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.08,1.2),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.6}));pad.position.y=0.45;pad.castShadow=true;bench.add(pad);
+[-0.45,0.45].forEach(z=>{const l=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.42,0.06),steel);l.position.set(0,0.21,z);bench.add(l);const f=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.04,0.06),steel);f.position.set(0,0.02,z);bench.add(f);});
+bench.position.set(2.4,0,-1.6);bench.rotation.y=0.4;S.add(bench);
+/* বল */
+const ball=new THREE.Mesh(new THREE.SphereGeometry(0.32,32,20),new THREE.MeshStandardMaterial({color:0xf59e0b,roughness:.5}));ball.position.set(2.6,0.32,0.8);ball.castShadow=true;S.add(ball);
+/* চেয়ার (স্কোয়াটের জন্য) */
+const chair=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:0x92400e,roughness:.7});
+const seat=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.04,0.42),wood);seat.position.y=0.45;seat.castShadow=true;chair.add(seat);
+[[-0.2,-0.18],[0.2,-0.18],[-0.2,0.18],[0.2,0.18]].forEach(([x,z])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.45,0.035),wood);l.position.set(x,0.225,z);l.castShadow=true;chair.add(l);});
+const bk=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.42,0.03),wood);bk.position.set(0,0.68,-0.2);bk.castShadow=true;chair.add(bk);
+chair.position.set(0,0,-0.42);S.add(chair);
+
+/* ---------- প্রশিক্ষক: কোডে গড়া মানুষ ---------- */
+const skin=new THREE.MeshStandardMaterial({color:0xc68a5a,roughness:.55});
+const shirt=new THREE.MeshStandardMaterial({color:0x0d9488,roughness:.6});
+const shorts=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.7});
+const shoe=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.5});
+const hairM=new THREE.MeshStandardMaterial({color:0x1c1917,roughness:.8});
+function cap(r,len,m){const g=new THREE.CapsuleGeometry(r,len,6,14);g.translate(0,-len/2-r*0.2,0);const me=new THREE.Mesh(g,m);me.castShadow=true;return me;}
+function J(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;}
+const L={th:0.44,sh:0.43,ua:0.29,fa:0.27};
+const T={};T.root=new THREE.Group();S.add(T.root);
+T.hips=J(T.root,0,0.95,0);
+const pel=new THREE.Mesh(new THREE.CapsuleGeometry(0.13,0.12,6,14),shorts);pel.rotation.z=Math.PI/2;pel.scale.set(1,1,0.8);pel.castShadow=true;T.hips.add(pel);
+T.spine=J(T.hips,0,0.05,0);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.16,0.3,8,16),shirt);torso.position.y=0.25;torso.scale.set(1.05,1,0.72);torso.castShadow=true;T.spine.add(torso);
+const chest=new THREE.Mesh(new THREE.SphereGeometry(0.2,20,14),shirt);chest.position.y=0.4;chest.scale.set(1.15,0.7,0.75);chest.castShadow=true;T.spine.add(chest);
+T.neck=J(T.spine,0,0.55,0);
+const nk=cap(0.05,0.06,skin);nk.position.y=0.1;nk.rotation.x=Math.PI;T.neck.add(nk);
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.115,24,18),skin);head.position.y=0.2;head.scale.set(0.92,1.08,1);head.castShadow=true;T.neck.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(0.12,24,12,0,Math.PI*2,0,Math.PI*0.55),hairM);hair.position.y=0.215;hair.rotation.x=-0.25;hair.scale.set(0.95,1.05,1.05);T.neck.add(hair);
+[-1,1].forEach(k=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,8),black);e.position.set(k*0.04,0.215,0.105);T.neck.add(e);});
+const nose=new THREE.Mesh(new THREE.ConeGeometry(0.018,0.04,8),skin);nose.position.set(0,0.19,0.115);nose.rotation.x=Math.PI/2;T.neck.add(nose);
+const smile=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.006,6,12,Math.PI),new THREE.MeshStandardMaterial({color:0x7f1d1d}));smile.position.set(0,0.155,0.105);smile.rotation.z=Math.PI;T.neck.add(smile);
+/* হাত-পা: k=-1 বাম, k=1 ডান */
+['L','R'].forEach((s,i)=>{const k=i?1:-1;
+  const shJ=J(T.spine,k*0.21,0.5,0);const sl=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,12),shirt);sl.castShadow=true;shJ.add(sl);
+  shJ.add(cap(0.052,L.ua-0.05,skin));
+  const el=J(shJ,0,-L.ua,0);el.add(cap(0.045,L.fa-0.06,skin));
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(0.048,12,10),skin);hd.position.y=-L.fa;hd.scale.set(0.9,1.1,0.7);hd.castShadow=true;el.add(hd);
+  const hp=J(T.hips,k*0.1,-0.04,0);const thM=cap(0.075,L.th-0.08,shorts);hp.add(thM);
+  const kn=J(hp,0,-L.th,0);kn.add(cap(0.058,L.sh-0.08,skin));
+  const an=J(kn,0,-L.sh,0);const ft=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.07,0.24),shoe);ft.position.set(0,-0.02,0.05);ft.castShadow=true;an.add(ft);
+  T['sh'+s]=shJ;T['el'+s]=el;T['hp'+s]=hp;T['kn'+s]=kn;T['an'+s]=an;});
+T.root.position.set(0,0,0.02);
+
+/* ভঙ্গি: কোণ ডিগ্রিতে. lean=শরীর সামনে ঝোঁকা, th=উরু সামনে, kn=হাঁটু ভাঁজ, sh=হাত সামনে তোলা, el=কনুই */
+const D=Math.PI/180;
+function setPose(p){
+  const th=p.th*D,kn=p.kn*D;
+  /* গোড়ালি মেঝেতে স্থির রেখে কোমরের উচ্চতা ও পেছনে সরা হিসাব */
+  const ay=L.th*Math.cos(th)+L.sh*Math.cos(th-kn);
+  const az=L.th*Math.sin(th)+L.sh*Math.sin(th-kn);
+  T.hips.position.set(0,ay+0.095,-az+0.02);
+  ['L','R'].forEach(s=>{T['hp'+s].rotation.x=-th;T['kn'+s].rotation.x=kn;T['an'+s].rotation.x=th-kn;});
+  T.spine.rotation.x=p.lean*D;T.neck.rotation.x=-(p.lean*0.6)*D;
+  ['L','R'].forEach((s,i)=>{T['sh'+s].rotation.x=-p.sh*D;T['sh'+s].rotation.z=(i?1:-1)*(p.ab||8)*D;T['el'+s].rotation.x=-(p.el||0)*D;});
+}
+/* স্কোয়াটের ধাপ */
+const F=[
+ {p:{th:2,kn:4,lean:2,sh:6,el:10},d:900,c:'সোজা দাঁড়ান, পা কাঁধ বরাবর',say:'সোজা দাঁড়ান'},
+ {p:{th:2,kn:4,lean:2,sh:88,el:4},d:900,c:'দুই হাত সামনে সোজা',say:'হাত সামনে'},
+ {p:{th:78,kn:92,lean:38,sh:52,el:4},d:2600,c:'৩ গুনে ধীরে বসুন, হাঁটু আঙুল পেরোবে না',say:'এক, দুই, তিন, ধীরে বসুন'},
+ {p:{th:78,kn:92,lean:38,sh:52,el:4},d:600,c:'চেয়ার ছুঁয়ে থামুন',say:'থামুন'},
+ {p:{th:2,kn:4,lean:2,sh:88,el:4},d:1500,c:'গোড়ালিতে চাপ দিয়ে উঠুন, শ্বাস ছাড়ুন',say:'উঠুন, শ্বাস ছাড়ুন'}
+];
+const LOOP_FROM=1;
+function lerpP(a,b,k){const o={};for(const x in a)o[x]=a[x]+(b[x]-a[x])*k;return o;}
+const ez=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+
+let fi=0,ft=0,playing=true,speed=1,reps=0,voice=false;
+const capEl=document.getElementById('cap'),repEl=document.getElementById('rep');
+function showCap(i){capEl.textContent=F[i].c;capEl.classList.add('pop');setTimeout(()=>capEl.classList.remove('pop'),250);
+  if(voice&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(F[i].say);u.lang='bn-BD';u.rate=0.95;speechSynthesis.speak(u);}}
+setPose(F[0].p);
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  if(w<h){cam.fov=58;}else cam.fov=45;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+let last=performance.now();
+function tick(now){const dt=Math.min(60,now-last);last=now;
+  if(playing){ft+=dt*speed;const f=F[fi];
+    if(ft>=f.d){ft-=f.d;const prev=fi;fi++;if(fi>=F.length){fi=LOOP_FROM;reps=Math.min(10,reps+1);repEl.textContent=bn(reps);if(reps>=10){reps=0;}}showCap(fi);}
+    const a=F[fi===0?0:fi-1].p, b=F[fi].p;const k=fi===0?1:ez(Math.min(1,ft/F[fi].d));setPose(lerpP(a,b,k));
+    /* শ্বাসের হালকা দোলা */
+    T.spine.scale.setScalar(1+Math.sin(now/600)*0.006);}
+  ctl.update();R.render(S,cam);requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+document.getElementById('load').remove();
+setTimeout(()=>document.getElementById('hint').style.opacity=0,5000);
+
+document.getElementById('bPlay').onclick=e=>{playing=!playing;e.target.textContent=playing?'⏸ থামান':'▶ চালান';};
+document.getElementById('bSlow').onclick=e=>{speed=speed===1?0.5:1;e.target.textContent=speed===1?'🐢 ধীরে':'⚡ স্বাভাবিক';};
+const views=[[2.6,1.7,3.6,'🎥 পাশ থেকে'],[3.8,1.2,0.1,'🎥 সামনে থেকে'],[0.1,1.4,4.2,'🎥 কোণ থেকে']];let vi=0;
+document.getElementById('bView').onclick=e=>{vi=(vi+1)%views.length;const v=views[vi];cam.position.set(v[0],v[1],v[2]);e.target.textContent=views[(vi+1)%views.length][3];};
+document.getElementById('bVoice').onclick=e=>{voice=!voice;e.target.textContent=voice?'🔊 কণ্ঠ চালু':'🔈 কণ্ঠ বন্ধ';if(voice)showCap(fi);};
+</script>
+</body>
+</html>
