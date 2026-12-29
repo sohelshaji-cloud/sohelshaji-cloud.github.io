@@ -919,10 +919,10 @@ function pg_ex(){
 }
 function after_ex(){animateHome();}
 function gymCard(its,e){var nx=its.find(function(i){return i.k==='ex'&&!itemDone(i,e);});
-  return '<div class="card gymcard"><div class="row sp"><div><div class="sm" style="opacity:.85">৩D জিম</div><h2 style="margin:2px 0 4px">🏋️ কোচ রাফির সাথে ব্যায়াম</h2><div class="sm" style="opacity:.9">'+(window.G3?'কোচ প্রতিটা ব্যায়াম করে দেখাবেন, আপনি সাথে করবেন, অ্যাপ গুনবে।':'৩D জিম চালু হচ্ছে… না এলে আঁকা ছবিতে দেখাবে।')+'</div></div></div>'+
+  return '<div class="card gymcard"><div class="row sp"><div><div class="sm" style="opacity:.85">৩D জিম</div><h2 style="margin:2px 0 4px">🏋️ কোচ রাফির সাথে ব্যায়াম</h2><div class="sm" style="opacity:.9">'+(window.G3?'কোচ প্রতিটা ব্যায়াম করে দেখাবেন, আপনি সাথে করবেন, অ্যাপ গুনবে।':window.G3NO?'এই ফোনে ৩D চলছে না, তাই আঁকা ছবিতে দেখাবে।':'৩D জিম চালু হচ্ছে…')+'</div></div></div>'+
   '<div class="row" style="margin-top:8px">'+(nx?'<button class="btn s" onclick="guide(\''+nx.id+'\')">শুরু: '+nx.n+'</button>':'<span class="sm">আজকের সব পেশির ব্যায়াম শেষ 🎉</span>')+'<button class="btn s sec" style="margin-left:auto" onclick="howTo(\'warm\')">গা গরম দেখুন</button></div></div>';}
-function loadGym(){try{var c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return;var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();}catch(err){return;}
-  try{import('./gym3d.js').then(function(m){window.G3=m.default;if(App.page==='ex'){var y=window.scrollY;render();window.scrollTo(0,y);}}).catch(function(){});}catch(err){}}
+function loadGym(){try{var c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g){window.G3NO=true;if(App.page==='ex')render();return;}var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();}catch(err){return;}
+  try{import('./gym3d.js').then(function(m){window.G3=m.default;if(App.page==='ex'){var y=window.scrollY;render();window.scrollTo(0,y);}}).catch(function(){window.G3NO=true;});}catch(err){window.G3NO=true;}}
 function tmLabel(t){var p=(t||'').split(':'),hh=+p[0],mm=p[1]||'00';var part=hh<5?'রাত':hh<12?'সকাল':hh<16?'দুপুর':hh<19?'বিকাল':'রাত';var h12=hh%12||12;return part+' '+B(h12)+':'+B(mm);}
 function weekStrip(){
   var d0=new Date(),dow=d0.getDay(),h='<div class="row" style="justify-content:space-between;margin-top:12px;position:relative;flex-wrap:nowrap">';
