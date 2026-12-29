@@ -131,6 +131,27 @@ main.fresh>.card:nth-child(2){animation-delay:.05s}main.fresh>.card:nth-child(3)
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{#splash,.burst,header,nav,.np{display:none!important}body{padding:0;background:#fff}.card{border:0;padding:0}main{max-width:none}}
 </style>
+<style>
+.astage.g3{position:relative;height:min(60vh,380px);border-radius:14px;overflow:hidden;background:#2b3a52;touch-action:none}
+.astage.g3.full{position:fixed;inset:0;height:auto;z-index:9999;border-radius:0}
+.g3c{width:100%;height:100%;display:block}
+.g3ui{position:absolute;inset:0;pointer-events:none;color:#fff}
+.g3top{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.g3coach{background:rgba(15,23,42,.6);padding:4px 10px;border-radius:12px;font-size:13px}
+.g3cnt{background:rgba(15,23,42,.65);padding:2px 12px;border-radius:12px;font-size:22px;color:#5eead4}
+.g3cnt:empty{display:none}
+.g3cap{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:rgba(13,148,136,.92);padding:7px 14px;border-radius:14px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.g3cap.pop{animation:g3p .3s}
+@keyframes g3p{from{transform:translateX(-50%) scale(1.12)}}
+.g3btn{position:absolute;bottom:8px;left:0;right:0;display:flex;gap:8px;justify-content:center;pointer-events:auto}
+.g3btn button{width:44px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.92);font-size:17px}
+.astage.g3.full .g3cap{bottom:70px;font-size:18px}.astage.g3.full .g3btn{bottom:calc(14px + env(safe-area-inset-bottom))}.astage.g3.full .g3btn button{width:54px;height:44px}
+.g3hint{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.4);padding:3px 9px;border-radius:9px;transition:opacity 1s;white-space:nowrap}
+.animbox.has3d{padding:0;border:0;background:none;box-shadow:none}.animbox.has3d .acap{display:none}
+.gymcard{background:linear-gradient(135deg,#0f766e,#1e3a5f);color:#fff;border:0}
+.gymcard .btn{background:#fff;color:#0f766e}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <header><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#022c22" stroke="url(#lg1)" stroke-width="3"/><g transform="rotate(-30 32 32)"><rect x="16" y="29" width="32" height="6" rx="3" fill="#e5e7eb"/><rect x="10" y="20" width="7" height="24" rx="3" fill="url(#lg1)"/><rect x="5" y="24" width="5" height="16" rx="2" fill="#fbbf24"/><rect x="47" y="20" width="7" height="24" rx="3" fill="url(#lg1)"/><rect x="54" y="24" width="5" height="16" rx="2" fill="#fbbf24"/></g></svg><h1 id="ttl">সুস্থ শরীর</h1><button id="hb" class="hide" onclick="go(App.back||'home')">← ফিরুন</button></header>
@@ -879,6 +900,7 @@ function pg_ex(){
   '<div class="sm">'+(done===need.length?'🎉 আজকের সব শেষ। আলহামদুলিল্লাহ!':'আরও '+B(need.length-done)+'টা বাকি।')+'</div>'+
   '<div class="sm" style="margin-top:4px">'+(str?'আজ '+B(T.sets)+' সেট করে, '+B(EXS.length)+'টা পেশির ব্যায়াম।':'আজ শুধু হাঁটা। পেশি বিশ্রামের সময় বড় হয়।')+'</div>'+
   '<div class="sm" style="margin-top:4px">হাঁটার লক্ষ্য আজ '+B(T.walk)+' মিনিট</div></div></div>'+weekStrip()+'</div>';
+  h+=gymCard(its,e);
   h+='<div class="card warn sm"><b>শুরুর আগে:</b> একদম খালি পেটে ভারী ব্যায়াম না করাই ভালো। চিনি মাপার যন্ত্র থাকলে মেপে নিন। মাথা ঘোরা, কাঁপুনি, ঘাম বা বুকে ব্যথা হলে সাথে সাথে থামুন। <div class="row" style="margin-top:6px"><input id="exsg" inputmode="numeric" placeholder="চিনি mg/dL" style="flex:1"><button class="btn s" onclick="exSugar(\'exb\')">যাচাই</button></div><div id="exsgr"></div></div>';
   var groups={};its.forEach(function(i){(groups[i.time+'|'+(i.k==='walk'?i.id:'str')]=groups[i.time+'|'+(i.k==='walk'?i.id:'str')]||[]).push(i);});
   Object.keys(groups).sort().forEach(function(g){var list=groups[g],tm=g.split('|')[0],isStr=g.split('|')[1]==='str';
@@ -896,6 +918,11 @@ function pg_ex(){
   return h;
 }
 function after_ex(){animateHome();}
+function gymCard(its,e){var nx=its.find(function(i){return i.k==='ex'&&!itemDone(i,e);});
+  return '<div class="card gymcard"><div class="row sp"><div><div class="sm" style="opacity:.85">৩D জিম</div><h2 style="margin:2px 0 4px">🏋️ কোচ রাফির সাথে ব্যায়াম</h2><div class="sm" style="opacity:.9">'+(window.G3?'কোচ প্রতিটা ব্যায়াম করে দেখাবেন, আপনি সাথে করবেন, অ্যাপ গুনবে।':'৩D জিম চালু হচ্ছে… না এলে আঁকা ছবিতে দেখাবে।')+'</div></div></div>'+
+  '<div class="row" style="margin-top:8px">'+(nx?'<button class="btn s" onclick="guide(\''+nx.id+'\')">শুরু: '+nx.n+'</button>':'<span class="sm">আজকের সব পেশির ব্যায়াম শেষ 🎉</span>')+'<button class="btn s sec" style="margin-left:auto" onclick="howTo(\'warm\')">গা গরম দেখুন</button></div></div>';}
+function loadGym(){try{var c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return;var x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();}catch(err){return;}
+  try{import('./gym3d.js').then(function(m){window.G3=m.default;if(App.page==='ex'){var y=window.scrollY;render();window.scrollTo(0,y);}}).catch(function(){});}catch(err){}}
 function tmLabel(t){var p=(t||'').split(':'),hh=+p[0],mm=p[1]||'00';var part=hh<5?'রাত':hh<12?'সকাল':hh<16?'দুপুর':hh<19?'বিকাল':'রাত';var h12=hh%12||12;return part+' '+B(h12)+':'+B(mm);}
 function weekStrip(){
   var d0=new Date(),dow=d0.getDay(),h='<div class="row" style="justify-content:space-between;margin-top:12px;position:relative;flex-wrap:nowrap">';
@@ -912,12 +939,13 @@ function addWalk2(id,m){var e=exDay();e.walks=e.walks||{};e.walks[id]=(e.walks[i
 /* ---------- কীভাবে করবেন: নড়াচড়া করা ছবি ---------- */
 var AN={raf:0,start:0,id:null,el:null,last:-1,onRep:null,paused:false,pauseAt:0};
 function animRun(id,el,onRep){animStop();AN.id=id;AN.el=el;AN.start=performance.now();AN.last=-1;AN.onRep=onRep||null;AN.paused=false;
+  if(window.G3&&G3.ok){try{el.classList.add('has3d');AN.g3=G3.mount(el.querySelector('.astage'),ANIM[id]?id:'warm',{onRep:function(n){if(AN.onRep)AN.onRep(n);},onCap:function(c){var cp=el.querySelector('.acap');if(cp)cp.textContent=c;}});return;}catch(err){AN.g3=null;el.classList.remove('has3d');}}
   var lastDraw=0;function f(ts){if(!AN.el||!document.body.contains(AN.el)){animStop();return;}
     if(!AN.paused&&ts-lastDraw>33){lastDraw=ts;var a=animAt(id,ts-AN.start);AN.el.querySelector('.astage').innerHTML=animSvg(a.pose,ANIM[id].props);var cp=AN.el.querySelector('.acap');if(cp)cp.textContent=a.cap;if(a.rep!==AN.last){if(AN.last>=0&&AN.onRep)AN.onRep(a.rep);AN.last=a.rep;}}
     AN.raf=requestAnimationFrame(f);}
   AN.raf=requestAnimationFrame(f);}
-function animStop(){if(AN.raf)cancelAnimationFrame(AN.raf);AN.raf=0;AN.el=null;}
-function animPause(){if(!AN.el)return;if(AN.paused){AN.start+=performance.now()-AN.pauseAt;AN.paused=false;}else{AN.paused=true;AN.pauseAt=performance.now();}}
+function animStop(){if(AN.g3){try{AN.g3.destroy();}catch(e){}AN.g3=null;}if(AN.raf)cancelAnimationFrame(AN.raf);AN.raf=0;AN.el=null;}
+function animPause(){if(AN.g3){AN.paused=AN.g3.pause();return;}if(!AN.el)return;if(AN.paused){AN.start+=performance.now()-AN.pauseAt;AN.paused=false;}else{AN.paused=true;AN.pauseAt=performance.now();}}
 function sheet(html){var ov=document.createElement('div');ov.className='ov';ov.innerHTML='<div class="sheet">'+html+'</div>';ov.onclick=function(e){if(e.target===ov){animStop();ov.remove();}};document.body.appendChild(ov);return ov;}
 function closeSheet(btn){animStop();var ov=btn.closest('.ov');if(ov)ov.remove();}
 function howTo(id){
@@ -951,8 +979,9 @@ function gdDraw(ov){
   var el=box.querySelector('.animbox');
   if(g.hold){animRun(g.id,el);clearInterval(g.timer);g.timer=setInterval(function(){if(!document.getElementById('gc')){clearInterval(g.timer);return;}if(!AN.paused){g.count++;gdUpd();}},1000);}
   else animRun(g.id,el,function(){g.count++;gdUpd();if(navigator.vibrate)navigator.vibrate(30);});
+  gdUpd();
 }
-function gdUpd(){var c=document.getElementById('gc'),b=document.getElementById('gb');if(c)c.textContent=B(GD.count);if(b)b.style.width=Math.min(100,GD.count/GD.target*100)+'%';if(GD.count===GD.target){if(navigator.vibrate)navigator.vibrate([60,60,60]);toast('লক্ষ্য পূরণ! চাইলে আরও কয়েকবার, তারপর "সেট শেষ"');}}
+function gdUpd(){var c=document.getElementById('gc'),b=document.getElementById('gb');if(AN.g3)AN.g3.setCount(B(GD.count)+' / '+B(GD.target));if(c)c.textContent=B(GD.count);if(b)b.style.width=Math.min(100,GD.count/GD.target*100)+'%';if(GD.count===GD.target){if(navigator.vibrate)navigator.vibrate([60,60,60]);toast('লক্ষ্য পূরণ! চাইলে আরও কয়েকবার, তারপর "সেট শেষ"');}}
 function gdAdj(d){GD.count=Math.max(0,GD.count+d);gdUpd();}
 function gdSetDone(){
   var g=GD;clearInterval(g.timer);animStop();if(g.count<=0){toast('আগে কয়েকবার করুন, তারপর সেট শেষ চাপুন');gdDraw();return;}
@@ -979,7 +1008,7 @@ function tcAdj(id,d){var x=EXS.find(function(z){return z.id===id;}),step=id==='p
 function tcSave(btn){var c=exCfg();c.sets=+document.getElementById('tc_s').value;c.walkMin=+document.getElementById('tc_w').value;c.reps=App.tcReps;c.time=document.getElementById('tc_t').value||'17:00';c.walkAM=document.getElementById('tc_am').value||'07:30';c.walkPM=document.getElementById('tc_pm').value||'20:30';save();closeSheet(btn);render();toast('প্রতিদিনের লক্ষ্য রাখা হলো');}
 function tcReset(btn){var c=exCfg();c.sets=0;c.walkMin=0;c.reps={};save();closeSheet(btn);render();toast('অ্যাপ এখন লক্ষ্যের ধাপ দেখে ঠিক করবে');}
 
-render();splash();
+render();splash();setTimeout(loadGym,300);
 </script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
 </body></html>
