@@ -49,17 +49,18 @@ const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-const S=new THREE.Scene();S.background=new THREE.Color(0x1a2332);S.fog=new THREE.Fog(0x1a2332,9,20);
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+const S=new THREE.Scene();S.background=new THREE.Color(0x2b3a52);S.fog=new THREE.Fog(0x2b3a52,10,22);
 const cam=new THREE.PerspectiveCamera(45,1,.1,60);
-const ctl=new OrbitControls(cam,cv);ctl.target.set(0,0.95,0);ctl.enableDamping=true;ctl.minDistance=2.2;ctl.maxDistance=9;ctl.maxPolarAngle=Math.PI*0.49;ctl.enablePan=false;
-cam.position.set(2.6,1.7,3.6);
+const ctl=new OrbitControls(cam,cv);ctl.target.set(0,0.8,0);ctl.enableDamping=true;ctl.minDistance=2.2;ctl.maxDistance=9;ctl.maxPolarAngle=Math.PI*0.49;ctl.enablePan=false;
+cam.position.set(2.3,1.45,3.3);
 
 /* আলো */
-S.add(new THREE.HemisphereLight(0xdbeafe,0x334155,0.9));
+S.add(new THREE.HemisphereLight(0xeff6ff,0x475569,1.5));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(3,6,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:15});S.add(sun);
 const spot=new THREE.SpotLight(0x5eead4,18,12,0.5,0.6);spot.position.set(-2.5,4,1);spot.target.position.set(0,0,0);S.add(spot,spot.target);
+const fill=new THREE.DirectionalLight(0xfff7ed,1.1);fill.position.set(-1,2.5,5);S.add(fill);
 
 /* মেঝে: কাঠের তক্তা, কোডে আঁকা */
 function woodTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
@@ -74,10 +75,10 @@ floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
 const mat=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.02,2.2),new THREE.MeshStandardMaterial({color:0x0f766e,roughness:.9}));mat.position.set(0,0.01,0.1);mat.receiveShadow=true;S.add(mat);
 
 /* দেয়াল, আয়না, লেখা */
-const wallM=new THREE.MeshStandardMaterial({color:0x263548,roughness:.95});
+const wallM=new THREE.MeshStandardMaterial({color:0x4a6582,roughness:.95});
 const back=new THREE.Mesh(new THREE.PlaneGeometry(16,6),wallM);back.position.set(0,3,-3.2);back.receiveShadow=true;S.add(back);
 const side=new THREE.Mesh(new THREE.PlaneGeometry(16,6),wallM);side.position.set(-4,3,0);side.rotation.y=Math.PI/2;S.add(side);
-const mirror=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),new THREE.MeshStandardMaterial({color:0x9fb7c9,metalness:.95,roughness:.08}));mirror.position.set(0.3,1.5,-3.18);S.add(mirror);
+const mirror=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),new THREE.MeshStandardMaterial({color:0x9db4c8,metalness:.25,roughness:.12,emissive:0x1e3a5f,emissiveIntensity:.35}));mirror.position.set(0.3,1.5,-3.18);S.add(mirror);
 const frame=new THREE.Mesh(new THREE.BoxGeometry(5.12,2.32,0.04),new THREE.MeshStandardMaterial({color:0x111827}));frame.position.set(0.3,1.5,-3.21);S.add(frame);
 function signTex(txt){const c=document.createElement('canvas');c.width=1024;c.height=200;const g=c.getContext('2d');g.fillStyle='#14b8a6';g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,512,100);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(3,0.6),new THREE.MeshBasicMaterial({map:signTex('SUSTHO GYM'),transparent:true}));sign.position.set(0.3,3.2,-3.15);S.add(sign);
@@ -134,7 +135,7 @@ const nose=new THREE.Mesh(new THREE.ConeGeometry(0.018,0.04,8),skin);nose.positi
 const smile=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.006,6,12,Math.PI),new THREE.MeshStandardMaterial({color:0x7f1d1d}));smile.position.set(0,0.155,0.105);smile.rotation.z=Math.PI;T.neck.add(smile);
 /* হাত-পা: k=-1 বাম, k=1 ডান */
 ['L','R'].forEach((s,i)=>{const k=i?1:-1;
-  const shJ=J(T.spine,k*0.21,0.5,0);const sl=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,12),shirt);sl.castShadow=true;shJ.add(sl);
+  const shJ=J(T.spine,k*0.21,0.5,0);const sl=new THREE.Mesh(new THREE.SphereGeometry(0.066,14,12),shirt);sl.position.y=-0.02;sl.castShadow=true;shJ.add(sl);
   shJ.add(cap(0.052,L.ua-0.05,skin));
   const el=J(shJ,0,-L.ua,0);el.add(cap(0.045,L.fa-0.06,skin));
   const hd=new THREE.Mesh(new THREE.SphereGeometry(0.048,12,10),skin);hd.position.y=-L.fa;hd.scale.set(0.9,1.1,0.7);hd.castShadow=true;el.add(hd);
@@ -160,8 +161,8 @@ function setPose(p){
 const F=[
  {p:{th:2,kn:4,lean:2,sh:6,el:10},d:900,c:'সোজা দাঁড়ান, পা কাঁধ বরাবর',say:'সোজা দাঁড়ান'},
  {p:{th:2,kn:4,lean:2,sh:88,el:4},d:900,c:'দুই হাত সামনে সোজা',say:'হাত সামনে'},
- {p:{th:78,kn:92,lean:38,sh:52,el:4},d:2600,c:'৩ গুনে ধীরে বসুন, হাঁটু আঙুল পেরোবে না',say:'এক, দুই, তিন, ধীরে বসুন'},
- {p:{th:78,kn:92,lean:38,sh:52,el:4},d:600,c:'চেয়ার ছুঁয়ে থামুন',say:'থামুন'},
+ {p:{th:78,kn:92,lean:38,sh:126,el:4},d:2600,c:'৩ গুনে ধীরে বসুন, হাঁটু আঙুল পেরোবে না',say:'এক, দুই, তিন, ধীরে বসুন'},
+ {p:{th:78,kn:92,lean:38,sh:126,el:4},d:600,c:'চেয়ার ছুঁয়ে থামুন',say:'থামুন'},
  {p:{th:2,kn:4,lean:2,sh:88,el:4},d:1500,c:'গোড়ালিতে চাপ দিয়ে উঠুন, শ্বাস ছাড়ুন',say:'উঠুন, শ্বাস ছাড়ুন'}
 ];
 const LOOP_FROM=1;
@@ -174,7 +175,7 @@ function showCap(i){capEl.textContent=F[i].c;capEl.classList.add('pop');setTimeo
   if(voice&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(F[i].say);u.lang='bn-BD';u.rate=0.95;speechSynthesis.speak(u);}}
 setPose(F[0].p);
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
-  if(w<h){cam.fov=58;}else cam.fov=45;cam.updateProjectionMatrix();}
+  if(w<h){cam.fov=54;}else cam.fov=45;cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
 let last=performance.now();
@@ -191,7 +192,7 @@ setTimeout(()=>document.getElementById('hint').style.opacity=0,5000);
 
 document.getElementById('bPlay').onclick=e=>{playing=!playing;e.target.textContent=playing?'⏸ থামান':'▶ চালান';};
 document.getElementById('bSlow').onclick=e=>{speed=speed===1?0.5:1;e.target.textContent=speed===1?'🐢 ধীরে':'⚡ স্বাভাবিক';};
-const views=[[2.6,1.7,3.6,'🎥 পাশ থেকে'],[3.8,1.2,0.1,'🎥 সামনে থেকে'],[0.1,1.4,4.2,'🎥 কোণ থেকে']];let vi=0;
+const views=[[2.3,1.45,3.3,'🎥 পাশ থেকে'],[3.8,1.2,0.1,'🎥 সামনে থেকে'],[0.1,1.4,4.2,'🎥 কোণ থেকে']];let vi=0;
 document.getElementById('bView').onclick=e=>{vi=(vi+1)%views.length;const v=views[vi];cam.position.set(v[0],v[1],v[2]);e.target.textContent=views[(vi+1)%views.length][3];};
 document.getElementById('bVoice').onclick=e=>{voice=!voice;e.target.textContent=voice?'🔊 কণ্ঠ চালু':'🔈 কণ্ঠ বন্ধ';if(voice)showCap(fi);};
 </script>
