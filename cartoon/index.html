@@ -1719,7 +1719,8 @@ function apply(p, t, P) {
   p.look.wm = p.look.wm || 'কার্টুন কারখানা';
   return p;
 }
-function cats() { const o = { all: 'সব (' + T.length + ')' }; Object.keys(CAT).forEach(k => { const n = T.filter(t => t.cat === k).length; if (n) o[k] = CAT[k] + ' (' + n + ')'; }); return o; }
+const bnum = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+function cats() { const o = { all: 'সব (' + bnum(T.length) + ')' }; Object.keys(CAT).forEach(k => { const n = T.filter(t => t.cat === k).length; if (n) o[k] = CAT[k] + ' (' + bnum(n) + ')'; }); return o; }
 G.CKT = { CAT, T, apply, cats };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ===== কার্টুন কারখানা: অ্যাপ (মূল, সাহায্যকারী, ধাপ ১-৪) ===== */
