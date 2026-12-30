@@ -1,0 +1,17 @@
+{
+  "name": "কার্টুন কারখানা",
+  "short_name": "কার্টুন",
+  "description": "গল্প লিখুন, ধাপে ধাপে বাংলা কার্টুন ভিডিও তৈরি করুন",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDE7FF",
+  "theme_color": "#EDE7FF",
+  "lang": "bn",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
