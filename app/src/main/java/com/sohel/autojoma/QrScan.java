@@ -26,7 +26,16 @@ final class QrScan {
     /** A QR code in a picture (gallery photo, screenshot): read on the phone itself, nothing is uploaded. */
     static void fromImage(android.content.Context c, android.net.Uri uri, Read r) {
         try {
-            InputImage img = InputImage.fromFilePath(c, uri);
+            InputImage img;
+            try { img = InputImage.fromFilePath(c, uri); }
+            catch (Throwable e) {
+                android.util.Log.i("AJ", "qr image: fromFilePath failed: " + e);
+                java.io.InputStream in = c.getContentResolver().openInputStream(uri);
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
+                if (in != null) in.close();
+                if (bm == null) { r.done(null, "ছবিটা খোলা যায়নি"); return; }
+                img = InputImage.fromBitmap(bm, 0);
+            }
             BarcodeScanner sc = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
                     .setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
             sc.process(img)
@@ -40,6 +49,7 @@ final class QrScan {
                     })
                     .addOnFailureListener(e -> r.done(null, "ছবিটা পড়া যায়নি"));
         } catch (Throwable e) {
+            android.util.Log.i("AJ", "qr image: failed: " + e);
             r.done(null, "ছবিটা খোলা যায়নি");
         }
     }
