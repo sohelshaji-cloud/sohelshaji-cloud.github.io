@@ -1,0 +1,189 @@
+--------- beginning of main
+01-04 06:43:48.750 I/ImeTracker(  551): com.sohel.autojoma:fe8624b2: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+01-04 06:43:48.756 I/ImeTracker(  551): com.sohel.autojoma:fe8624b2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-04 06:43:48.813 D/EGL_emulation( 3892): app_time_stats: avg=2221.21ms min=67.79ms max=8372.10ms count=4
+01-04 06:43:48.832 I/GoogleInputMethodService( 1326): GoogleInputMethodService.onFinishInput():3157 
+01-04 06:43:48.833 I/GoogleInputMethodService( 1326): GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+01-04 06:43:48.833 I/GoogleInputMethodService( 1326): GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.sohel.autojoma, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+01-04 06:43:48.834 I/GoogleInputMethodService( 1326): GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+01-04 06:43:48.834 I/AndroidIME( 1326): InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+--------- beginning of system
+01-04 06:43:48.834 W/PackageConfigPersister(  551): App-specific configuration not found for packageName: com.sohel.autojoma and userId: 0
+01-04 06:43:48.967 D/EGL_emulation( 3598): app_time_stats: avg=8525.74ms min=8525.74ms max=8525.74ms count=1
+01-04 06:43:48.997 W/ActivityTaskManager(  551): callingPackage for (uid=0, pid=8483) has no WPC
+01-04 06:43:48.998 W/OptProp (  551): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+01-04 06:43:48.998 W/OptProp (  551): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+01-04 06:43:48.998 W/OptProp (  551): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+01-04 06:43:48.998 V/GrammaticalInflectionUtils(  551): AttributionSource: AttributionSource { uid = 10145, packageName = null, attributionTag = null, token = android.os.Binder@da7f49c, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+01-04 06:43:48.999 W/OptProp (  551): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+01-04 06:43:48.999 W/OptProp (  551): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+01-04 06:43:49.009 I/ActivityTaskManager(  551): START u0 {act=android.intent.action.VIEW dat=http://localhost:8000/... flg=0x10000000 cmp=com.android.chrome/com.google.android.apps.chrome.Main} with LAUNCH_SINGLE_INSTANCE_PER_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-04 06:43:49.014 V/WindowManagerShell(  911): Transition requested (#52): android.os.BinderProxy@8ffd955 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.VIEW dat=http://localhost:8000/... flg=0x10000000 cmp=com.android.chrome/com.google.android.apps.chrome.Main } baseActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} topActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} origActivity=ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main} realActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} numActivities=1 lastActiveTime=684789 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@5e59f6a} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{f535c5b com.google.android.apps.chrome.Main} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 52 }
+01-04 06:43:49.019 D/WindowManagerShell(  911): onActivityRestartAttempt: ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity}
+01-04 06:43:49.019 I/TopTaskTracker( 3598): onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { act=android.intent.action.VIEW dat=http://localhost:8000/... flg=0x10000000 cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+01-04 06:43:49.020 D/ActivityManager(  551): quick sync unfreeze 2763 for 1
+01-04 06:43:49.028 I/BpBinder(  424): onLastStrongRef automatically unlinking death recipients: 
+01-04 06:43:49.033 D/ActivityManager(  551): sync unfroze 2763 com.android.chrome for 1
+01-04 06:43:49.034 D/ActivityManager(  551): sync unfroze 2908 com.android.chrome:privileged_process0 for 1
+01-04 06:43:49.055 D/ActivityManager(  551): sync unfroze 6305 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:12 for 1
+01-04 06:43:49.056 D/ActivityManager(  551): sync unfroze 6184 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:11 for 1
+01-04 06:43:49.057 D/ActivityManager(  551): sync unfroze 6113 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:10 for 1
+01-04 06:43:49.059 D/ActivityManager(  551): sync unfroze 5805 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:9 for 1
+01-04 06:43:49.061 D/ActivityManager(  551): sync unfroze 5755 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:8 for 1
+01-04 06:43:49.067 D/ActivityManager(  551): sync unfroze 5319 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:7 for 1
+01-04 06:43:49.067 D/ActivityManager(  551): sync unfroze 5205 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:6 for 1
+01-04 06:43:49.067 D/ActivityManager(  551): sync unfroze 5105 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:5 for 1
+01-04 06:43:49.069 D/ActivityManager(  551): sync unfroze 4857 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:4 for 1
+01-04 06:43:49.070 D/ActivityManager(  551): sync unfroze 4602 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3 for 1
+01-04 06:43:49.071 D/ActivityManager(  551): sync unfroze 4134 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2 for 1
+01-04 06:43:49.071 D/ActivityManager(  551): sync unfroze 3970 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1 for 1
+01-04 06:43:49.072 D/ActivityManager(  551): sync unfroze 2879 com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 1
+01-04 06:43:49.075 W/ProcessStats(  551): Tracking association SourceState{6916699 com.android.chrome/10145 BTop #4379} whose proc state 2 is better than process ProcessState{9afcf73 com.android.chrome:privileged_process0/10145 pkg=com.android.chrome} proc state 14 (15 skipped)
+01-04 06:43:49.120 I/resolv  (  354): GetAddrInfoHandler::run: {0 0 0 983040 10145 0}
+01-04 06:43:49.126 I/resolv  (  354): GetAddrInfoHandler::run: {0 0 0 983040 10145 0}
+01-04 06:43:49.146 I/netd    (  354): tetherGetStats() -> {[]} <1.31ms>
+01-04 06:43:49.228 D/CompatChangeReporter(  551): Compat change id reported: 161145287; UID 10145; state: ENABLED
+01-04 06:43:49.236 D/ConnectivityService(  551): requestNetwork for uid/pid:10145/2763 activeRequest: null callbackRequest: 198 [NetworkRequest [ REQUEST id=199, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10145 RequestorUid: 10145 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+01-04 06:43:49.236 D/OemPaidWifiNetworkFactory(  551): got request NetworkRequest [ REQUEST id=199, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10145 RequestorUid: 10145 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+01-04 06:43:49.236 D/MultiInternetWifiNetworkFactory(  551): got request NetworkRequest [ REQUEST id=199, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10145 RequestorUid: 10145 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+01-04 06:43:49.236 D/WifiNetworkFactory(  551): got request NetworkRequest [ REQUEST id=199, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10145 RequestorUid: 10145 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+01-04 06:43:49.237 D/UntrustedWifiNetworkFactory(  551): got request NetworkRequest [ REQUEST id=199, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10145 RequestorUid: 10145 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+01-04 06:43:49.238 D/ConnectivityService(  551): NetReassign [no changes] [c 0] [a 0] [i 2]
+01-04 06:43:49.244 D/ConnectivityService(  551): NetReassign [no changes] [c 0] [a 0] [i 0]
+01-04 06:43:49.249 I/cr_OfflineDetector( 2763): Running updateState mConnectivityDetectorInitialized: true, mTimeWhenLastForegrounded: 1131924, getElapsedTime: 1131924, mTimeWhenLastOfflineNotificationReceived: 57577, mTimeWhenLastOnline: 0, mTimeWhenAirplaneModeToggledOff: 0 mApplicationState: 1, mIsOfflineLastReportedByConnectivityDetector: true, mInAirplaneMode: false mIsEffectivelyOffline: true
+01-04 06:43:49.249 I/cr_OfflineDetector( 2763): updateState(): timeSinceLastForeground: 0, timeSinceOfflineNotificationReceived: 1074347, timeSinceLastOnline: 1131924, timeNeededForForeground: 2000, timeNeededForOffline: -1072347 timeSinceAirplaneModeToggledOff: 1131924 timeNeededAfterConnectionChangeFromOnlineToOffline: 0 timeNeededAfterConnectionChangeFromAirplaneToOffline: 0
+01-04 06:43:49.257 W/cr_ActivityDispatcher( 2763): CustomTabsIntent#shouldAlwaysUseBrowserUI() = false
+01-04 06:43:49.263 D/CoreBackPreview(  551): Window{497f48e u0 com.android.chrome/com.google.android.apps.chrome.Main}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@229da36, mPriority=0, mIsAnimationCallback=true}
+01-04 06:43:49.266 W/cr_ActivityDispatcher( 2763): CustomTabsIntent#shouldAlwaysUseBrowserUI() = false
+01-04 06:43:49.266 I/cr_VideoPersist( 2763): Exited picture in picture with reason: 0
+01-04 06:43:49.267 E/cr_IntentUtils( 2763): getInt failed on bundle null
+01-04 06:43:49.268 W/cr_PartnerCustomize( 2763): Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
+01-04 06:43:49.281 V/GrammaticalInflectionUtils(  551): AttributionSource: AttributionSource { uid = 90013, packageName = null, attributionTag = null, token = android.os.Binder@da7f49c, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+01-04 06:43:49.283 W/cr_ActivityDispatcher( 2763): CustomTabsIntent#shouldAlwaysUseBrowserUI() = false
+01-04 06:43:49.294 I/cr_A11yState( 2763): Enabled accessibility services list updated.
+01-04 06:43:49.294 I/cr_A11yState( 2763): Informing listeners of changes.
+01-04 06:43:49.294 I/cr_A11yState( 2763): New AccessibilityState: State{isScreenReaderEnabled=true, isTouchExplorationEnabled=false, isPerformGesturesEnabled=true, isAnyAccessibilityServiceEnabled=true, isAccessibilityToolPresent=false, isSpokenFeedbackServicePresent=false, isTextShowPasswordEnabled=true, isOnlyPasswordManagersEnabled=false}
+01-04 06:43:49.298 D/Zygote  ( 2830): Forked child process 8491
+01-04 06:43:49.302 I/cessService0:13( 8491): Using CollectorTypeCMC GC.
+01-04 06:43:49.304 W/cessService0:13( 8491): Unexpected CPU variant for x86: x86_64.
+01-04 06:43:49.304 W/cessService0:13( 8491): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+01-04 06:43:49.307 E/cessService0:13( 8491): Not starting debugger since process cannot load the jdwp agent.
+01-04 06:43:49.312 D/nativeloader( 8491): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+01-04 06:43:49.316 I/ActivityManager(  551): Start proc 8491:com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:13/u0ai13 for  {com.android.chrome/org.chromium.content.app.SandboxedProcessService0:13}
+01-04 06:43:49.320 D/CompatChangeReporter( 8491): Compat change id reported: 242716250; UID 90013; state: ENABLED
+--------- beginning of kernel
+01-04 06:43:49.497 W/servicemanager(    0): Isolated app with UID 90013 requested 'network_management', but the service is not allowed for isolated apps.
+01-04 06:43:49.333 I/cr_InactivityTracker( 2763): Last background time read from the SharedPreference is:1798871783539.
+01-04 06:43:49.335 I/cr_VideoPersist( 2763): Exited picture in picture with reason: 0
+01-04 06:43:49.336 D/CompatChangeReporter(  551): Compat change id reported: 229362273; UID 10145; state: ENABLED
+01-04 06:43:49.336 I/cr_InactivityTracker( 2763): Last visible time read from the SharedPreference is:1798871687128.
+01-04 06:43:49.344 I/EGL_emulation( 2763): Opening libGLESv1_CM_emulation.so
+01-04 06:43:49.511 W/servicemanager(    0): Isolated app with UID 90013 requested 'connectivity', but the service is not allowed for isolated apps.
+01-04 06:43:49.345 I/cr_CompositorSurfaceMgr( 2763): surfaceCreated format: 0
+01-04 06:43:49.349 I/EGL_emulation( 2763): Opening libGLESv2_emulation.so
+01-04 06:43:49.352 I/LoadedApk( 8491): No resource references to update in package com.google.android.trichromelibrary
+01-04 06:43:49.353 I/cr_SplitCompatApp( 8491): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=true processName=com.android.chrome:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:13 isIsolated=true
+01-04 06:43:49.376 W/HWUI    ( 2763): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+01-04 06:43:49.379 I/resolv  (  354): GetAddrInfoHandler::run: {0 786432 0 983040 10143 0}
+01-04 06:43:49.380 I/resolv  (  354): GetAddrInfoHandler::run: {0 786432 0 983040 10143 0}
+01-04 06:43:49.546 W/servicemanager(    0): Isolated app with UID 90013 requested 'uimode', but the service is not allowed for isolated apps.
+01-04 06:43:49.389 W/SystemServiceRegistry( 8491): No service published for: uimode
+01-04 06:43:49.402 I/cr_ChildProcessService( 8491): Creating new ChildProcessService pid=8491
+01-04 06:43:49.567 W/servicemanager(    0): Isolated app with UID 90013 requested 'content_capture', but the service is not allowed for isolated apps.
+01-04 06:43:49.411 I/cr_LibraryLoader( 8491): Successfully loaded native library
+01-04 06:43:49.412 I/cr_CachingUmaRecorder( 8491): Flushed 3 samples from 3 histograms, 0 samples were dropped.
+01-04 06:43:49.423 W/chromium( 8491): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-04 06:43:49.898 W/AccessibilityManagerService(  551):  wait for adding window timeout: 34
+01-04 06:43:49.919 I/resolv  (  354): GetAddrInfoHandler::run: {0 0 0 983040 10145 0}
+01-04 06:43:49.943 I/Choreographer( 2763): Skipped 35 frames!  The application may be doing too much work on its main thread.
+01-04 06:43:49.954 I/cr_OPArchivePublisher( 2763): ADM threw while trying to remove a download. java.lang.IllegalArgumentException: input param 'ids' can't be null
+01-04 06:43:50.062 V/WindowManagerShell(  911): onTransitionReady(transaction=2366526983588)
+01-04 06:43:50.062 V/WindowManagerShell(  911): onTransitionReady (#52) android.os.BinderProxy@8ffd955: {id=52 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9e16337} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x6043cf8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@4bc30a4} m=TO_BACK f=NONE leash=Surface(name=Task=9)/@0xa31b5d1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+01-04 06:43:50.062 V/WindowManagerShell(  911): Playing animation for (#52) android.os.BinderProxy@8ffd955@0
+01-04 06:43:50.063 V/WindowManagerShell(  911):  try handler com.android.wm.shell.transition.DefaultMixedHandler@d245aee
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@e436b8f
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.pip.PipTransition@d148e1c
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@ab53a25
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.recents.RecentsTransitionHandler@47f37fa
+01-04 06:43:50.066 V/ShellRecents(  911): RecentsTransitionHandler.startAnimation: no controller found
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.splitscreen.StageCoordinator@29531ab
+01-04 06:43:50.066 V/WindowManagerShell(  911):  try handler com.android.wm.shell.transition.RemoteTransitionHandler@3ea7008
+01-04 06:43:50.066 V/WindowManagerShell(  911): Transition doesn't have explicit remote, search filters for match for {id=52 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9e16337} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x6043cf8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@4bc30a4} m=TO_BACK f=NONE leash=Surface(name=Task=9)/@0xa31b5d1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+01-04 06:43:50.066 V/WindowManagerShell(  911):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@fa1222a, appThread = android.app.IApplicationThread$Stub$Proxy@680881b, debugName = OverlaySwipeBack }}
+01-04 06:43:50.067 V/WindowManagerShell(  911):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e145db8, appThread = android.app.IApplicationThread$Stub$Proxy@78a2791, debugName = LauncherToDream }}
+01-04 06:43:50.105 V/WindowManagerShell(  911):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@90736f6, appThread = android.app.IApplicationThread$Stub$Proxy@3158af7, debugName = QuickstepLaunchHome }}
+01-04 06:43:50.105 V/WindowManagerShell(  911):  Delegate animation for (#52) to null
+01-04 06:43:50.105 V/WindowManagerShell(  911):  try handler com.android.wm.shell.transition.DefaultTransitionHandler@e3c2b23
+01-04 06:43:50.112 V/WindowManagerShell(  911): start default transition animation, info = {id=52 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@9e16337} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x6043cf8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@4bc30a4} m=TO_BACK f=NONE leash=Surface(name=Task=9)/@0xa31b5d1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+01-04 06:43:50.113 V/WindowManagerShell(  911): loadAnimation: anim=android.view.animation.AnimationSet@a16b1c2 animAttr=0x9 type=OPEN isEntrance=false
+01-04 06:43:50.121 V/WindowManagerShell(  911): loadAnimation: anim=android.view.animation.AnimationSet@feac1c5 animAttr=0x8 type=OPEN isEntrance=true
+01-04 06:43:50.133 W/UserManagerService(  551): Requested status bar icon for non-badged user 0
+01-04 06:43:50.133 V/WindowManagerShell(  911):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@e3c2b23
+01-04 06:43:50.133 W/Looper  (  911): Slow dispatch took 72ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0@b7cd428 m=0
+01-04 06:43:50.138 V/WindowManager(  551): Sent Transition (#52) createdAt=01-04 06:43:49.001 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.VIEW dat=http://localhost:8000/... flg=0x10000000 cmp=com.android.chrome/com.google.android.apps.chrome.Main } baseActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} topActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} origActivity=ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main} realActivity=ComponentInfo{com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity} numActivities=1 lastActiveTime=684789 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{d8d99a7 Task{bd8aee4 #8 type=standard A=10145:com.android.chrome}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{8457e54 com.google.android.apps.chrome.Main} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 52 }
+01-04 06:43:50.138 V/WindowManager(  551):     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+01-04 06:43:50.138 V/WindowManager(  551):     info={id=52 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+01-04 06:43:50.138 V/WindowManager(  551):         {WCT{RemoteToken{d8d99a7 Task{bd8aee4 #8 type=standard A=10145:com.android.chrome}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x2f22a65 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+01-04 06:43:50.138 V/WindowManager(  551):         {WCT{RemoteToken{8813338 Task{4177af0 #9 type=standard A=10209:com.sohel.autojoma}}} m=TO_BACK f=NONE leash=Surface(name=Task=9)/@0xff93e7f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}
+01-04 06:43:50.138 V/WindowManager(  551):     ]}
+01-04 06:43:50.145 V/WindowManagerShell(  911): Transition animation finished (aborted=false), notifying core (#52) android.os.BinderProxy@8ffd955@0
+01-04 06:43:50.145 I/RanchuHwc(  393): logCompositionFallbackIfChanged: layer 220 CompositionType fallback from 2 to 1
+01-04 06:43:50.145 I/RanchuHwc(  393): logCompositionFallbackIfChanged: layer 221 CompositionType fallback from 2 to 1
+01-04 06:43:50.145 I/RanchuHwc(  393): logCompositionFallbackIfChanged: layer 223 CompositionType fallback from 2 to 1
+01-04 06:43:50.145 I/RanchuHwc(  393): logCompositionFallbackIfChanged: layer 243 CompositionType fallback from 2 to 1
+01-04 06:43:50.145 I/RanchuHwc(  393): logCompositionFallbackIfChanged: layer 256 CompositionType fallback from 3 to 1
+01-04 06:43:50.147 V/WindowManager(  551): Finish Transition (#52): created at 01-04 06:43:49.001 collect-started=0.097ms request-sent=7.015ms started=14.09ms ready=26.405ms sent=1023.277ms finished=1145.369ms
+01-04 06:43:50.179 I/ImeTracker(  551): com.android.chrome:95b9a3a0: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+01-04 06:43:50.179 I/ImeTracker(  551): com.android.chrome:95b9a3a0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-04 06:43:50.204 D/VRI[MainActivity]( 3892): visibilityChanged oldVisibility=true newVisibility=false
+01-04 06:43:50.209 V/WindowManagerShell(  911): Track 0 became idle
+01-04 06:43:50.209 V/WindowManagerShell(  911): All active transition animations finished
+01-04 06:43:50.209 W/Looper  (  911): Slow dispatch took 64ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.DefaultTransitionHandler$$ExternalSyntheticLambda0@99b8827 m=0
+01-04 06:43:50.234 W/UserManagerService(  551): Requested status bar icon for non-badged user 0
+01-04 06:43:50.234 W/UserManagerService(  551): Requested status bar icon for non-badged user 0
+01-04 06:43:50.257 I/netd    (  354): tetherGetStats() -> {[]} <2.00ms>
+01-04 06:43:50.314 I/GoogleInputMethodService( 1326): GoogleInputMethodService.onFinishInput():3157 
+01-04 06:43:50.326 I/GoogleInputMethodService( 1326): GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+01-04 06:43:50.326 I/GoogleInputMethodService( 1326): GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.android.chrome, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+01-04 06:43:50.327 I/GoogleInputMethodService( 1326): GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+01-04 06:43:50.327 I/AndroidIME( 1326): InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+01-04 06:43:50.460 W/PackageConfigPersister(  551): App-specific configuration not found for packageName: com.android.chrome and userId: 0
+01-04 06:43:50.486 W/ContentCaptureEvent( 1405): Text is not a SpannableString.
+01-04 06:43:50.486 W/ContentCaptureEvent( 1405): Text is not a SpannableString.
+01-04 06:43:50.666 D/ContentCaptureSession( 2763): createContentCaptureSession(Context[id=LocusId[41_chars], hasExtras]: parent=-262193519, child=708827877
+01-04 06:43:50.758 D/BoundBrokerSvc( 1234): onBind: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE pkg=com.google.android.gms }
+01-04 06:43:50.758 D/BoundBrokerSvc( 1234): Loading bound service for intent: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE pkg=com.google.android.gms }
+01-04 06:43:50.769 D/BoundBrokerSvc( 1600): onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+01-04 06:43:50.770 D/BoundBrokerSvc( 1600): Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+01-04 06:43:50.791 I/Icing   ( 1600): IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+01-04 06:43:50.792 W/Icing   ( 1234): isOptedInForAppHistory: empty Account Name encountered
+01-04 06:43:50.794 D/BoundBrokerSvc( 1600): onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+01-04 06:43:50.794 D/BoundBrokerSvc( 1600): Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+01-04 06:43:50.800 W/Icing   ( 1234): isOptedInForAppHistory: empty Account Name encountered
+01-04 06:43:50.805 W/Icing   ( 1234): isOptedInForAppHistory: empty Account Name encountered
+01-04 06:43:50.813 D/BoundBrokerSvc( 1234): onBind: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+01-04 06:43:50.813 D/BoundBrokerSvc( 1234): Loading bound service for intent: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+01-04 06:43:50.835 I/Icing   ( 1600): Usage reports ok 13, Failed Usage reports 0, indexed 3, rejected 0
+01-04 06:43:52.004 E/TaskPersister(  551): File error accessing recents directory (directory doesn't exist?).
+01-04 06:43:55.775 W/IPCThreadState(  551): Sending oneway calls to frozen process.
+01-04 06:43:57.096 W/BpBinder( 8519): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+01-04 06:43:57.096 W/ProcessState( 8519): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+01-04 06:43:57.113 I/hwservicemanager(  144): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-04 06:43:57.113 I/Gralloc4( 8519): mapper 4.x is not supported
+01-04 06:43:57.280 I/servicemanager(    0): Caller(pid=8519,uid=0,sid=u:r:su:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+01-04 06:43:57.313 I/ActivityManager(  551): Broadcasting: Intent { act=com.sohel.autojoma.DBG flg=0x400000 pkg=com.sohel.autojoma (has extras) }
+01-04 06:43:57.314 I/ActivityManager(  551): Enqueued broadcast Intent { act=com.sohel.autojoma.DBG flg=0x400000 pkg=com.sohel.autojoma (has extras) }: 0
+01-04 06:43:57.328 I/AJPAGE  ( 3892): ---- mode=idle items=46
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	연습용 출입 체크리스트	542	1335	0,330,1084,2340	android.webkit.WebView
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত	542	398	0,330,1084,466	android.widget.TextView
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	출입 체크리스트	542	531	0,463,1084,600	android.view.View
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	주식회사 연습농산 (테스트) 현장출입 시 꼭 현장출입 체크리스트를 작성해 주세요!	540	731	34,631,1047,831	android.widget.TextView
+01-04 06:43:57.329 I/AJPAGE  ( 3892): C	직원 출입 체크리스트 작성	540	936	34,860,1047,1012	android.widget.Button
+01-04 06:43:57.329 I/AJPAGE  ( 3892): C	방문자 체크리스트 작성 (연습에서는 없음)	540	1110	34,1033,1047,1188	android.widget.Button
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	연습 기록 / অনুশীলনের রেকর্ড	342	1278	70,1246,614,1311	android.widget.TextView
+01-04 06:43:57.329 I/AJPAGE  ( 3892): -	2027-01-02 06:34 지게차 1호기 점검 (양호) 2027-01-02 06:34 출입 제출 (정상)	540	1543	70,1311,1010,1776	android.widget.TextView
+01-04 06:43:57.329 I/AJPAGE  ( 3892): C	이름·서명 초기화 (처음 상태로)	540	1865	70,1789,1010,1941	android.widget.Button
+01-04 06:43:57.329 I/AJPAGE  ( 3892): ---- end
+01-04 06:43:57.330 I/ActivityManager(  551): Broadcast completed: result=0
+01-04 06:43:59.518 I/logd    (    0): logdr: UID=0 GID=0 PID=8526 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-04 06:43:59.541 I/logd    (    0): logdr: UID=0 GID=0 PID=8529 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

@@ -1,0 +1,218 @@
+
+=== setup
+Performing Streamed Install
+Success
+
+reverse: 8000
+
+Chrome: versionName=124.0.6367.219
+    versionName=124.0.6367.219  Android: 15
+  [shot] out/01-chrome-first.png
+  closing pop-up: Close app
+  [shot] out/02-chrome-clean.png
+  [shot] out/03-main-start.png
+PASS accessibility service running
+  practice page loads in Chrome
+PASS emulator Chrome loads the practice page
+
+=== teach link 1 with the wizard
+  [shot] out/04-teach1-nav.png
+PASS wizard opens and asks which button goes to the next page
+  tap card: 직원 출입 체크리스트 작성 কর্মীর প্রবেশ চেকলিস্ট লেখা
+  [shot] out/05-teach1-manual-name.png
+PASS wizard hands the name search to the person
+  [shot] out/06-teach1-name-picked.png
+  tap card: পরের ধাপ ➜
+  [shot] out/07-teach1-q1.png
+PASS wizard shows the first question with Bengali meaning  — 🎓 ধাপ ২ / ৮ | 발열·감기·호흡기 증상(기침, 인후통 등)이 있습니까? | জ্বর, সর্দি বা কাশি আছে? | 예  (হ্যাঁ) | 아니오  (না) | হালকা সবুজটা সাধারণ দিনের উত্তর। | ↩ পিছনে | ⬆ ওপরে | ✖ বাতিল
+  answer: 아니오  (না)
+  answer: 아니오  (না)
+  answer: 아니오  (না)
+  answer: 예  (হ্যাঁ)
+  answer: 예  (হ্যাঁ)
+  answer: 예  (হ্যাঁ)
+PASS wizard asked 6 questions one by one  — answered 6
+  [shot] out/08-teach1-manual-sign.png
+PASS wizard hands the signature to the person
+  signing at y 1596 card bottom 1151
+  tap card: পরের ধাপ ➜
+  [shot] out/09-teach1-submit-card.png
+PASS wizard asks for the submit button last
+  tap card: 작성 완료 লেখা শেষ (জমা)
+  [shot] out/10-teach1-review.png
+PASS review page lists the steps in Bengali  — সব ঠিক আছে কি? | সেভের আগে একবার দেখে নিন। ✏ চাপলে উত্তর বদলাবে, 🗑 চাপলে মুছবে। | ১. চাপবে: 직원 출입 체크리스트 작성  (কর্মীর প্রবেশ চেকলিস্ট লেখা) | 🗑 | ২. জ্বর, সর্দি বা কাশি আছে? → না ✅ | ✏ | 🗑 | ৩. ডায়রিয়া, বমি বা পেটব্যথা আছে? → না ✅ | ✏ | 🗑 | ৪. হাতে বা বাহুতে কাটা, পুঁজ বা চর্মরোগ আছে? → না ✅ | ✏ | 🗑
+PASS teaching did NOT submit the practice form
+  tap card: 💾 সেভ করুন
+  [shot] out/11-teach1-saved.png
+PASS link 1 saved with nav + 6 answers + submit  — 6 answers
+
+=== fill, change, submit (sick day) + chain into link 2 teaching
+  [shot] out/12-fill-done.png
+PASS fill mode fills the answers and stops before submitting  — ✏️ সব ভরা হয়েছে। Chrome-এ দেখে নিন, দরকার হলে বদলান, তারপর "✅ জমা দিন"। | ⬆ | ✅ জমা দিন | ✖ বন্ধ
+PASS fill mode did not submit
+  no card button 'ওপরে' in: ✏️ সব ভরা হয়েছে। Chrome-এ দেখে নিন, দরকার হলে বদলান, তারপর "✅ জমা দিন"। | ⬆ | ✅ জমা দিন | ✖ বন্ধ
+  tap card: ⬆
+  sick day: tapping 예 on question 1
+  signing at y 1685 card bottom 677
+  tap card: ✅ জমা দিন
+  [shot] out/13-fill-submitted.png
+PASS sick-day path: changed answer submitted after own tap  — 연습용 출입 체크리스트 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 직원 출입 체크리스트 | 이상 항목이 있습니다. 관리자 확인 후 작업하세요! | SOHEL MD님, 사랑합니다! ❤ | 다시 작성 (한 번 더) | 연습용 지게차 점검으로 | 연습용 지게차 점검으로 | 처음으로
+
+=== teach link 2
+  tap card: ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক
+  [shot] out/14-teach2-nav.png
+PASS after link 1, "এবার: অনুশীলন ২" starts teaching link 2  — 🎓 ধাপ ১ | পরের পাতায় যেতে কোনটা চাপবেন? | নিচের যেটা বাছবেন, অ্যাপ নিজে সেটা চেপে দেবে। | 지게차 1호기점검 ▸ ফর্কলিফট 1 নম্বর | 지게차 2호기점검 ▸ ফর্কলিফট 2 নম্বর | 🖐 নিজে কিছু করব | 🎯 জমা বাটন এখানে | ⬆ ওপরে | ✖
+  tap card: 지게차 1호기점검 ▸ ফর্কলিফট 1 নম্বর
+  [shot] out/15-teach2-q1.png
+PASS link 2 question card shows Bengali meaning  — 🎓 ধাপ ২ / ৮ | 브레이크 작동 | ব্রেক ঠিকমতো কাজ করছে? | 양호  (ভালো) | 이상  (সমস্যা আছে) | হালকা সবুজটা সাধারণ দিনের উত্তর। | ↩ পিছনে | ⬆ ওপরে | ✖ বাতিল
+  answer: 양호  (ভালো)
+  answer: 양호  (ভালো)
+  answer: 양호  (ভালো)
+  answer: 양호  (ভালো)
+  answer: 양호  (ভালো)
+  answer: 양호  (ভালো)
+PASS link 2: 6 questions asked  — answered 6
+  [shot] out/16-teach2-submit-card.png
+  tap card: 점검 완료 পরীক্ষা শেষ (জমা)
+  [shot] out/17-teach2-review.png
+PASS link 2 review page  — সব ঠিক আছে কি? | সেভের আগে একবার দেখে নিন। ✏ চাপলে উত্তর বদলাবে, 🗑 চাপলে মুছবে। | ১. চাপবে: 지게차 1호기점검 ▸  (ফর্কলিফট 1 নম্বর) | 🗑 | ২. ব্রেক ঠিকমতো কাজ করছে? → ভালো ✅ | ✏ | 🗑 | ৩. হর্ন আর পেছনে যাওয়ার সতর্ক-শব্দ ঠিক আছে? → ভালো ✅ | ✏ | 🗑 | ৪. টায়ার ঠিক আছে? → ভালো ✅ | ✏ | 🗑 | ৫. ফর্ক আর চেইন ঠিক আছে
+  tap card: 💾 সেভ করুন
+
+=== submit now x2 + chain link 2
+  [shot] out/18-submit-now-1.png
+PASS "এখন জমা" #1: page accepted, answers normal  — ✅ জমা হয়েছে (31/12 06:30) — পেজ জমা নিয়েছে। নিচে ফলাফল দেখে নিন। | ⬇ | ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক | ✖ বন্ধ
+  tap card: ✖ বন্ধ
+  [shot] out/19-submit-now-2.png
+PASS "এখন জমা" #2: page accepted, answers normal  — ✅ জমা হয়েছে (31/12 06:30) — পেজ জমা নিয়েছে। নিচে ফলাফল দেখে নিন। | ⬇ | ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক | ✖ বন্ধ
+  tap card: ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক
+  [shot] out/20-chain-fl-filled.png
+  tap card: ✅ জমা দিন
+  [shot] out/21-chain-fl-submitted.png
+PASS link 2 via chain: filled, then submitted on tap  — 연습용 지게차 일상점검 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 지게차 일상점검 | 작업 시작 전 점검 | SOHEL MD님 | 오늘 점검 완료 (양호) | 이 창은 닫으셔도 됩니다. | 다른 지게차 점검 | 오늘 점검 기록 지우기 (연습용) | 연습용 출입 체크리스트로 | 연습용 출
+
+=== scheduled notification -> জমা দিন
+  phone date now Fri Jan  1 06:31:02 UTC 2027
+  device time 06:31 -> alarm at 06:33
+PASS notification arrives at the set time  — set for 06:33
+  [shot] out/22-notification.png
+  [shot] out/23-notification-open.png
+  [shot] out/24-notification-submitted.png
+PASS one tap on notification "✅ জমা দিন" submits BOTH links (tap on the notification)  — ✅ দুটোই জমা হয়েছে 06:33 | অনুশীলন ১ — প্রবেশ চেকলিস্ট · অনুশীলন ২ — ফর্কলিফট চেক AndroidWifi Keyboard layout set to English (US / 연습용 지게차 일상점검 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 지게차 일상점검 | 작업 시작 전 점검 | SOHEL MD님 | 오늘 점검 완
+  no card button 'বন্ধ' in: ✅ জমা হয়েছে (01/01 06:33) | ⬆ | ✖ থামান
+
+=== locked phone: lock-screen tap + PIN -> both links
+  phone date now Sat Jan  2 06:33:49 UTC 2027
+  [shot] out/25-locked-notification.png
+  power: mWakefulness=Awake
+  [after tap] resumed: topResumedActivity=ActivityRecord{5574a98 u0 com.sohel.autojoma/.Go t19}
+  [after tap] keyguard: mShowingDream=false mDreamingLockscreen=false
+    isKeyguardShowing=true
+  [after tap] log: go: id=practice-entry mode=submit locked=true || go: unlock cancelled (try 1)
+  [shot] out/26-locked-asks-pin.png
+  [after PIN] resumed: topResumedActivity=ActivityRecord{32f3295 u0 com.android.chrome/com.google.android.apps.chrome.Main t8}
+  [after PIN] keyguard: mShowingDream=false mDreamingLockscreen=false
+    isKeyguardShowing=false
+  [after PIN] log: go: id=practice-entry mode=submit locked=true || go: unlock cancelled (try 1) || go: unlocked
+  [shot] out/27-locked-done.png
+PASS locked phone: one tap + PIN, app submits both links and says so (app asked for the PIN itself)  — locked ✅ দুটোই জমা হয়েছে 06:34 | AndroidWifi Keyboard layout set to English (US Performance is impacted. To disable, check bootloader.
+  no card button 'বন্ধ' in: ✅ জমা হয়েছে (02/01 06:34) | ⬆ | ✖ থামান
+
+=== mismatch stops
+  waited for 'অনুমান করবে না' but card shows: ⚠️ ধাপ ২ (없는 질문 → 없는버튼) পেজে পাওয়া যায়নি। কিছু জমা হয়নি — Chrome-এ নিজে দেখে জমা দিন। | ⬆ | ✖ বন্ধ
+  [shot] out/28-mismatch.png
+PASS when a button does not match, the app stops and submits nothing  — ⚠️ ধাপ ২ (없는 질문 → 없는버튼) পেজে পাওয়া যায়নি। কিছু জমা হয়নি — Chrome-এ নিজে দেখে জমা দিন। | ⬆ | ✖ বন্ধ
+  tap card: ✖ বন্ধ
+
+=== my personal report: saves by itself while locked
+PASS report: app reads the 8 questions from the page (inside the app, no Chrome)  — report questions: {"ok":true,"questions":["আজ কাজ ঠিকমতো শেষ হয়েছে","KIIP পড়া \/ মৌখিক অনুশীলন করেছি","তায়েবার পড়ার খোঁজ নিয়েছি","Facebook পোস্ট \/ কমেন্টের কাজ হয়েছে","লাবণ্যর কাজ এগিয়েছে","পরিবারের সাথে কথা হয়েছে","শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে","আজকের খরচ হিসাব করে চলেছি"],"err":""}
+  [shot] out/29-report-screen.png
+  [shot] out/30-report-screen-2.png
+  report alarm at 06:38 now 06:36
+  screen: mWakefulness=Asleep isKeyguardShowing=true
+  while locked: isKeyguardShowing=true mWakefulness=Asleep
+  result line: report result (alarm): {"ok":true,"score":"৭ \/ ৮","text":"📋 আমার ব্যক্তিগত রিপোর্ট\nতারিখ: ২০২৭-০১-০২ · সময়: ০৬:৩৮\nস্কোর: ৭\/৮\n✓ আজ কাজ ঠিকমতো শেষ হয়েছে\n✓ KIIP পড়া \/ মৌখিক অনুশীলন করেছি\n✗ তায়েবার পড়ার খোঁজ নিয়েছি\n✓ Facebook পোস্ট \/ কমেন্টের কাজ হয়েছে\n✓ লাবণ্যর কাজ এগিয়েছে\n✓ পরিবারের সাথে কথা হয়েছে\n✓ শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে\n✓ আজকের খরচ হিসাব করে চলেছি"}
+PASS report: saved by itself at the set time, phone locked + screen off, no tap  — 📒 আজকের রিপোর্ট সেভ হয়েছে / report log: [{"date":"2027-01-02","time":"06:38","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েবার পড়ার খোঁজ নিয়েছি","✓ Facebook পোস্ট / কমেন্টে
+  [shot] out/31-report-lockscreen.png
+  phone date now Sun Jan  3 06:38:10 UTC 2027
+PASS report: a changed question stops it, nothing saved, notification says so  — title=⚠ আজকের রিপোর্ট সেভ হয়নি / report result (debug): {"ok":false,"err":"প্রশ্ন 2 মেলেনি: পেজে \"KIIP পড়া \/ মৌখিক অনুশীলন করেছি\""} / জ এগিয়েছে","✓ পরিবারের সাথে কথা হয়েছে","✓ শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে","✓ আজকের খরচ হিসাব করে চলেছি"],"memo":""}]
+
+=== link taught inside the app + lock switch + company limit
+  phone date now Mon Jan  4 06:38:24 UTC 2027
+  [shot] out/32-rec-start.png
+  [shot] out/33-rec-answered.png
+  ua tap: &#127919; জমা বাটন দেখাব
+  [shot] out/34-rec-point-submit.png
+  [shot] out/35-rec-review.png
+PASS in-app teaching: the review list opens before saving  — সব ঠিক আছে কি? | আরও ধাপ যোগ | আবার শুরু | &#128190; সেভ করুন | সব ঠিক আছে কি? | আরও ধাপ যোগ | আবার শুরু | &#128190; সেভ করুন
+  ua tap: &#128190; সেভ করুন
+  [shot] out/36-rec-ask-auto.png
+  ua tap: &#128275; হ্যাঁ, নিজে জমা
+PASS teaching did NOT submit the page  — report log: [{"date":"2027-01-02","time":"06:38","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েব
+PASS saved: 11 steps (start, 8 answers, text, submit) and the lock switch on  — 11 steps auto=True
+  [shot] out/37-web-fill.png
+PASS "দেখে বদলান" fills the answers and does not submit  — ✏ দেখে বদলান: Report link | আমার ব্যক্তিগত রিপোর্ট | &#128203; আমার ব্যক্তিগত রিপোর্ট · শুধু আমার ফোনে সেভ থাকে | ব্যক্তিগত রিপোর্ট | আজকের রিপোর্ট | Md Sohel · আজ ২০২৭-০১-০৪ | ১. আজ কাজ ঠিকমতো শেষ হয
+  [shot] out/38-main-web-card.png
+  screen: mWakefulness=Asleep isKeyguardShowing=true
+  run: web run myrep-web: true জমা হয়েছে
+PASS switch on: the link submitted by itself, phone locked + screen off, notification says so  — ✅ Report link জমা হয়েছে ০৬:৪২ / report log: [{"date":"2027-01-04","time":"06:42","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েবার পড়ার খোঁজ নিয়েছি","✓ Facebook পোস্ট / কমেন্টের কাজ হয়েছে","✓ লাব
+  AJ log: --------- beginning of main || alarm: decl-web day= auto=true || web queue: decl-web || web run decl-web: false স্বাস্থ্য বা নিরাপত্তা ঘোষণার পেজ || declaration page, tap only: decl-web
+PASS declaration page: never submits by itself, only the one-tap notification comes  — declaration page, tap only: decl-web notification=True
+PASS own site (🏠): a declaration page is not held for a tap  — not held
+  [shot] out/39-main-declaration-card.png
+
+=== main screen
+  no card button 'বন্ধ' in: ⏸ নিজে সেভ এখন বন্ধ | নিচের সুইচটা চালু করলে প্রতিদিন নিজে সেভ হবে। | ⚠ শেষবার সেভ হয়নি (২০২৭-০১-০৩ ০৬:৩৮): প্রশ্ন 2 মেলেনি: পেজে "KIIP পড়া / মৌখিক অনুশীলন করেছি" | প্রতিদিন নিজে সেভ করুন (লক থাকলেও, কোনো ট্যাপ ছাড়া) | ⏰ সময়: সকাল ৬:৩৮ | প্রতিদিন যে উত্তর যাবে | একবার ঠিক করে দিন। কোনো দিন আলাদা হলে "✏ আজকেরটা বদলান" চাপবেন। | ১. আজ কাজ ঠিকমতো শেষ হয়েছে | হ্যাঁ ✓ | না ✗ | ২. 없는 질문 / নেই এমন প
+  [shot] out/40-main-end.png
+  [shot] out/41-add-link-dialog.png
+PASS new link window shows the QR scan button (visible, full width)  — width=856 [('&#128247; QR কোড স্ক্যান করে লিংক দিন', '112', '1069', '968', '1211')]
+PASS new link window shows the "QR from a picture" button  — width=856
+  qr file: -rw-rw-rw- 1 u0_a209 u0_a209 805 2027-01-04 06:43 files/qr-test.png
+
+  AJ qr log: qr image: https://sohelshaji-cloud.github.io/practice/entry.html / null
+PASS a QR code in a picture is read and gives the link  — qr image: https://sohelshaji-cloud.github.io/practice/entry.html / null
+
+=== practice record
+  [shot] out/42-practice-record.png
+  record: 연습용 출입 체크리스트 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 출입 체크리스트 | 주식회사 연습농산 (테스트) 현장출입 시 꼭 현장출입 체크리스트를 작성해 주세요! | 직원 출입 체크리스트 작성 | 방문자 체크리스트 작성 (연습에서는 없음) | 연습 기록 / অনুশীলনের রেকর্ড | 2027-01-02 06:34 지게차 1호기 점검 (양호) 2027-01-02 06:34 출입 제출 (정상) | 이름·서명 초기화 (처음 상태로)
+
+======== SUMMARY
+PASS info: versionName=124.0.6367.219
+    versionName=124.0.6367.219
+PASS accessibility service running
+PASS emulator Chrome loads the practice page
+PASS wizard opens and asks which button goes to the next page
+PASS wizard hands the name search to the person
+PASS wizard shows the first question with Bengali meaning  — 🎓 ধাপ ২ / ৮ | 발열·감기·호흡기 증상(기침, 인후통 등)이 있습니까? | জ্বর, সর্দি বা কাশি আছে? | 예  (হ্যাঁ) | 아니오  (না) | হালকা সবুজটা সাধারণ দিনের উত্তর। | ↩ পিছনে | ⬆ ওপরে | ✖ বাতিল
+PASS wizard asked 6 questions one by one  — answered 6
+PASS wizard hands the signature to the person
+PASS wizard asks for the submit button last
+PASS review page lists the steps in Bengali  — সব ঠিক আছে কি? | সেভের আগে একবার দেখে নিন। ✏ চাপলে উত্তর বদলাবে, 🗑 চাপলে মুছবে। | ১. চাপবে: 직원 출입 체크리스트 작성  (কর্মীর প্রবেশ চেকলিস্ট লেখা) | 🗑 | ২. জ্বর, সর্দি বা কাশি আছে? → না ✅ | ✏ | 🗑 | ৩. ডায়রিয়া, বমি বা পেটব্যথা আছে? → না ✅ | ✏ | 🗑 | ৪. হাতে বা বাহুতে কাটা, পুঁজ বা চর্মরোগ আছে? → না ✅ | ✏ | 🗑
+PASS teaching did NOT submit the practice form
+PASS link 1 saved with nav + 6 answers + submit  — 6 answers
+PASS fill mode fills the answers and stops before submitting  — ✏️ সব ভরা হয়েছে। Chrome-এ দেখে নিন, দরকার হলে বদলান, তারপর "✅ জমা দিন"। | ⬆ | ✅ জমা দিন | ✖ বন্ধ
+PASS fill mode did not submit
+PASS sick-day path: changed answer submitted after own tap  — 연습용 출입 체크리스트 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 직원 출입 체크리스트 | 이상 항목이 있습니다. 관리자 확인 후 작업하세요! | SOHEL MD님, 사랑합니다! ❤ | 다시 작성 (한 번 더) | 연습용 지게차 점검으로 | 연습용 지게차 점검으로 | 처음으로
+PASS after link 1, "এবার: অনুশীলন ২" starts teaching link 2  — 🎓 ধাপ ১ | পরের পাতায় যেতে কোনটা চাপবেন? | নিচের যেটা বাছবেন, অ্যাপ নিজে সেটা চেপে দেবে। | 지게차 1호기점검 ▸ ফর্কলিফট 1 নম্বর | 지게차 2호기점검 ▸ ফর্কলিফট 2 নম্বর | 🖐 নিজে কিছু করব | 🎯 জমা বাটন এখানে | ⬆ ওপরে | ✖
+PASS link 2 question card shows Bengali meaning  — 🎓 ধাপ ২ / ৮ | 브레이크 작동 | ব্রেক ঠিকমতো কাজ করছে? | 양호  (ভালো) | 이상  (সমস্যা আছে) | হালকা সবুজটা সাধারণ দিনের উত্তর। | ↩ পিছনে | ⬆ ওপরে | ✖ বাতিল
+PASS link 2: 6 questions asked  — answered 6
+PASS link 2 review page  — সব ঠিক আছে কি? | সেভের আগে একবার দেখে নিন। ✏ চাপলে উত্তর বদলাবে, 🗑 চাপলে মুছবে। | ১. চাপবে: 지게차 1호기점검 ▸  (ফর্কলিফট 1 নম্বর) | 🗑 | ২. ব্রেক ঠিকমতো কাজ করছে? → ভালো ✅ | ✏ | 🗑 | ৩. হর্ন আর পেছনে যাওয়ার সতর্ক-শব্দ ঠিক আছে? → ভালো ✅ | ✏ | 🗑 | ৪. টায়ার ঠিক আছে? → ভালো ✅ | ✏ | 🗑 | ৫. ফর্ক আর চেইন ঠিক আছে
+PASS "এখন জমা" #1: page accepted, answers normal  — ✅ জমা হয়েছে (31/12 06:30) — পেজ জমা নিয়েছে। নিচে ফলাফল দেখে নিন। | ⬇ | ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক | ✖ বন্ধ
+PASS "এখন জমা" #2: page accepted, answers normal  — ✅ জমা হয়েছে (31/12 06:30) — পেজ জমা নিয়েছে। নিচে ফলাফল দেখে নিন। | ⬇ | ➡ এবার: অনুশীলন ২ — ফর্কলিফট চেক | ✖ বন্ধ
+PASS link 2 via chain: filled, then submitted on tap  — 연습용 지게차 일상점검 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 지게차 일상점검 | 작업 시작 전 점검 | SOHEL MD님 | 오늘 점검 완료 (양호) | 이 창은 닫으셔도 됩니다. | 다른 지게차 점검 | 오늘 점검 기록 지우기 (연습용) | 연습용 출입 체크리스트로 | 연습용 출
+PASS notification arrives at the set time  — set for 06:33
+PASS one tap on notification "✅ জমা দিন" submits BOTH links (tap on the notification)  — ✅ দুটোই জমা হয়েছে 06:33 | অনুশীলন ১ — প্রবেশ চেকলিস্ট · অনুশীলন ২ — ফর্কলিফট চেক AndroidWifi Keyboard layout set to English (US / 연습용 지게차 일상점검 | 🧪 연습용 테스트 페이지 · 실제 회사 제출 아님 অনুশীলনের পেজ — কিছুই কোম্পানিত | 지게차 일상점검 | 작업 시작 전 점검 | SOHEL MD님 | 오늘 점검 완
+PASS locked phone: one tap + PIN, app submits both links and says so (app asked for the PIN itself)  — locked ✅ দুটোই জমা হয়েছে 06:34 | AndroidWifi Keyboard layout set to English (US Performance is impacted. To disable, check bootloader.
+PASS when a button does not match, the app stops and submits nothing  — ⚠️ ধাপ ২ (없는 질문 → 없는버튼) পেজে পাওয়া যায়নি। কিছু জমা হয়নি — Chrome-এ নিজে দেখে জমা দিন। | ⬆ | ✖ বন্ধ
+PASS report: app reads the 8 questions from the page (inside the app, no Chrome)  — report questions: {"ok":true,"questions":["আজ কাজ ঠিকমতো শেষ হয়েছে","KIIP পড়া \/ মৌখিক অনুশীলন করেছি","তায়েবার পড়ার খোঁজ নিয়েছি","Facebook পোস্ট \/ কমেন্টের কাজ হয়েছে","লাবণ্যর কাজ এগিয়েছে","পরিবারের সাথে কথা হয়েছে","শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে","আজকের খরচ হিসাব করে চলেছি"],"err":""}
+PASS report: saved by itself at the set time, phone locked + screen off, no tap  — 📒 আজকের রিপোর্ট সেভ হয়েছে / report log: [{"date":"2027-01-02","time":"06:38","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েবার পড়ার খোঁজ নিয়েছি","✓ Facebook পোস্ট / কমেন্টে
+PASS report: a changed question stops it, nothing saved, notification says so  — title=⚠ আজকের রিপোর্ট সেভ হয়নি / report result (debug): {"ok":false,"err":"প্রশ্ন 2 মেলেনি: পেজে \"KIIP পড়া \/ মৌখিক অনুশীলন করেছি\""} / জ এগিয়েছে","✓ পরিবারের সাথে কথা হয়েছে","✓ শরীর ভালো আছে, ঠিকমতো ঘুম হয়েছে","✓ আজকের খরচ হিসাব করে চলেছি"],"memo":""}]
+PASS in-app teaching: the review list opens before saving  — সব ঠিক আছে কি? | আরও ধাপ যোগ | আবার শুরু | &#128190; সেভ করুন | সব ঠিক আছে কি? | আরও ধাপ যোগ | আবার শুরু | &#128190; সেভ করুন
+PASS teaching did NOT submit the page  — report log: [{"date":"2027-01-02","time":"06:38","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েব
+PASS saved: 11 steps (start, 8 answers, text, submit) and the lock switch on  — 11 steps auto=True
+PASS "দেখে বদলান" fills the answers and does not submit  — ✏ দেখে বদলান: Report link | আমার ব্যক্তিগত রিপোর্ট | &#128203; আমার ব্যক্তিগত রিপোর্ট · শুধু আমার ফোনে সেভ থাকে | ব্যক্তিগত রিপোর্ট | আজকের রিপোর্ট | Md Sohel · আজ ২০২৭-০১-০৪ | ১. আজ কাজ ঠিকমতো শেষ হয
+PASS switch on: the link submitted by itself, phone locked + screen off, notification says so  — ✅ Report link জমা হয়েছে ০৬:৪২ / report log: [{"date":"2027-01-04","time":"06:42","yes":7,"total":8,"items":["✓ আজ কাজ ঠিকমতো শেষ হয়েছে","✓ KIIP পড়া / মৌখিক অনুশীলন করেছি","✗ তায়েবার পড়ার খোঁজ নিয়েছি","✓ Facebook পোস্ট / কমেন্টের কাজ হয়েছে","✓ লাব
+PASS declaration page: never submits by itself, only the one-tap notification comes  — declaration page, tap only: decl-web notification=True
+PASS own site (🏠): a declaration page is not held for a tap  — not held
+PASS new link window shows the QR scan button (visible, full width)  — width=856 [('&#128247; QR কোড স্ক্যান করে লিংক দিন', '112', '1069', '968', '1211')]
+PASS new link window shows the "QR from a picture" button  — width=856
+PASS a QR code in a picture is read and gives the link  — qr image: https://sohelshaji-cloud.github.io/practice/entry.html / null
