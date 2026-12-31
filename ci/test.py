@@ -887,11 +887,13 @@ def main_screen():
     time.sleep(4)
     shot('main-end')
     # the "new link" window shows the QR scan button, full width
+    sh(f'am start -f 0x10008000 -n {PKG}/.MainActivity')  # a fresh main screen (not the report screen)
+    time.sleep(4)
     def nodes():
         sh('uiautomator dump /sdcard/u.xml', t=120)
         x = adb('exec-out', 'cat', '/sdcard/u.xml')
         return re.findall(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-    for _ in range(6):
+    for _ in range(10):
         hit = [n for n in nodes() if 'নতুন লিঙ্ক যোগ করুন' in n[0]]
         if hit:
             t, x1, y1, x2, y2 = hit[0]
