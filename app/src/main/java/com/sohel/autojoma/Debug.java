@@ -20,6 +20,10 @@ class Debug {
                 try {
                     if ("dump".equals(cmd)) s.dumpPage();
                     else if ("run".equals(cmd)) s.start(id, i.getStringExtra("mode"));
+                    else if ("qrfile".equals(cmd)) { // read a QR picture copied into the app's own folder
+                        java.io.File f = new java.io.File(c.getFilesDir(), i.getStringExtra("file"));
+                        QrScan.fromImage(c, android.net.Uri.fromFile(f), (link, err) -> Log.i("AJ", "qr image: " + link + " / " + err));
+                    }
                     else if ("store".equals(cmd)) {
                         if (id == null || id.isEmpty()) Log.i("AJSTORE", Store.load(c).toString());
                         else { // one link, short (a long line is cut by the log): its switch and each step's kind

@@ -3,7 +3,11 @@ package com.sohel.autojoma;
 import android.app.Activity;
 import android.widget.Toast;
 
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
@@ -16,6 +20,29 @@ final class QrScan {
     private QrScan() {}
 
     interface Got { void link(String url); }
+
+    interface Read { void done(String link, String err); }
+
+    /** A QR code in a picture (gallery photo, screenshot): read on the phone itself, nothing is uploaded. */
+    static void fromImage(android.content.Context c, android.net.Uri uri, Read r) {
+        try {
+            InputImage img = InputImage.fromFilePath(c, uri);
+            BarcodeScanner sc = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
+            sc.process(img)
+                    .addOnSuccessListener(list -> {
+                        for (Barcode b : list) {
+                            String v = b.getUrl() != null && b.getUrl().getUrl() != null ? b.getUrl().getUrl() : b.getRawValue();
+                            v = v == null ? "" : v.trim();
+                            if (v.matches("(?i)^https?://\\S+$")) { r.done(v, null); return; }
+                        }
+                        r.done(null, list.isEmpty() ? "ছবিতে কোনো QR কোড পাওয়া যায়নি" : "এই QR কোডে কোনো ওয়েব লিংক নেই");
+                    })
+                    .addOnFailureListener(e -> r.done(null, "ছবিটা পড়া যায়নি"));
+        } catch (Throwable e) {
+            r.done(null, "ছবিটা খোলা যায়নি");
+        }
+    }
 
     static void scan(Activity a, Got got) {
         try {

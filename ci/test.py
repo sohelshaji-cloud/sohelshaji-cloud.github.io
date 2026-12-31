@@ -906,6 +906,16 @@ def main_screen():
     q = [n for n in nodes() if 'QR' in n[0]]
     w = (int(q[0][3]) - int(q[0][1])) if q else 0
     result('new link window shows the QR scan button (visible, full width)', w > 300, f'width={w} {q[:1]}')
+    g = [n for n in nodes() if 'ছবি থেকে QR' in n[0]]
+    gw = (int(g[0][3]) - int(g[0][1])) if g else 0
+    result('new link window shows the "QR from a picture" button', gw > 300, f'width={gw}')
+    # a QR picture (as from the gallery) is read on the phone and gives the link
+    adb('push', 'ci/qr-test.png', '/data/local/tmp/qr-test.png')
+    sh(f'run-as {PKG} cp /data/local/tmp/qr-test.png files/qr-test.png')
+    clear_logs()
+    dbg('qrfile', file='qr-test.png')
+    l = ajlog('qr image:', 60)
+    result('a QR code in a picture is read and gives the link', 'https://sohelshaji-cloud.github.io/practice/entry.html' in l, l)
     sh('input keyevent KEYCODE_BACK')
     clear_logs()
 

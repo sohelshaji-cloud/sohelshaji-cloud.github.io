@@ -447,6 +447,24 @@ public class MainActivity extends Activity {
         startActivity(new Intent(this, Go.class).putExtra("id", id).putExtra("mode", mode));
     }
 
+    static final int REQ_QR_IMAGE = 7301;
+    private EditText qrUrl, qrName; // the open "new link" window, waiting for a picture
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_QR_IMAGE || res != RESULT_OK || data == null || data.getData() == null || qrUrl == null) return;
+        final EditText u = qrUrl, n = qrName;
+        QrScan.fromImage(this, data.getData(), (link, err) -> {
+            if (link == null) { Toast.makeText(this, err, Toast.LENGTH_LONG).show(); return; }
+            u.setText(link);
+            if (n != null && n.getText().toString().trim().isEmpty()) {
+                String host = Uri.parse(link).getHost();
+                if (host != null) n.setText(host.replaceFirst("^www\\.", ""));
+            }
+            Toast.makeText(this, "✅ ছবি থেকে লিংক পাওয়া গেছে", Toast.LENGTH_SHORT).show();
+        });
+    }
+
     private void addTask() {
         LinearLayout f = new LinearLayout(this);
         f.setOrientation(LinearLayout.VERTICAL);
@@ -471,6 +489,16 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         qlp.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
         f.addView(qr, qlp);
+        Button pic = btn("🖼 ছবি থেকে QR (গ্যালারি / স্ক্রিনশট)", Ui.BLUE);
+        pic.setOnClickListener(v -> {
+            qrUrl = url; qrName = name;
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(Intent.createChooser(pick, "QR কোডের ছবি বাছুন"), REQ_QR_IMAGE); }
+            catch (Exception e) { Toast.makeText(this, "ছবি বাছার অ্যাপ পাওয়া যায়নি", Toast.LENGTH_LONG).show(); }
+        });
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.setMargins(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
+        f.addView(pic, plp);
         TextView whose = new TextView(this);
         whose.setText("এই সাইটটা কার?");
         whose.setTextSize(16);
