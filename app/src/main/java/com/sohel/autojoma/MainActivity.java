@@ -467,7 +467,10 @@ public class MainActivity extends Activity {
             }
             Toast.makeText(this, "✅ লিংক পাওয়া গেছে", Toast.LENGTH_SHORT).show();
         }));
-        f.addView(qr);
+        // full width: the shared button style is made for rows (width 0 + weight), which in this column shows nothing
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qlp.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
+        f.addView(qr, qlp);
         TextView whose = new TextView(this);
         whose.setText("এই সাইটটা কার?");
         whose.setTextSize(16);

@@ -886,6 +886,25 @@ def main_screen():
     sh(f'am start -n {PKG}/.MainActivity')
     time.sleep(4)
     shot('main-end')
+    # the "new link" window shows the QR scan button, full width
+    def nodes():
+        sh('uiautomator dump /sdcard/u.xml', t=120)
+        x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        return re.findall(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    for _ in range(6):
+        hit = [n for n in nodes() if 'নতুন লিঙ্ক যোগ করুন' in n[0]]
+        if hit:
+            t, x1, y1, x2, y2 = hit[0]
+            tap((int(x1) + int(x2)) // 2, (int(y1) + int(y2)) // 2)
+            break
+        sh('input swipe 540 1800 540 600 300')
+        time.sleep(1)
+    time.sleep(2)
+    shot('add-link-dialog')
+    q = [n for n in nodes() if 'QR' in n[0]]
+    w = (int(q[0][3]) - int(q[0][1])) if q else 0
+    result('new link window shows the QR scan button (visible, full width)', w > 300, f'width={w} {q[:1]}')
+    sh('input keyevent KEYCODE_BACK')
     clear_logs()
 
 
