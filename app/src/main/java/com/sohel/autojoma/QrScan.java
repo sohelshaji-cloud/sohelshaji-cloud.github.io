@@ -3,11 +3,7 @@ package com.sohel.autojoma;
 import android.app.Activity;
 import android.widget.Toast;
 
-import com.google.mlkit.vision.barcode.BarcodeScanner;
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
-import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
-import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
@@ -25,33 +21,43 @@ final class QrScan {
 
     /** A QR code in a picture (gallery photo, screenshot): read on the phone itself, nothing is uploaded. */
     static void fromImage(android.content.Context c, android.net.Uri uri, Read r) {
-        try {
-            InputImage img;
-            try { img = InputImage.fromFilePath(c, uri); }
-            catch (Throwable e) {
-                android.util.Log.i("AJ", "qr image: fromFilePath failed: " + e);
-                java.io.InputStream in = c.getContentResolver().openInputStream(uri);
-                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
-                if (in != null) in.close();
-                if (bm == null) { r.done(null, "ছবিটা খোলা যায়নি"); return; }
-                img = InputImage.fromBitmap(bm, 0);
+        new Thread(() -> {
+            String link = null, err;
+            try {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (java.io.InputStream in = c.getContentResolver().openInputStream(uri)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                int scale = 1;
+                while (Math.max(o.outWidth, o.outHeight) / scale > 2000) scale *= 2; // big photos: smaller copy is enough
+                android.graphics.BitmapFactory.Options o2 = new android.graphics.BitmapFactory.Options();
+                o2.inSampleSize = scale;
+                android.graphics.Bitmap bm;
+                try (java.io.InputStream in = c.getContentResolver().openInputStream(uri)) { bm = android.graphics.BitmapFactory.decodeStream(in, null, o2); }
+                if (bm == null) throw new java.io.IOException("not a picture");
+                int w = bm.getWidth(), h = bm.getHeight();
+                int[] px = new int[w * h];
+                bm.getPixels(px, 0, w, 0, 0, w, h);
+                java.util.Map<com.google.zxing.DecodeHintType, Object> hints = new java.util.EnumMap<>(com.google.zxing.DecodeHintType.class);
+                hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
+                hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, java.util.Collections.singletonList(com.google.zxing.BarcodeFormat.QR_CODE));
+                com.google.zxing.LuminanceSource src = new com.google.zxing.RGBLuminanceSource(w, h, px);
+                com.google.zxing.Result res;
+                try { res = new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src)), hints); }
+                catch (com.google.zxing.NotFoundException e) { // a light QR on a dark screen: try the other way round
+                    res = new com.google.zxing.MultiFormatReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src.invert())), hints);
+                }
+                String v = res.getText() == null ? "" : res.getText().trim();
+                if (v.matches("(?i)^https?://\\S+$")) { link = v; err = null; }
+                else err = "এই QR কোডে কোনো ওয়েব লিংক নেই";
+            } catch (com.google.zxing.NotFoundException e) {
+                err = "ছবিতে কোনো QR কোড পাওয়া যায়নি";
+            } catch (Throwable e) {
+                android.util.Log.i("AJ", "qr image: failed: " + e);
+                err = "ছবিটা পড়া যায়নি";
             }
-            BarcodeScanner sc = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
-                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
-            sc.process(img)
-                    .addOnSuccessListener(list -> {
-                        for (Barcode b : list) {
-                            String v = b.getUrl() != null && b.getUrl().getUrl() != null ? b.getUrl().getUrl() : b.getRawValue();
-                            v = v == null ? "" : v.trim();
-                            if (v.matches("(?i)^https?://\\S+$")) { r.done(v, null); return; }
-                        }
-                        r.done(null, list.isEmpty() ? "ছবিতে কোনো QR কোড পাওয়া যায়নি" : "এই QR কোডে কোনো ওয়েব লিংক নেই");
-                    })
-                    .addOnFailureListener(e -> r.done(null, "ছবিটা পড়া যায়নি"));
-        } catch (Throwable e) {
-            android.util.Log.i("AJ", "qr image: failed: " + e);
-            r.done(null, "ছবিটা খোলা যায়নি");
-        }
+            final String l = link, m = err;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> r.done(l, m));
+        }).start();
     }
 
     static void scan(Activity a, Got got) {
